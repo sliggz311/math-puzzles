@@ -1979,6 +1979,7 @@ $('#play').addEventListener('click', e => {
   if (e.target.closest('#pchange')) { try { localStorage.removeItem(picKey()); } catch (err) {} if (P.kind === 'portrait') { P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; savePlay(); } P.review = null; P.pic = null; showPicker(); return; }
   if (e.target.closest('#photoSkip')) { P.pic = PICS[G.strHash(P.key) % PICS.length]; try { localStorage.setItem(picKey(), JSON.stringify({ pal: P.pic.pal, rows: P.pic.rows })); } catch (err) {} afterPic(); return; }
 });
+$('#photoBtn').addEventListener('click', () => { $('#photoMsg').textContent = ''; $('#photoIn').click(); });
 $('#photoIn').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !P) return;
   $('#photoMsg').textContent = 'Making your picture…';
