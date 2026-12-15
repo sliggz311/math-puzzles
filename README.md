@@ -1,6 +1,6 @@
 # Teacher’s Pet
 
-Teacher’s Pet is a homework and puzzle generator for 8th grade PreAlgebra and Algebra 1, aligned to the Virginia 2023 Math Standards of Learning.
+Teacher’s Pet is a homework and puzzle generator for middle and high school math: Grade 6 Math, Math 7, PreAlgebra, Algebra 1, Geometry, Algebra 2, and Precalculus. Units follow Fairfax County Public Schools, the Catholic Diocese of Arlington, or the Virginia 2023 Math Standards of Learning.
 
 **Live site:** https://sliggz311.github.io/math-puzzles/
 

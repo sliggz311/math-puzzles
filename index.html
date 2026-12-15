@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teacher’s Pet</title>
-<meta name="claude:search" content="Teacher’s Pet: a worksheet maker for 8th grade math that writes practice problems with answer keys. Pick a state and school district, choose PreAlgebra, Grade 8 math or Algebra 1, tick topics by unit or standard, set how many problems, how hard and how many versions, then print, download a PDF, or copy the sheet. It looks like a sheet of school paper on graph paper under a pencil-yellow header; also called a homework generator, worksheet builder, or problem set maker.">
+<meta name="claude:search" content="Teacher’s Pet: a worksheet maker for middle and high school math (Grade 6 through Precalculus) that writes practice problems with answer keys. Pick a state and school district, choose a course from Grade 6 Math to Precalculus, tick topics by unit or standard, set how many problems, how hard and how many versions, then print, download a PDF, or copy the sheet. It looks like a sheet of school paper on graph paper under a pencil-yellow header; also called a homework generator, worksheet builder, or problem set maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -46,6 +46,7 @@ button,input{font:inherit;color:inherit}
 .seg button{flex:1;min-height:44px;padding:6px 8px;background:transparent;border:0;border-left:2px solid var(--ink);font-weight:700;cursor:pointer;line-height:1.15}
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#courses{flex-wrap:wrap}#courses button{flex:1 1 45%;border:0;box-shadow:inset 0 0 0 1px var(--ink)}
 details{border-top:1px solid var(--grid)}details:last-child{border-bottom:1px solid var(--grid)}
 summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:46px;cursor:pointer;padding:6px 2px;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -1126,6 +1127,728 @@ function funcType(r, d) {
   return { q: 'Is the function in the table linear, quadratic, or exponential? Explain.' + (want ? ' Then write an equation for it.' : ''), m: htbl(xs, ys), a: why + (want ? '; ' + M(eq) : ''), w: (() => { const d1 = ys.slice(1).map((v, i) => +(v - ys[i]).toFixed(4)), d2 = d1.slice(1).map((v, i) => v - d1[i]); const w = ['First differences: ' + d1.join(', ') + '.']; if (t === 'lin') w.push('They are all the same, so the function is linear.'); else if (t === 'quad') w.push('Second differences: ' + d2.join(', ') + '. They are constant, so the function is quadratic.'); else w.push('Ratios: each y-value divided by the one before is ' + (ys[1] / ys[0] === 0.5 ? M('\\frac{1}{2}') : ys[1] / ys[0]) + '. A constant ratio means exponential.'); if (want) w.push('At ' + M('x = 0') + ' the value is ' + ys[0] + ', so ' + M(eq) + '.'); return w; })() };
 }
 
+/* =============== Math 6 =============== */
+function mixedTex(n, d) { // improper fraction -> mixed number latex, simplified
+  if (d < 0) { n = -n; d = -d; }
+  const g = gcd(n, d) || 1; n /= g; d /= g;
+  if (d === 1) return String(n);
+  const neg = n < 0, a = Math.abs(n), w = Math.floor(a / d), rem = a % d;
+  if (!w) return fr(n, d);
+  return (neg ? '-' : '') + w + '\\frac{' + rem + '}{' + d + '}';
+}
+function primeFactors(n) { const f = []; for (let p = 2; p * p <= n; p++) while (n % p === 0) { f.push(p); n /= p; } if (n > 1) f.push(n); return f; }
+const isPrime = n => n > 1 && primeFactors(n).length === 1;
+function factorTex(n) { const f = primeFactors(n), m = new Map(); f.forEach(p => m.set(p, (m.get(p) || 0) + 1)); return [...m].map(([p, k]) => k > 1 ? p + '^{' + k + '}' : String(p)).join(' \\cdot '); }
+
+function primeComp(r, d) {
+  if (d > 1 && r.chance(0.5)) {
+    let n; do { n = r.int(12, d === 3 ? 360 : 120); } while (isPrime(n) || primeFactors(n).length < 3);
+    const f = primeFactors(n), w = []; let cur = n;
+    for (const p of f) { if (cur === p) break; w.push(M(cur + ' = ' + p + ' \\cdot ' + cur / p) + '.'); cur /= p; }
+    w.push('Every factor is now prime, so ' + M(n + ' = ' + factorTex(n)) + '.');
+    return { q: 'Write the prime factorization of ' + M(n) + ' using exponents.', a: M(factorTex(n)), w };
+  }
+  const n = r.int(2, d === 1 ? 50 : 99), p = isPrime(n);
+  const f = []; for (let k = 2; k < n; k++) if (n % k === 0) { f.push(k); break; }
+  return { q: 'Is ' + M(n) + ' prime or composite?', a: p ? 'Prime' : 'Composite', alts: [p ? 'Composite' : 'Prime', 'Neither prime nor composite', 'Both prime and composite'],
+    w: p ? ['The only factors of ' + M(n) + ' are 1 and ' + M(n) + '.', 'A number with exactly two factors is prime.'] : [M(n + ' = ' + f[0] + ' \\cdot ' + n / f[0]) + ', so ' + M(n) + ' has a factor besides 1 and itself.', 'A number with more than two factors is composite.'] };
+}
+
+function gcfLcm(r, d) {
+  let a, b; do { const g = r.pick(d === 1 ? [2, 3, 4, 5, 6] : [2, 3, 4, 5, 6, 8, 9, 12]); a = g * r.int(2, d === 1 ? 6 : 9); b = g * r.int(2, d === 1 ? 6 : 9); } while (a === b || a > 100 || b > 100);
+  const askG = r.chance(0.5), G1 = gcd(a, b), L = lcm(a, b);
+  return askG ? { q: 'Find the greatest common factor (GCF) of ' + M(a) + ' and ' + M(b) + '.', a: M(G1), alts: [M(L)],
+      w: ['Prime factorizations: ' + M(a + ' = ' + factorTex(a)) + ' and ' + M(b + ' = ' + factorTex(b)) + '.', 'Multiply the prime factors they share: the GCF is ' + M(G1) + '.'] }
+    : { q: 'Find the least common multiple (LCM) of ' + M(a) + ' and ' + M(b) + '.', a: M(L), alts: [M(G1), M(a * b)],
+      w: ['Prime factorizations: ' + M(a + ' = ' + factorTex(a)) + ' and ' + M(b + ' = ' + factorTex(b)) + '.', 'Use each prime the most times it appears in either number: the LCM is ' + M(L) + '.', 'Check: ' + M(L + ' \\div ' + a + ' = ' + L / a) + ' and ' + M(L + ' \\div ' + b + ' = ' + L / b) + '.'] };
+}
+
+function ineq6(r, d) {
+  const op = r.pick(['<', '>', '\\le', '\\ge']), b = d === 1 ? r.int(1, 15) : r.int(-12, 15), v = r.pick(['x', 'n', 'y', 'a']);
+  const words = { '<': 'less than', '>': 'greater than', '\\le': 'less than or equal to', '\\ge': 'greater than or equal to' }[op];
+  if (r.chance(0.5)) return { q: 'A number line shows a ' + graphText(op, b) + '. Write the inequality for ' + M(v) + '.', a: M(v + ' ' + op + ' ' + b),
+    w: [(op === '<' || op === '>' ? 'An open circle means ' + b + ' is not included, so use ' + M(op) : 'A closed circle means ' + b + ' is included, so use ' + M(op)) + '.', 'Shading ' + (op === '<' || op === '\\le' ? 'left means less than' : 'right means greater than') + ', so ' + M(v + ' ' + op + ' ' + b) + '.'] };
+  const ctx = r.pick([['You must be at least', 'years old to ride', '\\ge', 'a'], ['A bag can hold at most', 'pounds', '\\le', 'w'], ['Fewer than', 'students fit in the room', '<', 's'], ['More than', 'people came to the game', '>', 'p']]);
+  const k = r.int(10, 60);
+  return { q: 'Write an inequality: “' + ctx[0] + ' ' + k + ' ' + ctx[1] + '.” Use ' + M(ctx[3]) + ' for the unknown.', a: M(ctx[3] + ' ' + ctx[2] + ' ' + k),
+    w: ['“' + ctx[0].split(' ').slice(-2).join(' ') + '” means ' + { '\\ge': 'greater than or equal to', '\\le': 'less than or equal to', '<': 'less than', '>': 'greater than' }[ctx[2]] + '.', 'So ' + M(ctx[3] + ' ' + ctx[2] + ' ' + k) + '.'] };
+}
+
+function meanMedian(r, d) {
+  const n = r.int(d === 1 ? 5 : 6, d === 3 ? 9 : 7), xs = Array.from({ length: n }, () => r.int(d === 1 ? 1 : 10, d === 1 ? 20 : 95));
+  const ask = r.pick(d === 1 ? ['mean', 'median', 'range'] : ['mean', 'median', 'range', 'mode']);
+  if (ask === 'mean') { const s = xs.reduce((a, b) => a + b, 0), fix = (n - (s % n)) % n; xs[n - 1] += fix; if (xs[n - 1] > 99) xs[n - 1] -= n; }
+  if (ask === 'mode') { xs[r.int(0, n - 1)] = xs[0]; xs[r.int(1, n - 1)] = xs[0]; }
+  const sorted = xs.slice().sort((a, b) => a - b), sum = xs.reduce((a, b) => a + b, 0), list = xs.join(', ');
+  if (ask === 'mean') return { q: 'Find the mean of this data: ' + list + '.', a: M(sum / n), w: ['Add the values: the sum is ' + M(sum) + '.', 'Divide by the number of values, ' + M(n) + ': ' + M(sum + ' \\div ' + n + ' = ' + sum / n) + '.'] };
+  if (ask === 'range') return { q: 'Find the range of this data: ' + list + '.', a: M(sorted[n - 1] - sorted[0]), w: ['The greatest value is ' + M(sorted[n - 1]) + ' and the least is ' + M(sorted[0]) + '.', 'Range ' + M('= ' + sorted[n - 1] + ' - ' + sorted[0] + ' = ' + (sorted[n - 1] - sorted[0])) + '.'] };
+  if (ask === 'mode') { const c = {}; xs.forEach(x => { c[x] = (c[x] || 0) + 1; }); const mx = Math.max(...Object.values(c)), modes = Object.keys(c).filter(k => c[k] === mx).map(Number).sort((a, b) => a - b);
+    return { q: 'Find the mode of this data: ' + list + '.', a: M(modes.join(' \\text{ and } ')), w: ['In order: ' + sorted.join(', ') + '.', 'The value that appears most often (' + mx + ' times) is ' + M(modes.join(' \\text{ and } ')) + '.'] }; }
+  const med = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  return { q: 'Find the median of this data: ' + list + '.', a: M(dec(med, 1)), w: ['Put the values in order: ' + sorted.join(', ') + '.', n % 2 ? 'There are ' + n + ' values, so the median is the middle one: ' + M(med) + '.' : 'There are ' + n + ' values, so average the two middle ones: ' + M('(' + sorted[n / 2 - 1] + ' + ' + sorted[n / 2] + ') \\div 2 = ' + dec(med, 1)) + '.'] };
+}
+
+function compareRat(r, d) {
+  const mk = () => { const f = r.pick(d === 1 ? ['frac', 'dec'] : ['frac', 'dec', 'pct', 'mixed']);
+    if (f === 'frac') { const b = r.pick([2, 3, 4, 5, 8, 10]), a = r.int(1, b * 2 - 1); return [a / b, fr(a, b)]; }
+    if (f === 'mixed') { const b = r.pick([2, 4, 5, 8]); let a; do { a = r.int(1, b - 1); } while (gcd(a, b) !== 1); const w = r.int(1, 2); return [w + a / b, w + '\\frac{' + a + '}{' + b + '}']; }
+    if (f === 'pct') { const p = r.int(5, 180); return [p / 100, p + '\\%']; }
+    const v = r.int(1, 250) / 100; return [v, dec(v)]; };
+  let A, B; do { A = mk(); B = mk(); } while (A[1] === B[1]);
+  if (d === 3 && r.chance(0.5)) { A = [-A[0], '-' + A[1]]; }
+  const op = Math.abs(A[0] - B[0]) < 1e-9 ? '=' : A[0] < B[0] ? '<' : '>';
+  return { q: 'Compare using ' + M('<') + ', ' + M('>') + ', or ' + M('=') + ': ' + M(A[1] + ' \\;\\_\\_\\; ' + B[1]), a: M(A[1] + ' ' + op + ' ' + B[1]), alts: ['<', '>', '='].filter(o => o !== op).map(o => M(A[1] + ' ' + o + ' ' + B[1])).concat(op === '=' ? [] : [M(B[1] + ' ' + op + ' ' + A[1])]),
+    w: ['Write both as decimals: ' + M(A[1] + ' = ' + dec(A[0], 3)) + ' and ' + M(B[1] + ' = ' + dec(B[0], 3)) + '.', 'So ' + M(A[1] + ' ' + op + ' ' + B[1]) + '.'] };
+}
+
+function ratioEquiv(r, d) {
+  const things = r.pick([['red', 'blue', 'marbles'], ['boys', 'girls', 'students'], ['cups of flour', 'cups of sugar', 'a recipe'], ['dogs', 'cats', 'a shelter']]);
+  let a = r.int(1, 7), b = r.int(2, 9); if (a === b) b++;
+  const k = r.int(2, d === 1 ? 5 : 12), know = r.chance(0.5);
+  if (d === 3 && r.chance(0.5)) { const tot = (a + b) * k;
+    return { q: 'In ' + things[2] + ', the ratio of ' + things[0] + ' to ' + things[1] + ' is ' + M(a + ':' + b) + '. There are ' + tot + ' in all. How many are ' + things[1] + '?', a: M(b * k), w: ['Each group has ' + M(a + ' + ' + b + ' = ' + (a + b)) + ' parts.', M(tot + ' \\div ' + (a + b) + ' = ' + k) + ' groups.', M(b + ' \\cdot ' + k + ' = ' + b * k) + ' ' + things[1] + '.'] }; }
+  return { q: 'In ' + things[2] + ', the ratio of ' + things[0] + ' to ' + things[1] + ' is ' + M(a + ':' + b) + '. If there are ' + (know ? a * k + ' ' + things[0] : b * k + ' ' + things[1]) + ', how many ' + (know ? things[1] : things[0]) + ' are there?', a: M(know ? b * k : a * k),
+    w: ['The known amount is ' + k + ' times the ratio: ' + M((know ? a * k : b * k) + ' \\div ' + (know ? a : b) + ' = ' + k) + '.', 'Multiply the other part by ' + k + ': ' + M((know ? b : a) + ' \\cdot ' + k + ' = ' + (know ? b * k : a * k)) + '.'] };
+}
+
+function quadrant(r, d) {
+  if (d > 1 && r.chance(0.6)) {
+    const horiz = r.chance(0.5), c = r.nz(-9, 9); let p, q; do { p = r.int(-9, 9); q = r.int(-9, 9); } while (p === q || (d === 3 && Math.sign(p) === Math.sign(q)));
+    const A = horiz ? pt(p, c) : pt(c, p), B = horiz ? pt(q, c) : pt(c, q);
+    return { q: 'Find the distance between ' + M(A) + ' and ' + M(B) + '.', a: M(Math.abs(p - q)) + ' units', w: ['The points share the same ' + (horiz ? 'y' : 'x') + '-coordinate, so the distance is the difference of the other coordinates.', M('|' + p + ' - ' + (q < 0 ? '(' + q + ')' : q) + '| = ' + Math.abs(p - q)) + ' units.'] };
+  }
+  const x = r.nz(-9, 9), y = r.nz(-9, 9), Q = x > 0 ? (y > 0 ? 'I' : 'IV') : (y > 0 ? 'II' : 'III');
+  return { q: 'In which quadrant is the point ' + M(pt(x, y)) + '?', a: 'Quadrant ' + Q, alts: ['I', 'II', 'III', 'IV'].filter(z => z !== Q).map(z => 'Quadrant ' + z),
+    w: ['x is ' + (x > 0 ? 'positive (right)' : 'negative (left)') + ' and y is ' + (y > 0 ? 'positive (up)' : 'negative (down)') + '.', 'That is Quadrant ' + Q + '.'] };
+}
+
+function intOps(r, d) {
+  const P = n => n < 0 ? '(' + n + ')' : String(n), op = r.pick(['+', '-', '\\cdot', '\\div']), lim = d === 1 ? 12 : 25;
+  let a = r.nz(-lim, lim), b = r.nz(-lim, lim), v;
+  if (op === '\\div') { const q = r.nz(-12, 12); b = r.nz(-12, 12); a = q * b; v = q; }
+  else v = op === '+' ? a + b : op === '-' ? a - b : a * b;
+  if (d === 3) { const c = r.nz(-9, 9); const tot = v - Math.abs(c);
+    return { q: 'Evaluate ' + M(P(a) + ' ' + op + ' ' + P(b) + ' - |' + c + '|') + '.', a: M(tot), w: ['First, ' + M(P(a) + ' ' + op + ' ' + P(b) + ' = ' + v) + '.', M('|' + c + '| = ' + Math.abs(c)) + '.', M(v + ' - ' + Math.abs(c) + ' = ' + tot) + '.'] }; }
+  const rule = op === '+' ? (Math.sign(a) === Math.sign(b) ? 'Same signs: add the absolute values and keep the sign.' : 'Different signs: subtract the absolute values and keep the sign of the larger one.')
+    : op === '-' ? 'Subtracting is adding the opposite: ' + M(P(a) + ' + ' + P(-b)) + '.' : 'Same signs give a positive; different signs give a negative.';
+  return { q: 'Evaluate ' + M(P(a) + ' ' + op + ' ' + P(b)) + '.', a: M(v), w: [rule, M(P(a) + ' ' + op + ' ' + P(b) + ' = ' + v) + '.'] };
+}
+
+function exp6(r, d) {
+  const t = r.pick(d === 1 ? ['pow', 'sq'] : ['pow', 'sq', 'ten', 'expr']);
+  if (t === 'ten') { const k = r.int(2, 6); return { q: 'Write ' + M('10^{' + k + '}') + ' in standard form.', a: M('1' + '0'.repeat(k)), w: [M('10^{' + k + '}') + ' means ' + k + ' tens multiplied together.', 'That is 1 followed by ' + k + ' zeros: ' + M('1' + '0'.repeat(k)) + '.'] }; }
+  if (t === 'sq') { const n = r.int(2, 20); return { q: 'Evaluate ' + M(n + '^{2}') + '.', a: M(n * n), w: [M(n + '^{2} = ' + n + ' \\cdot ' + n + ' = ' + n * n) + '.'] }; }
+  if (t === 'expr') { const a = r.int(2, 5), k = r.int(2, 3), b = r.int(2, 9), c = r.int(1, 20);
+    return { q: 'Evaluate ' + M(b + ' \\cdot ' + a + '^{' + k + '} + ' + c) + '.', a: M(b * a ** k + c), w: ['Exponents first: ' + M(a + '^{' + k + '} = ' + a ** k) + '.', 'Multiply: ' + M(b + ' \\cdot ' + a ** k + ' = ' + b * a ** k) + '.', 'Add: ' + M(b * a ** k + ' + ' + c + ' = ' + (b * a ** k + c)) + '.'] }; }
+  const a = r.int(2, d === 1 ? 5 : 9), k = r.int(2, a > 5 ? 3 : 4);
+  return { q: 'Evaluate ' + M(a + '^{' + k + '}') + '.', a: M(a ** k), w: [M(a + '^{' + k + '} = ' + Array(k).fill(a).join(' \\cdot ') + ' = ' + a ** k) + '.'] };
+}
+
+function fracMulDiv(r, d) {
+  const mk = () => { if (d > 1 && r.chance(0.5)) { const b = r.int(2, 8), w = r.int(1, 4), a = r.int(1, b - 1); return [w * b + a, b, w + '\\frac{' + a + '}{' + b + '}']; } const b = r.int(2, 12), a = r.int(1, b - 1 || 1); return [a, b, '\\frac{' + a + '}{' + b + '}']; };
+  const A = mk(), B = mk(), div = r.chance(0.5);
+  const n = div ? A[0] * B[1] : A[0] * B[0], dd = div ? A[1] * B[0] : A[1] * B[1], ans = mixedTex(n, dd);
+  const w = [];
+  if (!A[2].startsWith('\\frac') || !B[2].startsWith('\\frac')) w.push('Write mixed numbers as improper fractions: ' + M('\\frac{' + A[0] + '}{' + A[1] + '}') + ' and ' + M('\\frac{' + B[0] + '}{' + B[1] + '}') + '.');
+  if (div) w.push('Keep, change, flip: ' + M('\\frac{' + A[0] + '}{' + A[1] + '} \\cdot \\frac{' + B[1] + '}{' + B[0] + '}') + '.');
+  w.push('Multiply across: ' + M('\\frac{' + n + '}{' + dd + '}') + '.', 'Simplify: ' + M(ans) + '.');
+  return { q: (div ? 'Divide' : 'Multiply') + ': ' + M(A[2] + (div ? ' \\div ' : ' \\cdot ') + B[2]) + '. Write the answer in simplest form.', a: M(ans), alts: [M(mixedTex(div ? A[0] * B[0] : A[0] * B[1], div ? A[1] * B[1] : A[1] * B[0]))], w };
+}
+
+function fracAddSub(r, d) {
+  let b1 = r.pick([2, 3, 4, 5, 6, 8, 10, 12]), b2 = r.pick([2, 3, 4, 5, 6, 8, 10, 12]); if (d === 1) b2 = b1 * r.pick([1, 2]) > 12 ? b1 : b1 * r.pick([1, 2]);
+  const a1 = r.int(1, b1 - 1 || 1) + (d === 3 ? b1 * r.int(1, 3) : 0), a2 = r.int(1, b2 - 1 || 1) + (d === 3 ? b2 * r.int(0, 2) : 0), sub = r.chance(0.5) && a1 / b1 > a2 / b2;
+  const L = lcm(b1, b2), n1 = a1 * L / b1, n2 = a2 * L / b2, n = sub ? n1 - n2 : n1 + n2, t = x => mixedTex(x[0], x[1]);
+  return { q: (sub ? 'Subtract' : 'Add') + ': ' + M(t([a1, b1]) + (sub ? ' - ' : ' + ') + t([a2, b2])) + '. Write the answer in simplest form.', a: M(mixedTex(n, L)), alts: [M(mixedTex(sub ? a1 - a2 : a1 + a2, b1 + b2))],
+    w: ['The least common denominator of ' + b1 + ' and ' + b2 + ' is ' + L + '.', 'Rewrite: ' + M('\\frac{' + n1 + '}{' + L + '}' + (sub ? ' - ' : ' + ') + '\\frac{' + n2 + '}{' + L + '}') + '.', (sub ? 'Subtract' : 'Add') + ' the numerators: ' + M('\\frac{' + n + '}{' + L + '}') + '.'].concat(mixedTex(n, L) === '\\frac{' + n + '}{' + L + '}' ? [] : ['Simplify: ' + M(mixedTex(n, L)) + '.']) };
+}
+
+function oneStep(r, d) {
+  const v = r.pick(['x', 'n', 'm', 'y', 'k']), s = d === 1 ? r.int(1, 20) : r.int(-15, 25), t = r.pick(['add', 'sub', 'mul', 'div']);
+  if (t === 'add') { const a = r.int(2, 30); return { q: 'Solve ' + M(v + ' + ' + a + ' = ' + (s + a)) + '.', a: M(v + ' = ' + s), w: linSteps(v, 1, a, 0, s + a) }; }
+  if (t === 'sub') { const a = r.int(2, 30); return { q: 'Solve ' + M(v + ' - ' + a + ' = ' + (s - a)) + '.', a: M(v + ' = ' + s), w: linSteps(v, 1, -a, 0, s - a) }; }
+  if (t === 'mul') { const a = r.int(2, 12) * (d === 3 && r.chance(0.5) ? -1 : 1); return { q: 'Solve ' + M(a + v + ' = ' + a * s) + '.', a: M(v + ' = ' + s), w: linSteps(v, a, 0, 0, a * s) }; }
+  const a = r.int(2, 9), q = s; return { q: 'Solve ' + M('\\frac{' + v + '}{' + a + '} = ' + q) + '.', a: M(v + ' = ' + q * a), w: ['Multiply both sides by ' + M(a) + ': ' + M(v + ' = ' + q + ' \\cdot ' + a + ' = ' + q * a) + '.'] };
+}
+
+function unitRate(r, d) {
+  const c = r.pick([['pays', 'for', 'pounds of apples', 'per pound', true], ['drives', 'miles in', 'hours', 'miles per hour', false], ['types', 'words in', 'minutes', 'words per minute', false], ['pays', 'for', 'notebooks', 'per notebook', true]]);
+  const n = r.int(2, d === 1 ? 6 : 12), u = c[4] ? r.int(d === 1 ? 2 : 1, 9) * (d === 1 ? 1 : r.pick([1, 0.25, 0.5, 0.75, 1])) + (d === 1 ? 0 : r.int(0, 3)) : r.int(d === 1 ? 5 : 12, 65);
+  const tot = +(u * n).toFixed(2), nm = r.pick(NAMES), show = x => c[4] ? usd(x) : String(x);
+  if (d === 3) { const n2 = n + r.int(1, 5), u2 = c[4] ? +(u + r.pick([-0.25, 0.25, 0.5, -0.5])).toFixed(2) : u + r.pick([-3, 3]), tot2 = +(u2 * n2).toFixed(2);
+    if (c[4] && u2 > 0 && u2 !== u) { const better = u < u2 ? 'A' : 'B';
+      return { q: 'Store A sells ' + n + ' ' + c[2] + ' for ' + usd(tot) + '. Store B sells ' + n2 + ' for ' + usd(tot2) + '. Which is the better buy?', a: 'Store ' + better + ', at ' + usd(Math.min(u, u2)) + ' ' + c[3], alts: ['Store ' + (better === 'A' ? 'B' : 'A') + ', at ' + usd(Math.max(u, u2)) + ' ' + c[3]],
+        w: ['Store A: ' + M(usd(tot).replace('$', '\\$') + ' \\div ' + n + ' = ' + usd(u).replace('$', '\\$')) + ' ' + c[3] + '.', 'Store B: ' + M(usd(tot2).replace('$', '\\$') + ' \\div ' + n2 + ' = ' + usd(u2).replace('$', '\\$')) + ' ' + c[3] + '.', 'The lower unit price is the better buy.'] }; } }
+  return { q: nm + ' ' + c[0] + ' ' + show(tot) + ' ' + c[1] + ' ' + n + ' ' + c[2] + '. What is the unit rate?', a: show(u) + ' ' + c[3],
+    w: ['Divide the total by the number of ' + c[2] + ': ' + M((c[4] ? usd(tot).replace('$', '\\$') : tot) + ' \\div ' + n + ' = ' + (c[4] ? usd(u).replace('$', '\\$') : u)) + '.', 'The unit rate is ' + show(u) + ' ' + c[3] + '.'] };
+}
+
+function ratioTable(r, d) {
+  const k = d === 1 ? r.int(2, 9) : r.pick([2, 3, 4, 5, 6, 1.5, 2.5, 0.5]), xs = r.shuffle([1, 2, 3, 4, 5, 6, 8, 10, 12]).slice(0, 4).sort((a, b) => a - b), ys = xs.map(x => +(k * x).toFixed(2));
+  const miss = r.int(1, 3), shown = ys.map((y, i) => i === miss ? '?' : y);
+  return { q: 'The table shows a proportional relationship. Find the missing value.', m: htbl(xs, shown), a: M(ys[miss]),
+    w: ['Find the constant ratio: ' + M('y \\div x = ' + ys[0] + ' \\div ' + xs[0] + ' = ' + k) + '.', 'Multiply: ' + M(xs[miss] + ' \\cdot ' + k + ' = ' + ys[miss]) + '.'] };
+}
+
+function circleCA(r, d) {
+  const useD = r.chance(0.5), rr = r.int(2, d === 1 ? 10 : 20), u = r.pick(UNITS), askA = d > 1 && r.chance(0.5);
+  const val = askA ? 3.14 * rr * rr : 2 * 3.14 * rr, ans = dec(val, 2);
+  return { q: 'A circle has a ' + (useD ? 'diameter of ' + 2 * rr : 'radius of ' + rr) + ' ' + u + '. Find its ' + (askA ? 'area' : 'circumference') + '. Use ' + M('\\pi \\approx 3.14') + '.', a: M(ans) + (askA ? ' square ' : ' ') + u,
+    w: (useD ? ['The radius is half the diameter: ' + M('r = ' + 2 * rr + ' \\div 2 = ' + rr) + '.'] : []).concat(askA ? ['Area: ' + M('A = \\pi r^{2} \\approx 3.14 \\cdot ' + rr + '^{2} = 3.14 \\cdot ' + rr * rr + ' = ' + ans) + '.'] : ['Circumference: ' + M('C = 2\\pi r \\approx 2 \\cdot 3.14 \\cdot ' + rr + ' = ' + ans) + '.']) };
+}
+
+function areaTriPar(r, d) {
+  const tri = r.chance(0.5), b = r.int(3, d === 1 ? 12 : 24), h = r.int(2, d === 1 ? 12 : 20) * (tri && d === 1 ? 2 : 1) , u = r.pick(UNITS);
+  const A = tri ? b * h / 2 : b * h;
+  if (d === 3 && r.chance(0.5)) { return { q: 'A ' + (tri ? 'triangle' : 'parallelogram') + ' has an area of ' + A + ' square ' + u + ' and a base of ' + b + ' ' + u + '. Find its height.', a: M(h) + ' ' + u,
+    w: [tri ? M('A = \\frac{1}{2}bh') + ', so ' + M(A + ' = \\frac{1}{2} \\cdot ' + b + ' \\cdot h') + '.' : M('A = bh') + ', so ' + M(A + ' = ' + b + 'h') + '.', 'Solve: ' + M('h = ' + (tri ? '2 \\cdot ' + A : A) + ' \\div ' + b + ' = ' + h) + '.'] }; }
+  return { q: 'Find the area of a ' + (tri ? 'triangle' : 'parallelogram') + ' with base ' + b + ' ' + u + ' and height ' + h + ' ' + u + '.', a: M(dec(A, 1)) + ' square ' + u, alts: [M(dec(tri ? b * h : b * h / 2, 1)) + ' square ' + u],
+    w: [tri ? M('A = \\frac{1}{2}bh = \\frac{1}{2} \\cdot ' + b + ' \\cdot ' + h + ' = ' + dec(A, 1)) + '.' : M('A = bh = ' + b + ' \\cdot ' + h + ' = ' + A) + '.'] };
+}
+
+/* =============== Math 7 =============== */
+function ratOps(r, d) {
+  const mk = () => { if (r.chance(0.5)) { const b = r.pick([2, 3, 4, 5, 6, 8]), a = r.nz(-2 * b + 1, 2 * b - 1); return [a, b]; } const v = r.nz(-90, 90) / 10; return [Math.round(v * 10), 10]; };
+  const A = mk(), B = mk(), op = r.pick(d === 1 ? ['+', '-'] : ['+', '-', '\\cdot', '\\div']);
+  if (op === '\\div' && B[0] === 0) B[0] = 1;
+  let n, dd;
+  if (op === '+' || op === '-') { const L = lcm(A[1], B[1]); n = A[0] * L / A[1] + (op === '+' ? 1 : -1) * B[0] * L / B[1]; dd = L; }
+  else if (op === '\\cdot') { n = A[0] * B[0]; dd = A[1] * B[1]; } else { n = A[0] * B[1]; dd = A[1] * B[0]; }
+  const tx = x => x[1] === 10 ? dec(x[0] / 10, 1) : fr(x[0], x[1]), P = x => (x[0] < 0 ? '(' + tx(x) + ')' : tx(x)), decimal = A[1] === 10 && B[1] === 10;
+  const ans = decimal ? dec(n / dd, 3) : fr(n, dd);
+  return { q: 'Evaluate ' + M(P(A) + ' ' + op + ' ' + P(B)) + '.' + (decimal ? '' : ' Write the answer as a fraction in simplest form.'), a: M(ans),
+    w: [decimal ? 'Line up the decimals and use the sign rules.' : 'Write both as fractions: ' + M(fr(A[0], A[1]) + '\\text{ and }' + fr(B[0], B[1])) + '.', op === '+' || op === '-' ? (decimal ? '' : 'Use a common denominator, ' + dd + '. ') + 'Then ' + (op === '+' ? 'add' : 'subtract') + '.' : op === '\\cdot' ? 'Multiply; the signs tell you whether the answer is positive or negative.' : 'Multiply by the reciprocal of the second number.', 'The result is ' + M(ans) + '.'] };
+}
+
+function evalOrder(r, d) {
+  const a = r.nz(-6, 9), b = r.nz(-6, 9), c = r.int(2, 6), P = n => n < 0 ? '(' + n + ')' : n;
+  const t = r.pick(d === 1 ? [0, 1] : [0, 1, 2]);
+  if (t === 0) { const v = c * a - b; return { q: 'Evaluate ' + M(c + 'a - b') + ' when ' + M('a = ' + a) + ' and ' + M('b = ' + b) + '.', a: M(v), w: ['Substitute: ' + M(c + ' \\cdot ' + P(a) + ' - ' + P(b)) + '.', 'Multiply first: ' + M(c * a + ' - ' + P(b)) + '.', 'Then subtract: ' + M(v) + '.'] }; }
+  if (t === 1) { const v = a * a + c * b; return { q: 'Evaluate ' + M('a^{2} + ' + c + 'b') + ' when ' + M('a = ' + a) + ' and ' + M('b = ' + b) + '.', a: M(v), w: ['Substitute: ' + M(P(a) + '^{2} + ' + c + ' \\cdot ' + P(b)) + '.', 'Exponent: ' + M(P(a) + '^{2} = ' + a * a) + '. Multiply: ' + M(c + ' \\cdot ' + P(b) + ' = ' + c * b) + '.', 'Add: ' + M(a * a + ' + ' + P(c * b) + ' = ' + v) + '.'] }; }
+  const k = r.nz(-5, 5), e = r.int(1, 6), v = (a - k) * (a - k) / 1 - e * b; // (a - k)^2 - e b
+  return { q: 'Evaluate ' + M('(a ' + (k < 0 ? '+ ' + -k : '- ' + k) + ')^{2} - ' + e + 'b') + ' when ' + M('a = ' + a) + ' and ' + M('b = ' + b) + '.', a: M(v),
+    w: ['Parentheses first: ' + M(a + (k < 0 ? ' + ' + -k : ' - ' + k) + ' = ' + (a - k)) + '.', 'Exponent: ' + M(P(a - k) + '^{2} = ' + (a - k) ** 2) + '.', 'Multiply: ' + M(e + ' \\cdot ' + P(b) + ' = ' + e * b) + '.', 'Subtract: ' + M((a - k) ** 2 + ' - ' + P(e * b) + ' = ' + v) + '.'] };
+}
+
+function twoStep(r, d) {
+  const v = r.pick(['x', 'n', 'p', 'y']), s = r.int(d === 1 ? 1 : -12, 15), a = r.nz(d === 1 ? 2 : -9, 9) || 2, A = Math.abs(a) === 1 ? 3 : a, b = r.nz(-20, 20);
+  if (d === 3 && r.chance(0.5)) { const nm = r.pick(NAMES), fee = r.int(5, 25), per = r.int(3, 12), n = r.int(2, 12), tot = fee + per * n;
+    return { q: nm + ' pays a ' + usd(fee) + ' fee plus ' + usd(per) + ' per class. ' + nm + ' paid ' + usd(tot) + ' in all. Write and solve an equation for the number of classes, ' + M('c') + '.', a: M('c = ' + n), w: ['Equation: ' + M(per + 'c + ' + fee + ' = ' + tot) + '.'].concat(linSteps('c', per, fee, 0, tot)) }; }
+  return { q: 'Solve ' + M(lin([[A, v], [b, '']]) + ' = ' + (A * s + b)) + '.', a: M(v + ' = ' + s), w: linSteps(v, A, b, 0, A * s + b) };
+}
+
+function twoStepIneq(r, d) {
+  const v = r.pick(['x', 'n', 'p']), s = r.int(-10, 12), op = r.pick(['<', '>', '\\le', '\\ge']);
+  let a = r.int(2, 8); if (d > 1 && r.chance(0.5)) a = -a; const b = r.nz(-15, 15), rhs = a * s + b, fin = a < 0 ? FLIP[op] : op;
+  return { q: 'Solve and describe the graph: ' + M(lin([[a, v], [b, '']]) + ' ' + op + ' ' + rhs) + '.', a: M(v + ' ' + fin + ' ' + s) + '; ' + graphText(fin, s),
+    w: linSteps(v, a, b, 0, rhs, op).concat(['Graph: ' + graphText(fin, s) + '.']) };
+}
+
+function proportion(r, d) {
+  if (r.chance(0.5)) { const conv = r.pick([['feet', 'inches', 12], ['yards', 'feet', 3], ['pounds', 'ounces', 16], ['kilometers', 'meters', 1000], ['meters', 'centimeters', 100], ['hours', 'minutes', 60], ['gallons', 'quarts', 4]]);
+    const big = d === 1 ? r.int(2, 9) : r.int(2, 9) + r.pick([0, 0.5, 0.25]), toSmall = r.chance(0.6);
+    return toSmall ? { q: 'Convert ' + big + ' ' + conv[0] + ' to ' + conv[1] + '.', a: M(dec(big * conv[2], 2)) + ' ' + conv[1], alts: [M(dec(big / conv[2], 3)) + ' ' + conv[1], M(dec(big + conv[2], 2)) + ' ' + conv[1]], w: ['There are ' + conv[2] + ' ' + conv[1] + ' in 1 ' + conv[0].replace(/s$/, '').replace(/fee$/, 'foot') + '.', 'Multiply: ' + M(big + ' \\cdot ' + conv[2] + ' = ' + dec(big * conv[2], 2)) + ' ' + conv[1] + '.'] }
+      : { q: 'Convert ' + dec(big * conv[2], 2) + ' ' + conv[1] + ' to ' + conv[0] + '.', a: M(big) + ' ' + conv[0], alts: [M(dec(big * conv[2] * conv[2], 2)) + ' ' + conv[0], M(dec(big * 2, 2)) + ' ' + conv[0]], w: ['There are ' + conv[2] + ' ' + conv[1] + ' in 1 ' + conv[0].replace(/s$/, '').replace(/fee$/, 'foot') + '.', 'Divide: ' + M(dec(big * conv[2], 2) + ' \\div ' + conv[2] + ' = ' + big) + ' ' + conv[0] + '.'] }; }
+  const a = r.int(2, 9), b = r.int(2, 12), k = r.int(2, d === 1 ? 5 : 9), v = r.pick(['x', 'n', 'm']), pos = r.int(0, 3);
+  const vals = [a, b, a * k, b * k], shown = vals.map((x, i) => i === pos ? v : x), ans = vals[pos];
+  const cross = pos < 2 ? [vals[pos === 0 ? 1 : 0] * vals[pos === 0 ? 2 : 3], vals[pos === 0 ? 3 : 2]] : [vals[pos === 2 ? 0 : 1] * vals[pos === 2 ? 3 : 2], vals[pos === 2 ? 1 : 0]];
+  return { q: 'Solve the proportion ' + M('\\frac{' + shown[0] + '}{' + shown[1] + '} = \\frac{' + shown[2] + '}{' + shown[3] + '}') + '.', a: M(v + ' = ' + ans), alts: [M(v + ' = ' + (cross[0] - cross[1])), M(v + ' = ' + dec(cross[1] * cross[1] / cross[0], 2))],
+    w: ['Cross multiply: ' + M(cross[1] + v + ' = ' + cross[0]) + '.', 'Divide: ' + M(v + ' = ' + cross[0] + ' \\div ' + cross[1] + ' = ' + ans) + '.'] };
+}
+
+function percentOf(r, d) {
+  const p = r.pick(d === 1 ? [10, 20, 25, 50, 75] : [5, 12, 15, 20, 30, 35, 40, 60, 80, 125, 150]), base = r.int(2, 20) * (d === 1 ? 10 : 20), part = p * base / 100;
+  const t = d === 1 ? 0 : r.int(0, d === 3 ? 2 : 1);
+  if (t === 0) return { q: 'What is ' + p + '% of ' + base + '?', a: M(dec(part, 2)), w: ['Write the percent as a decimal: ' + M(p + '\\% = ' + dec(p / 100, 2)) + '.', 'Multiply: ' + M(dec(p / 100, 2) + ' \\cdot ' + base + ' = ' + dec(part, 2)) + '.'] };
+  if (t === 1) return { q: dec(part, 2) + ' is what percent of ' + base + '?', a: M(p + '\\%'), w: ['Divide the part by the whole: ' + M(dec(part, 2) + ' \\div ' + base + ' = ' + dec(p / 100, 2)) + '.', 'Write as a percent: ' + M(p + '\\%') + '.'] };
+  return { q: dec(part, 2) + ' is ' + p + '% of what number?', a: M(base), w: ['Write an equation: ' + M(dec(p / 100, 2) + 'n = ' + dec(part, 2)) + '.', 'Divide: ' + M('n = ' + dec(part, 2) + ' \\div ' + dec(p / 100, 2) + ' = ' + base) + '.'] };
+}
+
+function slopeYmx(r, d) {
+  const k = d === 1 ? r.int(2, 9) : r.pick([2, 3, 4, 5, 6, 7, 8, 0.5, 1.5, 2.5, 0.25]), xs = r.shuffle([1, 2, 3, 4, 5, 6, 8, 10]).slice(0, 4).sort((a, b) => a - b);
+  if (r.chance(0.5)) return { q: 'The table shows a proportional relationship. Write an equation in the form ' + M('y = mx') + '.', m: htbl(xs, xs.map(x => dec(k * x, 2))), a: M('y = ' + dec(k, 2) + 'x'), alts: [M('y = ' + dec(1 / k, 3) + 'x'), M('x = ' + dec(k, 2) + 'y')],
+    w: ['The slope (unit rate) is ' + M('y \\div x') + ' for any pair: ' + M(dec(k * xs[0], 2) + ' \\div ' + xs[0] + ' = ' + dec(k, 2)) + '.', 'So ' + M('y = ' + dec(k, 2) + 'x') + '.'] };
+  const c = r.pick([['A car travels', 'miles in', 'hours', 'm', 'h'], ['A printer prints', 'pages in', 'minutes', 'p', 't'], ['A worker earns $', 'in', 'hours', 'e', 'h']]), x = r.pick(xs);
+  const amt = dec(k * x * (c[0].endsWith('$') ? 1 : 1), 2);
+  return { q: c[0] + (c[0].endsWith('$') ? '' : ' ') + amt + ' ' + c[1] + ' ' + x + ' ' + c[2] + ' at a constant rate. Write an equation relating ' + M(c[3]) + ' and ' + M(c[4]) + '.', a: M(c[3] + ' = ' + dec(k, 2) + c[4]), alts: [M(c[4] + ' = ' + dec(k, 2) + c[3]), M(c[3] + ' = ' + dec(1 / k, 3) + c[4])],
+    w: ['Unit rate: ' + M(amt + ' \\div ' + x + ' = ' + dec(k, 2)) + ' per ' + c[2].replace(/s$/, '') + '.', 'So ' + M(c[3] + ' = ' + dec(k, 2) + c[4]) + '.'] };
+}
+
+function similarScale(r, d) {
+  if (r.chance(0.5)) { const s = r.pick([2, 4, 5, 8, 10, 20]), u = r.pick(['feet', 'meters', 'miles']), len = d === 1 ? r.int(2, 9) : r.int(4, 30) / 2;
+    return { q: 'A map uses the scale 1 inch : ' + s + ' ' + u + '. A distance on the map is ' + dec(len, 1) + ' inches. What is the actual distance?', a: M(dec(len * s, 1)) + ' ' + u, alts: [M(dec(len / s, 2)) + ' ' + u, M(dec(len + s, 1)) + ' ' + u], w: ['Each inch stands for ' + s + ' ' + u + '.', 'Multiply: ' + M(dec(len, 1) + ' \\cdot ' + s + ' = ' + dec(len * s, 1)) + ' ' + u + '.'] }; }
+  const a = r.int(3, 10), b = r.int(3, 12), k = d === 1 ? r.int(2, 4) : r.pick([1.5, 2, 2.5, 3, 4]);
+  return { q: 'Triangle ABC is similar to triangle DEF. AB = ' + a + ', BC = ' + b + ', and DE = ' + dec(a * k, 1) + '. Find EF.', a: M('EF = ' + dec(b * k, 1)), alts: [M('EF = ' + dec(b / k, 2)), M('EF = ' + dec(b + a * k - a, 1))],
+    w: ['Corresponding sides are proportional: ' + M('\\frac{DE}{AB} = \\frac{' + dec(a * k, 1) + '}{' + a + '} = ' + dec(k, 1)) + '.', 'Multiply: ' + M('EF = ' + b + ' \\cdot ' + dec(k, 1) + ' = ' + dec(b * k, 1)) + '.'] };
+}
+
+function simpleProb(r, d) {
+  const cols = r.shuffle(['red', 'blue', 'green', 'yellow', 'purple']).slice(0, 3), cnt = cols.map(() => r.int(1, 9)), tot = cnt.reduce((a, b) => a + b, 0), i = r.int(0, 2);
+  const bag = cnt.map((c, j) => c + ' ' + cols[j]).join(', ').replace(/, ([^,]*)$/, ', and $1');
+  const t = d === 1 ? 0 : r.int(0, d === 3 ? 2 : 1);
+  if (t === 0) return { q: 'A bag has ' + bag + ' marbles. You pick one without looking. What is P(' + cols[i] + ')?', a: M(fr(cnt[i], tot)), alts: [M(fr(cnt[i], tot - cnt[i]))], w: ['There are ' + M(tot) + ' marbles and ' + M(cnt[i]) + ' are ' + cols[i] + '.', M('P = \\frac{' + cnt[i] + '}{' + tot + '} = ' + fr(cnt[i], tot)) + '.'] };
+  if (t === 1) return { q: 'A bag has ' + bag + ' marbles. You pick one without looking. What is P(not ' + cols[i] + ')?', a: M(fr(tot - cnt[i], tot)), alts: [M(fr(cnt[i], tot))], w: ['There are ' + M(tot - cnt[i]) + ' marbles that are not ' + cols[i] + '.', M('P = \\frac{' + (tot - cnt[i]) + '}{' + tot + '} = ' + fr(tot - cnt[i], tot)) + '.'] };
+  const trials = tot * r.int(2, 8);
+  return { q: 'A bag has ' + bag + ' marbles. You pick one, record it, and put it back, ' + trials + ' times. About how many times should you expect ' + cols[i] + '?', a: M(trials * cnt[i] / tot) + ' times', w: [M('P(' + cols[i] + ') = ' + fr(cnt[i], tot)) + '.', 'Multiply by the number of trials: ' + M(fr(cnt[i], tot) + ' \\cdot ' + trials + ' = ' + trials * cnt[i] / tot) + '.'] };
+}
+
+function cylVol(r, d) {
+  const rr = r.int(2, d === 1 ? 6 : 12), h = r.int(2, d === 1 ? 10 : 20), u = r.pick(UNITS), v = 3.14 * rr * rr * h;
+  return { q: 'Find the volume of a cylinder with radius ' + rr + ' ' + u + ' and height ' + h + ' ' + u + '. Use ' + M('\\pi \\approx 3.14') + '.', a: M(dec(v, 2)) + ' cubic ' + u,
+    w: [M('V = \\pi r^{2} h') + '.', M('V \\approx 3.14 \\cdot ' + rr + '^{2} \\cdot ' + h + ' = 3.14 \\cdot ' + rr * rr + ' \\cdot ' + h + ' = ' + dec(v, 2)) + '.'] };
+}
+
+function prismSA(r, d) {
+  const u = r.pick(UNITS);
+  if (d === 3 && r.chance(0.5)) { const rr = r.int(2, 8), h = r.int(2, 12), s = 2 * 3.14 * rr * rr + 2 * 3.14 * rr * h;
+    return { q: 'Find the surface area of a cylinder with radius ' + rr + ' ' + u + ' and height ' + h + ' ' + u + '. Use ' + M('\\pi \\approx 3.14') + '.', a: M(dec(s, 2)) + ' square ' + u,
+      w: [M('SA = 2\\pi r^{2} + 2\\pi rh') + '.', 'Two circles: ' + M('2 \\cdot 3.14 \\cdot ' + rr * rr + ' = ' + dec(2 * 3.14 * rr * rr, 2)) + '.', 'Side: ' + M('2 \\cdot 3.14 \\cdot ' + rr + ' \\cdot ' + h + ' = ' + dec(2 * 3.14 * rr * h, 2)) + '.', 'Add: ' + M(dec(s, 2)) + ' square ' + u + '.'] }; }
+  const l = r.int(2, 12), w = r.int(2, 10), h = r.int(2, 10), s = 2 * (l * w + l * h + w * h);
+  return { q: 'Find the surface area of a rectangular prism that is ' + l + ' by ' + w + ' by ' + h + ' ' + u + '.', a: M(s) + ' square ' + u, alts: [M(l * w * h) + ' square ' + u],
+    w: [M('SA = 2lw + 2lh + 2wh') + '.', M('= 2(' + l * w + ') + 2(' + l * h + ') + 2(' + w * h + ') = ' + s) + ' square ' + u + '.'] };
+}
+
+function sciNot(r, d) {
+  const m = r.int(11, 99) / 10, neg = d > 1 && r.chance(0.5), e = neg ? -r.int(1, d === 3 ? 7 : 4) : r.int(3, d === 1 ? 6 : 9);
+  const std = neg ? '0.' + '0'.repeat(-e - 1) + String(m).replace('.', '') : String(Math.round(m * 10 ** e)), sci = dec(m, 1) + ' \\times 10^{' + e + '}';
+  const stdTex = neg ? std : Number(std).toLocaleString('en-US').replace(/,/g, '{,}');
+  const sciAlt = ee => dec(m, 1) + ' \\times 10^{' + ee + '}', stdAlt = ee => ee < 0 ? '0.' + '0'.repeat(-ee - 1) + String(m).replace('.', '') : Number(Math.round(m * 10 ** ee)).toLocaleString('en-US').replace(/,/g, '{,}');
+  return r.chance(0.5) ? { q: 'Write ' + M(sci) + ' in standard form.', a: M(stdTex), alts: [e + 1, e - 1].filter(x => x !== 0).map(x => M(stdAlt(x))), w: ['The exponent is ' + e + ', so move the decimal point ' + Math.abs(e) + ' places to the ' + (neg ? 'left' : 'right') + '.', M(sci + ' = ' + stdTex) + '.'] }
+    : { q: 'Write ' + M(stdTex) + ' in scientific notation.', a: M(sci), alts: [M(sciAlt(-e)), M(sciAlt(e + (e > 0 ? 1 : -1)))], w: ['Move the decimal so one nonzero digit is in front: ' + M(dec(m, 1)) + '.', 'You moved it ' + Math.abs(e) + ' places, ' + (neg ? 'so the exponent is negative' : 'so the exponent is positive') + ': ' + M(sci) + '.'] };
+}
+
+/* =============== Geometry =============== */
+const CONDS = [['two angles are vertical angles', 'they are congruent', 'two angles are not vertical angles', 'they are not congruent'],
+  ['a figure is a square', 'it has four right angles', 'a figure is not a square', 'it does not have four right angles'],
+  ['a triangle is equilateral', 'it is isosceles', 'a triangle is not equilateral', 'it is not isosceles'],
+  ['two lines are perpendicular', 'they form right angles', 'two lines are not perpendicular', 'they do not form right angles'],
+  ['an angle measures 90°', 'it is a right angle', 'an angle does not measure 90°', 'it is not a right angle'],
+  ['a number is divisible by 6', 'it is divisible by 3', 'a number is not divisible by 6', 'it is not divisible by 3'],
+  ['it is raining', 'the ground is wet', 'it is not raining', 'the ground is not wet'],
+  ['a quadrilateral is a rectangle', 'its diagonals are congruent', 'a quadrilateral is not a rectangle', 'its diagonals are not congruent']];
+function converse(r, d) {
+  const c = r.pick(CONDS), kind = r.pick(d === 1 ? ['converse'] : d === 2 ? ['converse', 'inverse'] : ['converse', 'inverse', 'contrapositive']);
+  const form = { converse: 'If ' + c[1] + ', then ' + c[0] + '.', inverse: 'If ' + c[2] + ', then ' + c[3] + '.', contrapositive: 'If ' + c[3] + ', then ' + c[2] + '.', original: 'If ' + c[0] + ', then ' + c[1] + '.' };
+  const how = { converse: 'The converse switches the hypothesis and the conclusion.', inverse: 'The inverse negates both the hypothesis and the conclusion.', contrapositive: 'The contrapositive switches and negates both parts.' }[kind];
+  return { q: 'Write the ' + kind + ' of: “If ' + c[0] + ', then ' + c[1] + '.”', a: form[kind], alts: ['converse', 'inverse', 'contrapositive', 'original'].filter(k => k !== kind).map(k => form[k]),
+    w: ['Hypothesis: “' + c[0] + '.” Conclusion: “' + c[1] + '.”', how, 'So: “' + form[kind] + '”'] };
+}
+
+function transversal(r, d) {
+  const pair = r.pick(['corresponding', 'alternate interior', 'alternate exterior', 'same-side interior']), supp = pair === 'same-side interior';
+  const x = r.int(5, 25); let a, b, c, e, A1;
+  do { a = r.int(2, 7); b = r.int(-20, 30); A1 = a * x + b; } while (A1 <= 20 || A1 >= 160 || (supp && A1 === 90));
+  const A2 = supp ? 180 - A1 : A1; do { c = r.int(1, 6); } while (c === a); e = A2 - c * x;
+  if (d === 1) { return { q: 'Two parallel lines are cut by a transversal. One angle measures ' + deg(A1) + '. What is the measure of its ' + pair + ' angle?', a: M(deg(A2)), alts: [M(deg(180 - A2))],
+    w: [supp ? 'Same-side interior angles are supplementary (they add to ' + deg(180) + ').' : cap(pair) + ' angles are congruent when the lines are parallel.', supp ? M('180° - ' + A1 + '° = ' + A2 + '°') + '.' : 'So the angle is ' + M(deg(A2)) + '.'] }; }
+  const e1 = lin([[a, 'x'], [b, '']]), e2 = lin([[c, 'x'], [e, '']]);
+  return { q: 'Two parallel lines are cut by a transversal. A pair of ' + pair + ' angles measure ' + M('(' + e1 + ')°') + ' and ' + M('(' + e2 + ')°') + '. Find ' + M('x') + '.', a: M('x = ' + x),
+    w: [supp ? 'Same-side interior angles are supplementary: ' + M(e1 + ' + ' + e2 + ' = 180') + '.' : cap(pair) + ' angles are congruent: ' + M(e1 + ' = ' + e2) + '.'].concat(supp ? linSteps('x', a + c, b + e, 0, 180) : linSteps('x', a, b, c, e)).concat(['The angles measure ' + M(deg(A1)) + ' and ' + M(deg(A2)) + '.']) };
+}
+
+function rotatePt(r, d) {
+  const x = r.nz(-9, 9), y = r.nz(-9, 9), t = r.pick(d === 1 ? ['rx', 'ry', 'r180'] : ['rx', 'ry', 'ryx', 'r90', 'r180', 'r270']);
+  const map = { rx: [x, -y, 'Reflect over the x-axis', '(x, y) \\rightarrow (x, -y)'], ry: [-x, y, 'Reflect over the y-axis', '(x, y) \\rightarrow (-x, y)'], ryx: [y, x, 'Reflect over the line y = x', '(x, y) \\rightarrow (y, x)'],
+    r90: [-y, x, 'Rotate 90° counterclockwise about the origin', '(x, y) \\rightarrow (-y, x)'], r180: [-x, -y, 'Rotate 180° about the origin', '(x, y) \\rightarrow (-x, -y)'], r270: [y, -x, 'Rotate 270° counterclockwise about the origin', '(x, y) \\rightarrow (y, -x)'] }[t];
+  if (d === 3 && r.chance(0.5)) { const dx = r.nz(-5, 5), dy = r.nz(-5, 5), X = map[0] + dx, Y = map[1] + dy;
+    return { q: map[2] + ' the point ' + M(pt(x, y)) + ', then translate it ' + M('(x, y) \\rightarrow (x ' + (dx < 0 ? '- ' + -dx : '+ ' + dx) + ', y ' + (dy < 0 ? '- ' + -dy : '+ ' + dy) + ')') + '. Where does it end up?', a: M(pt(X, Y)),
+      w: ['Rule: ' + M(map[3]) + ', so ' + M(pt(x, y) + ' \\rightarrow ' + pt(map[0], map[1])) + '.', 'Translate: ' + M(pt(map[0], map[1]) + ' \\rightarrow ' + pt(X, Y)) + '.'] }; }
+  return { q: 'Find the image of ' + M(pt(x, y)) + ' after this transformation: ' + map[2].charAt(0).toLowerCase() + map[2].slice(1) + '.', a: M(pt(map[0], map[1])), w: ['Rule: ' + M(map[3]) + '.', M(pt(x, y) + ' \\rightarrow ' + pt(map[0], map[1])) + '.'] };
+}
+
+const CONG = [['Three pairs of sides are congruent.', 'SSS'], ['Two pairs of sides and the angle between them are congruent.', 'SAS'], ['Two pairs of angles and the side between them are congruent.', 'ASA'],
+  ['Two pairs of angles and a side that is not between them are congruent.', 'AAS'], ['Both are right triangles, and their hypotenuses and one pair of legs are congruent.', 'HL'],
+  ['Three pairs of angles are congruent.', 'Not enough information'], ['Two pairs of sides and an angle that is not between them are congruent (not right triangles).', 'Not enough information']];
+function congMethod(r, d) {
+  const c = d === 1 ? r.pick(CONG.slice(0, 4)) : r.pick(CONG);
+  const why = { SSS: 'Side-Side-Side', SAS: 'Side-Angle-Side, with the angle included between the sides', ASA: 'Angle-Side-Angle, with the side included between the angles', AAS: 'Angle-Angle-Side, with the side not included', HL: 'Hypotenuse-Leg, which only works for right triangles', 'Not enough information': c[0].startsWith('Three pairs of angles') ? 'AAA only proves the triangles are similar, not congruent' : 'SSA does not prove congruence; two different triangles can fit' }[c[1]];
+  return { q: 'Two triangles have this information: ' + c[0] + ' Which method proves the triangles congruent?', a: c[1], alts: r.shuffle(['SSS', 'SAS', 'ASA', 'AAS', 'HL', 'Not enough information'].filter(x => x !== c[1])).slice(0, 3), w: ['This matches ' + why + '.', 'Answer: ' + c[1] + '.'] };
+}
+
+function triIneq(r, d) {
+  if (r.chance(0.5) || d === 1) { const a = r.int(2, 15), b = r.int(2, 15), c = r.chance(0.5) ? r.int(Math.abs(a - b) + 1, a + b - 1) : r.chance(0.5) ? a + b + r.int(0, 4) : Math.max(1, Math.abs(a - b) - r.int(0, 1)); const ok = c < a + b && c > Math.abs(a - b);
+    const s = [a, b, c].sort((x, y) => x - y);
+    return { q: 'Can the lengths ' + a + ', ' + b + ', and ' + c + ' be the sides of a triangle?', a: ok ? 'Yes' : 'No', alts: [ok ? 'No' : 'Yes', 'Only if it is a right triangle', 'Not enough information'], w: ['The two shorter sides must add to more than the longest side.', M(s[0] + ' + ' + s[1] + ' = ' + (s[0] + s[1])) + (ok ? ', which is greater than ' : ', which is not greater than ') + M(s[2]) + '.', ok ? 'So yes.' : 'So no.'] }; }
+  const a = r.int(3, 20), b = r.int(3, 20); if (a === b) return triIneq(r, 1);
+  return { q: 'Two sides of a triangle measure ' + a + ' and ' + b + '. What is the range of possible lengths for the third side, ' + M('x') + '?', a: M(Math.abs(a - b) + ' < x < ' + (a + b)),
+    w: ['The third side must be less than the sum: ' + M('x < ' + a + ' + ' + b + ' = ' + (a + b)) + '.', 'It must be greater than the difference: ' + M('x > ' + Math.max(a, b) + ' - ' + Math.min(a, b) + ' = ' + Math.abs(a - b)) + '.', 'So ' + M(Math.abs(a - b) + ' < x < ' + (a + b)) + '.'] };
+}
+
+function triAngles(r, d) {
+  if (d === 1) { const A = r.int(20, 100), B = r.int(20, 160 - A - 1), C = 180 - A - B;
+    return { q: 'Two angles of a triangle measure ' + deg(A) + ' and ' + deg(B) + '. Find the third angle.', a: M(deg(C)), w: ['The angles of a triangle add to ' + deg(180) + '.', M('180° - ' + A + '° - ' + B + '° = ' + C + '°') + '.'] }; }
+  const x = r.int(5, 20);
+  if (r.chance(0.5)) { let a, b, c, e, A, B; do { a = r.int(1, 5); b = r.int(-10, 20); c = r.int(1, 5); e = r.int(-10, 20); A = a * x + b; B = c * x + e; } while (A < 15 || B < 15 || A + B >= 170);
+    const ext = A + B;
+    return { q: 'In a triangle, the two remote interior angles measure ' + M('(' + lin([[a, 'x'], [b, '']]) + ')°') + ' and ' + M('(' + lin([[c, 'x'], [e, '']]) + ')°') + '. The exterior angle measures ' + M(deg(ext)) + '. Find ' + M('x') + '.', a: M('x = ' + x),
+      w: ['The exterior angle equals the sum of the two remote interior angles: ' + M(lin([[a + c, 'x'], [b + e, '']]) + ' = ' + ext) + '.'].concat(linSteps('x', a + c, b + e, 0, ext)) }; }
+  let a, b, c, e, A, B; do { a = r.int(1, 6); b = r.int(-10, 25); c = r.int(1, 6); e = r.int(-10, 25); A = a * x + b; B = c * x + e; } while (A < 15 || B < 15 || A + B >= 165);
+  const C = 180 - A - B;
+  return { q: 'The angles of a triangle measure ' + M('(' + lin([[a, 'x'], [b, '']]) + ')°') + ', ' + M('(' + lin([[c, 'x'], [e, '']]) + ')°') + ', and ' + M(deg(C)) + '. Find ' + M('x') + '.', a: M('x = ' + x),
+    w: ['The angles add to ' + deg(180) + ': ' + M(lin([[a + c, 'x'], [b + e + C, '']]) + ' = 180') + '.'].concat(linSteps('x', a + c, b + e + C, 0, 180)) };
+}
+
+function midsegment(r, d) {
+  if (d === 1) { const s = r.int(3, 30) * 2; return { q: 'A midsegment of a triangle is parallel to a side that is ' + s + ' cm long. How long is the midsegment?', a: M(s / 2) + ' cm', alts: [M(s * 2) + ' cm'], w: ['A midsegment is half as long as the side it is parallel to.', M(s + ' \\div 2 = ' + s / 2) + ' cm.'] }; }
+  const x = r.int(2, 12); let a, b, c, e; do { a = r.int(1, 5); b = r.int(-5, 12); c = r.int(1, 9); e = 2 * (a * x + b) - c * x; } while (a * x + b <= 0 || 2 * a === c || c * x + e <= 0);
+  return { q: 'In a triangle, a midsegment measures ' + M(lin([[a, 'x'], [b, '']])) + ' and the side parallel to it measures ' + M(lin([[c, 'x'], [e, '']])) + '. Find ' + M('x') + '.', a: M('x = ' + x),
+    w: ['The side is twice the midsegment: ' + M(lin([[c, 'x'], [e, '']]) + ' = 2(' + lin([[a, 'x'], [b, '']]) + ') = ' + lin([[2 * a, 'x'], [2 * b, '']])) + '.'].concat(linSteps('x', c, e, 2 * a, 2 * b)) };
+}
+
+function polyAngles(r, d) {
+  const names = { 3: 'triangle', 4: 'quadrilateral', 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon', 15: '15-gon', 18: '18-gon', 20: '20-gon' };
+  const n = +r.pick(Object.keys(names).filter(k => k > 4 || d === 1)), sum = (n - 2) * 180, t = r.pick(d === 1 ? ['sum'] : d === 2 ? ['sum', 'each', 'ext'] : ['each', 'ext', 'findN']);
+  if (t === 'sum') return { q: 'Find the sum of the interior angles of a ' + names[n] + '.', a: M(deg(sum)), w: [M('S = (n - 2) \\cdot 180°') + '.', M('(' + n + ' - 2) \\cdot 180° = ' + sum + '°') + '.'] };
+  if (t === 'each') return { q: 'Find the measure of each interior angle of a regular ' + names[n] + '.', a: M(deg(dec(sum / n, 1))), w: ['Sum: ' + M('(' + n + ' - 2) \\cdot 180° = ' + sum + '°') + '.', 'Divide by ' + n + ': ' + M(sum + '° \\div ' + n + ' = ' + dec(sum / n, 1) + '°') + '.'] };
+  if (t === 'ext') return { q: 'Find the measure of each exterior angle of a regular ' + names[n] + '.', a: M(deg(dec(360 / n, 1))), w: ['The exterior angles of any polygon add to ' + deg(360) + '.', M('360° \\div ' + n + ' = ' + dec(360 / n, 1) + '°') + '.'] };
+  const ok = [3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36].filter(k => k > 4), m = r.pick(ok), each = 180 - 360 / m;
+  return { q: 'Each interior angle of a regular polygon measures ' + deg(each) + '. How many sides does it have?', a: M(m) + ' sides', w: ['Each exterior angle is ' + M('180° - ' + each + '° = ' + (180 - each) + '°') + '.', 'The exterior angles add to ' + deg(360) + ': ' + M('360 \\div ' + (180 - each) + ' = ' + m) + '.'] };
+}
+
+function similarTri(r, d) {
+  if (d === 1) return similarScale(r, 2);
+  const k = r.pick([2, 3, 1.5, 2.5]), a = r.int(2, 8) * 2, x = r.int(2, 10); let b, c;
+  do { b = r.int(1, 4); c = (a * k) - 0; } while (false);
+  // AB = a, DE = a*k (corresponding), BC = b x + e, EF = known
+  const e = r.int(-4, 6), BC = b * x + e; if (BC <= 0) return similarTri(r, d);
+  const EF = BC * k;
+  return { q: 'Triangle ABC is similar to triangle DEF. AB = ' + a + ', DE = ' + dec(a * k, 1) + ', BC = ' + M(lin([[b, 'x'], [e, '']])) + ', and EF = ' + dec(EF, 1) + '. Find ' + M('x') + '.', a: M('x = ' + x),
+    w: ['Set up a proportion: ' + M('\\frac{AB}{DE} = \\frac{BC}{EF}') + ', so ' + M('\\frac{' + a + '}{' + dec(a * k, 1) + '} = \\frac{' + lin([[b, 'x'], [e, '']]) + '}{' + dec(EF, 1) + '}') + '.', 'The scale factor is ' + M(dec(k, 1)) + ', so ' + M(lin([[b, 'x'], [e, '']]) + ' = ' + dec(EF, 1) + ' \\div ' + dec(k, 1) + ' = ' + BC) + '.'].concat(linSteps('x', b, e, 0, BC)) };
+}
+
+const TRIG = { sin: Math.sin, cos: Math.cos, tan: Math.tan }, RAD = Math.PI / 180;
+function trigSide(r, d) {
+  const th = r.int(15, 75), f = r.pick(['sin', 'cos', 'tan']), known = r.int(4, 30), findHyp = d > 1 && f !== 'tan' && r.chance(0.5);
+  const parts = { sin: ['opposite', 'hypotenuse'], cos: ['adjacent', 'hypotenuse'], tan: ['opposite', 'adjacent'] }[f];
+  let ans, q, w;
+  if (findHyp) { ans = known / TRIG[f](th * RAD); q = 'In a right triangle, the side ' + parts[0] + ' a ' + deg(th) + ' angle is ' + known + '. Find the hypotenuse to the nearest tenth.'; w = [cap(parts[0]) + ' and hypotenuse use ' + f + ': ' + M('\\' + f + ' ' + th + '° = \\frac{' + known + '}{h}') + '.', M('h = \\frac{' + known + '}{\\' + f + ' ' + th + '°} \\approx ' + ans.toFixed(1)) + '.']; }
+  else { ans = known * TRIG[f](th * RAD); q = 'In a right triangle, the ' + parts[1] + ' is ' + known + ' and one angle is ' + deg(th) + '. Find the side ' + parts[0] + ' that angle, to the nearest tenth.'; w = [cap(parts[0]) + ' and ' + parts[1] + ' use ' + f + ': ' + M('\\' + f + ' ' + th + '° = \\frac{x}{' + known + '}') + '.', M('x = ' + known + ' \\' + f + ' ' + th + '° \\approx ' + ans.toFixed(1)) + '.']; }
+  if (f === 'tan' && !findHyp) q = q.replace('the adjacent is', 'the side adjacent to the angle is');
+  return { q, a: M(ans.toFixed(1)), w };
+}
+function trigAngle(r, d) {
+  const f = r.pick(['sin', 'cos', 'tan']), parts = { sin: ['opposite', 'hypotenuse'], cos: ['adjacent', 'hypotenuse'], tan: ['opposite', 'adjacent'] }[f];
+  let a, b; do { a = r.int(3, 20); b = r.int(3, 25); } while (f !== 'tan' && a >= b);
+  const ang = (f === 'sin' ? Math.asin(a / b) : f === 'cos' ? Math.acos(a / b) : Math.atan(a / b)) / RAD;
+  return { q: 'In a right triangle, the side ' + parts[0] + ' angle A is ' + a + ' and the ' + (parts[1] === 'hypotenuse' ? 'hypotenuse' : 'side adjacent to angle A') + ' is ' + b + '. Find the measure of angle A to the nearest degree.', a: M(deg(Math.round(ang))),
+    w: ['Use ' + f + ': ' + M('\\' + f + ' A = \\frac{' + a + '}{' + b + '}') + '.', 'Use the inverse: ' + M('A = \\' + f + '^{-1}\\left(\\frac{' + a + '}{' + b + '}\\right) \\approx ' + ang.toFixed(1) + '°') + ', which rounds to ' + M(deg(Math.round(ang))) + '.'] };
+}
+function specialRight(r, d) {
+  const k = r.int(2, 12);
+  if (r.chance(0.5)) { const fromHyp = d > 1 && r.chance(0.5);
+    return fromHyp ? { q: 'A 45°-45°-90° triangle has a hypotenuse of ' + M(k + '\\sqrt{2}') + '. How long is each leg?', a: M(k), alts: [M(k + '\\sqrt{2}'), M(2 * k)], w: ['In a 45°-45°-90° triangle, the hypotenuse is ' + M('\\text{leg} \\cdot \\sqrt{2}') + '.', 'So each leg is ' + M(k) + '.'] }
+      : { q: 'A 45°-45°-90° triangle has legs of length ' + k + '. Find the hypotenuse.', a: M(k + '\\sqrt{2}'), alts: [M(k + '\\sqrt{3}'), M(2 * k)], w: ['The hypotenuse is ' + M('\\text{leg} \\cdot \\sqrt{2}') + '.', M(k + ' \\cdot \\sqrt{2} = ' + k + '\\sqrt{2}') + '.'] }; }
+  const t = r.pick(d === 1 ? ['hyp', 'long'] : ['hyp', 'long', 'fromHyp']);
+  if (t === 'hyp') return { q: 'In a 30°-60°-90° triangle, the short leg is ' + k + '. Find the hypotenuse.', a: M(2 * k), alts: [M(k + '\\sqrt{3}'), M(k + '\\sqrt{2}')], w: ['The hypotenuse is twice the short leg.', M('2 \\cdot ' + k + ' = ' + 2 * k) + '.'] };
+  if (t === 'long') return { q: 'In a 30°-60°-90° triangle, the short leg is ' + k + '. Find the long leg.', a: M(k + '\\sqrt{3}'), alts: [M(2 * k), M(k + '\\sqrt{2}')], w: ['The long leg is the short leg times ' + M('\\sqrt{3}') + '.', M(k + '\\sqrt{3}') + '.'] };
+  return { q: 'In a 30°-60°-90° triangle, the hypotenuse is ' + 2 * k + '. Find the long leg.', a: M(k + '\\sqrt{3}'), alts: [M(k), M(2 * k + '\\sqrt{3}')], w: ['The short leg is half the hypotenuse: ' + M(k) + '.', 'The long leg is ' + M(k + '\\sqrt{3}') + '.'] };
+}
+
+function distMid(r, d) {
+  const x1 = r.int(-9, 9), y1 = r.int(-9, 9), P = n => n < 0 ? '(' + n + ')' : n;
+  if (r.chance(0.5)) { const x2 = r.int(-9, 9), y2 = r.int(-9, 9); if (x1 === x2 && y1 === y2) return distMid(r, d);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    return { q: 'Find the midpoint of the segment from ' + M(pt(x1, y1)) + ' to ' + M(pt(x2, y2)) + '.', a: M(pt(dec(mx, 1), dec(my, 1))),
+      w: ['Average the coordinates: ' + M('\\left(\\frac{' + x1 + ' + ' + P(x2) + '}{2}, \\frac{' + y1 + ' + ' + P(y2) + '}{2}\\right)') + '.', M('= ' + pt(dec(mx, 1), dec(my, 1))) + '.'] }; }
+  let dx, dy; if (d === 1) { const t = r.pick([[3, 4], [6, 8], [5, 12], [8, 15]]); dx = t[0] * r.pick([1, -1]); dy = t[1] * r.pick([1, -1]); } else { dx = r.nz(-8, 8); dy = r.nz(-8, 8); }
+  const x2 = x1 + dx, y2 = y1 + dy, s2 = dx * dx + dy * dy, [o, i] = rootSplit(s2, 2), ans = i === 1 ? String(o) : rad(o, i);
+  return { q: 'Find the distance between ' + M(pt(x1, y1)) + ' and ' + M(pt(x2, y2)) + '. Give an exact answer in simplest radical form.', a: M(ans),
+    w: [M('d = \\sqrt{(x_2 - x_1)^{2} + (y_2 - y_1)^{2}}') + '.', M('d = \\sqrt{' + sq(dx) + ' + ' + sq(dy) + '} = \\sqrt{' + s2 + '}') + '.', 'Simplify: ' + M(ans) + '.'] };
+}
+
+function circleEq(r, d) {
+  const h = r.int(-8, 8), k = r.int(-8, 8), rr = r.int(1, 10), xs = h === 0 ? 'x^{2}' : '(x ' + (h < 0 ? '+ ' + -h : '- ' + h) + ')^{2}', ys = k === 0 ? 'y^{2}' : '(y ' + (k < 0 ? '+ ' + -k : '- ' + k) + ')^{2}';
+  const std = xs + ' + ' + ys + ' = ' + rr * rr;
+  if (d === 3 && (h || k)) { const D = -2 * h, E = -2 * k, F = h * h + k * k - rr * rr;
+    return { q: 'Find the center and radius of the circle ' + M(lin([[1, 'x^{2}'], [1, 'y^{2}'], [D, 'x'], [E, 'y'], [F, '']]) + ' = 0') + '.', a: 'Center ' + M(pt(h, k)) + ', radius ' + M(rr),
+      w: ['Group and complete the square: ' + M('(x^{2} ' + (D < 0 ? '- ' : '+ ') + Math.abs(D) + 'x + ' + h * h + ') + (y^{2} ' + (E < 0 ? '- ' : '+ ') + Math.abs(E) + 'y + ' + k * k + ') = ' + (-F) + ' + ' + h * h + ' + ' + k * k).replace(/ \+ 0x \+ 0\)/g, ')') + '.', 'So ' + M(std) + '.', 'Center ' + M(pt(h, k)) + ', radius ' + M('\\sqrt{' + rr * rr + '} = ' + rr) + '.'] }; }
+  if (r.chance(0.5)) return { q: 'Find the center and radius of the circle ' + M(std) + '.', a: 'Center ' + M(pt(h, k)) + ', radius ' + M(rr), alts: ['Center ' + M(pt(-h, -k)) + ', radius ' + M(rr), 'Center ' + M(pt(h, k)) + ', radius ' + M(rr * rr)],
+    w: ['The form is ' + M('(x - h)^{2} + (y - k)^{2} = r^{2}') + '.', 'So ' + M('h = ' + h) + ', ' + M('k = ' + k) + ', and ' + M('r = \\sqrt{' + rr * rr + '} = ' + rr) + '.'] };
+  return { q: 'Write the equation of the circle with center ' + M(pt(h, k)) + ' and radius ' + rr + '.', a: M(std), w: ['Use ' + M('(x - h)^{2} + (y - k)^{2} = r^{2}') + '.', 'Substitute: ' + M(std) + '.'] };
+}
+
+function piTex(n, dd) { const g = gcd(n, dd); n /= g; dd /= g; return dd === 1 ? (n === 1 ? '' : n) + '\\pi' : '\\frac{' + (n === 1 ? '' : n) + '\\pi}{' + dd + '}'; }
+function arcSector(r, d) {
+  const th = r.pick([30, 45, 60, 72, 90, 120, 135, 150, 210, 240, 270, 300]), rr = r.int(2, 12), arc = r.chance(0.5);
+  if (arc) return { q: 'A circle has radius ' + rr + '. Find the length of an arc with a central angle of ' + deg(th) + '. Leave your answer in terms of ' + M('\\pi') + '.', a: M(piTex(th * 2 * rr, 360)), alts: [M(piTex(th * rr * rr, 360))],
+    w: [M('\\text{arc length} = \\frac{\\theta}{360°} \\cdot 2\\pi r') + '.', M('\\frac{' + th + '}{360} \\cdot 2\\pi(' + rr + ') = ' + piTex(th * 2 * rr, 360)) + '.'] };
+  return { q: 'A circle has radius ' + rr + '. Find the area of a sector with a central angle of ' + deg(th) + '. Leave your answer in terms of ' + M('\\pi') + '.', a: M(piTex(th * rr * rr, 360)), alts: [M(piTex(th * 2 * rr, 360))],
+    w: [M('\\text{sector area} = \\frac{\\theta}{360°} \\cdot \\pi r^{2}') + '.', M('\\frac{' + th + '}{360} \\cdot \\pi(' + rr + ')^{2} = ' + piTex(th * rr * rr, 360)) + '.'] };
+}
+
+function inscribedAng(r, d) {
+  const arc = r.int(10, 85) * 2, t = r.pick(d === 1 ? ['ins', 'cen'] : ['ins', 'arc', 'semi', 'alg']);
+  if (t === 'cen') return { q: 'A central angle intercepts an arc of ' + deg(arc) + '. What is the measure of the central angle?', a: M(deg(arc)), alts: [M(deg(arc / 2))], w: ['A central angle equals its intercepted arc: ' + M(deg(arc)) + '.'] };
+  if (t === 'ins') return { q: 'An inscribed angle intercepts an arc of ' + deg(arc) + '. What is the measure of the inscribed angle?', a: M(deg(arc / 2)), alts: [M(deg(arc))], w: ['An inscribed angle is half its intercepted arc.', M(arc + '° \\div 2 = ' + arc / 2 + '°') + '.'] };
+  if (t === 'arc') return { q: 'An inscribed angle measures ' + deg(arc / 2) + '. What is the measure of its intercepted arc?', a: M(deg(arc)), alts: [M(deg(arc / 4))], w: ['The intercepted arc is twice the inscribed angle.', M('2 \\cdot ' + arc / 2 + '° = ' + arc + '°') + '.'] };
+  if (t === 'semi') { const A = r.int(15, 75); return { q: 'Triangle ABC is inscribed in a circle, and AC is a diameter. If angle A measures ' + deg(A) + ', find angle C.', a: M(deg(90 - A)), w: ['An angle inscribed in a semicircle is a right angle, so angle B is ' + deg(90) + '.', M('180° - 90° - ' + A + '° = ' + (90 - A) + '°') + '.'] }; }
+  const x = r.int(3, 15), a = r.int(2, 6), b = r.int(-10, 10), ang = a * x + b; if (ang <= 5 || ang >= 85) return inscribedAng(r, 2);
+  const arcE = 2 * ang;
+  return { q: 'An inscribed angle measures ' + M('(' + lin([[a, 'x'], [b, '']]) + ')°') + ' and intercepts an arc of ' + deg(arcE) + '. Find ' + M('x') + '.', a: M('x = ' + x),
+    w: ['The inscribed angle is half the arc: ' + M(lin([[a, 'x'], [b, '']]) + ' = ' + arcE + ' \\div 2 = ' + ang) + '.'].concat(linSteps('x', a, b, 0, ang)) };
+}
+
+function volumeSA(r, d) {
+  const s = r.pick(d === 1 ? ['cyl', 'cone'] : ['cyl', 'cone', 'sphere', 'pyr', 'hemi']), rr = r.int(2, 9), h = r.int(3, 15) * (s === 'cone' ? 1 : 1);
+  if (s === 'cyl') return { q: 'Find the volume of a cylinder with radius ' + rr + ' and height ' + h + '. Leave your answer in terms of ' + M('\\pi') + '.', a: M(piTex(rr * rr * h, 1)), alts: [M(piTex(rr * rr * h, 3))], w: [M('V = \\pi r^{2} h = \\pi(' + rr + ')^{2}(' + h + ') = ' + piTex(rr * rr * h, 1)) + '.'] };
+  if (s === 'cone') return { q: 'Find the volume of a cone with radius ' + rr + ' and height ' + h + '. Leave your answer in terms of ' + M('\\pi') + '.', a: M(piTex(rr * rr * h, 3)), alts: [M(piTex(rr * rr * h, 1))], w: [M('V = \\frac{1}{3}\\pi r^{2} h') + '.', M('\\frac{1}{3}\\pi(' + rr + ')^{2}(' + h + ') = ' + piTex(rr * rr * h, 3)) + '.'] };
+  if (s === 'sphere') return { q: 'Find the volume of a sphere with radius ' + rr + '. Leave your answer in terms of ' + M('\\pi') + '.', a: M(piTex(4 * rr ** 3, 3)), alts: [M(piTex(4 * rr * rr, 1))], w: [M('V = \\frac{4}{3}\\pi r^{3}') + '.', M('\\frac{4}{3}\\pi(' + rr + ')^{3} = \\frac{4}{3}\\pi(' + rr ** 3 + ') = ' + piTex(4 * rr ** 3, 3)) + '.'] };
+  if (s === 'hemi') return { q: 'Find the volume of a hemisphere with radius ' + rr + '. Leave your answer in terms of ' + M('\\pi') + '.', a: M(piTex(2 * rr ** 3, 3)), w: ['A hemisphere is half a sphere: ' + M('V = \\frac{1}{2} \\cdot \\frac{4}{3}\\pi r^{3} = \\frac{2}{3}\\pi r^{3}') + '.', M('\\frac{2}{3}\\pi(' + rr ** 3 + ') = ' + piTex(2 * rr ** 3, 3)) + '.'] };
+  const b = r.int(3, 12); return { q: 'Find the volume of a square pyramid with base edge ' + b + ' and height ' + h + '.', a: M(dec(b * b * h / 3, 2)), alts: [M(b * b * h)], w: [M('V = \\frac{1}{3}Bh') + ', where ' + M('B = ' + b + '^{2} = ' + b * b) + '.', M('\\frac{1}{3}(' + b * b + ')(' + h + ') = ' + dec(b * b * h / 3, 2)) + '.'] };
+}
+
+function scaleSolids(r, d) {
+  const a = r.int(1, 4), b = r.int(a + 1, 6), what = r.pick(d === 1 ? ['area'] : ['area', 'volume']), known = r.int(2, 12) * a ** (what === 'area' ? 2 : 3);
+  const p = what === 'area' ? 2 : 3, ans = known * (b / a) ** p;
+  return { q: 'Two similar solids have a scale factor of ' + M(a + ':' + b) + '. The smaller one has a ' + (what === 'area' ? 'surface area' : 'volume') + ' of ' + known + '. Find the ' + (what === 'area' ? 'surface area' : 'volume') + ' of the larger one.', a: M(dec(ans, 2)), alts: [M(dec(known * b / a, 2))],
+    w: [(what === 'area' ? 'Areas' : 'Volumes') + ' scale by the ' + (p === 2 ? 'square' : 'cube') + ' of the scale factor: ' + M('\\left(\\frac{' + b + '}{' + a + '}\\right)^{' + p + '} = ' + fr(b ** p, a ** p)) + '.', M(known + ' \\cdot ' + fr(b ** p, a ** p) + ' = ' + dec(ans, 2)) + '.'] };
+}
+
+/* =============== Algebra 2 =============== */
+function absEq(r, d) {
+  const v = 'x';
+  if (d > 1 && r.chance(0.5)) { const c = r.int(-9, 9), k = r.int(1, 9), op = r.pick(['<', '\\le', '>', '\\ge']), inside = c === 0 ? 'x' : 'x ' + (c < 0 ? '+ ' + -c : '- ' + c);
+    const lo = c - k, hi = c + k, less = op === '<' || op === '\\le', ans = less ? lo + ' ' + op + ' x ' + op + ' ' + hi : 'x ' + FLIP[op] + ' ' + lo + '\\text{ or }x ' + op + ' ' + hi;
+    return { q: 'Solve ' + M('|' + inside + '| ' + op + ' ' + k) + '.', a: M(ans), alts: [M(less ? 'x ' + FLIP[op] + ' ' + lo + '\\text{ or }x ' + op + ' ' + hi : lo + ' ' + FLIP[op] + ' x ' + FLIP[op] + ' ' + hi)],
+      w: [less ? '“Less than” means the expression is between ' + M(-k) + ' and ' + M(k) + ': ' + M(-k + ' ' + op + ' ' + inside + ' ' + op + ' ' + k) + '.' : '“Greater than” means the expression is beyond ' + M(-k) + ' or ' + M(k) + ': ' + M(inside + ' ' + FLIP[op] + ' ' + -k + '\\text{ or }' + inside + ' ' + op + ' ' + k) + '.', (c < 0 ? 'Subtract ' + -c : c > 0 ? 'Add ' + c : 'Nothing to move') + ': ' + M(ans) + '.'] }; }
+  const a = r.int(1, d === 1 ? 1 : 4), sc = r.int(-6, 6), t = r.int(1, 8), k = a * t, B = -a * sc, lo = sc - t, hi = sc + t;
+  const ex = lin([[a, 'x'], [B, '']]), m = r.int(1, 3), c = d === 3 ? r.int(1, 9) : 0;
+  return { q: 'Solve ' + M((m > 1 && d === 3 ? m : '') + '|' + ex + '|' + (c ? ' + ' + c : '') + ' = ' + ((m > 1 && d === 3 ? m : 1) * k + c)) + '.', a: M('x = ' + lo + '\\text{ or }x = ' + hi),
+    w: (d === 3 ? ['Isolate the absolute value: ' + M('|' + ex + '| = ' + k) + '.'] : []).concat(['Split into two equations: ' + M(ex + ' = ' + k) + ' or ' + M(ex + ' = ' + -k) + '.', 'Solve each: ' + M('x = ' + hi) + ' or ' + M('x = ' + lo) + '.']) };
+}
+
+function transformFn(r, d) {
+  const par = r.pick([['x^{2}', 'quadratic'], ['|x|', 'absolute value'], ['\\sqrt{x}', 'square root'], ['x^{3}', 'cubic']]);
+  const h = r.int(-6, 6), k = r.int(-6, 6), a = d === 1 ? 1 : r.pick([1, 2, 3, -1, -2, 0.5]);
+  const inner = h === 0 ? 'x' : 'x ' + (h > 0 ? '- ' + h : '+ ' + -h), body = par[0].replace('x', h === 0 ? 'x' : '(' + inner + ')').replace('|(' + inner + ')|', '|' + inner + '|').replace('\\sqrt{(' + inner + ')}', '\\sqrt{' + inner + '}');
+  const f = (a === 1 ? '' : a === -1 ? '-' : a === 0.5 ? '\\frac{1}{2}' : a) + body + (k ? (k > 0 ? ' + ' + k : ' - ' + -k) : '');
+  const parts = [];
+  if (a < 0) parts.push('reflect over the x-axis');
+  if (Math.abs(a) > 1) parts.push('vertical stretch by ' + Math.abs(a)); else if (Math.abs(a) === 0.5) parts.push('vertical shrink by a factor of one-half');
+  if (h) parts.push('shift ' + (h > 0 ? 'right ' : 'left ') + Math.abs(h));
+  if (k) parts.push('shift ' + (k > 0 ? 'up ' : 'down ') + Math.abs(k));
+  if (!parts.length) return transformFn(r, d);
+  const ans = cap(parts.join(', '));
+  return { q: 'Describe how ' + M('g(x) = ' + f) + ' is transformed from the parent function ' + M('f(x) = ' + par[0]) + '.', a: ans,
+    w: ['Compare with ' + M('g(x) = a f(x - h) + k') + ': ' + M('a = ' + (a === 0.5 ? '\\frac{1}{2}' : a) + ', h = ' + h + ', k = ' + k) + '.', 'A negative ' + M('a') + ' reflects; ' + M('|a| > 1') + ' stretches; ' + M('h') + ' moves left or right (opposite the sign inside); ' + M('k') + ' moves up or down.', ans + '.'] };
+}
+
+const cx = (a, b) => b === 0 ? String(a) : (a === 0 ? '' : a + (b < 0 ? ' - ' : ' + ')) + (Math.abs(b) === 1 ? '' : (a === 0 ? b : Math.abs(b))) + (a === 0 && b === -1 ? '-' : '') + 'i';
+function complexOps(r, d) {
+  const t = r.pick(d === 1 ? ['add', 'sub', 'ipow'] : ['add', 'sub', 'mul', 'ipow', 'sq']);
+  if (t === 'ipow') { const n = r.int(5, 60), m = n % 4, v = ['1', 'i', '-1', '-i'][m]; return { q: 'Simplify ' + M('i^{' + n + '}') + '.', a: M(v), alts: ['1', 'i', '-1', '-i'].filter(x => x !== v).map(M), w: ['Powers of ' + M('i') + ' repeat every 4: ' + M('i, -1, -i, 1') + '.', M(n + ' \\div 4') + ' has remainder ' + m + ', so ' + M('i^{' + n + '} = i^{' + m + '} = ' + v) + '.'] }; }
+  const a = r.nz(-9, 9), b = r.nz(-9, 9), c = r.nz(-9, 9), e = r.nz(-9, 9), P = (x, y) => '(' + cx(x, y) + ')';
+  if (t === 'add' || t === 'sub') { const s = t === 'add' ? 1 : -1, re = a + s * c, im = b + s * e; return { q: 'Simplify ' + M(P(a, b) + (s > 0 ? ' + ' : ' - ') + P(c, e)) + '.', a: M(cx(re, im)), w: ['Combine real parts: ' + M(a + (s > 0 ? ' + ' : ' - ') + (c < 0 ? '(' + c + ')' : c) + ' = ' + re) + '.', 'Combine imaginary parts: ' + M(b + (s > 0 ? ' + ' : ' - ') + (e < 0 ? '(' + e + ')' : e) + ' = ' + im) + '.', 'Answer: ' + M(cx(re, im)) + '.'] }; }
+  if (t === 'sq') { const re = a * a - b * b, im = 2 * a * b; return { q: 'Simplify ' + M(P(a, b) + '^{2}') + '.', a: M(cx(re, im)), w: ['Expand: ' + M(a * a + ' + ' + 2 * a * b + 'i + ' + (b * b) + 'i^{2}') + '.', 'Since ' + M('i^{2} = -1') + ': ' + M(cx(re, im)) + '.'] }; }
+  const re = a * c - b * e, im = a * e + b * c;
+  return { q: 'Multiply ' + M(P(a, b) + P(c, e)) + '.', a: M(cx(re, im)), w: ['FOIL: ' + M(a * c + ' + ' + a * e + 'i + ' + b * c + 'i + ' + b * e + 'i^{2}') + '.', 'Replace ' + M('i^{2}') + ' with ' + M('-1') + ': ' + M('(' + a * c + ' - ' + (b * e < 0 ? '(' + b * e + ')' : b * e) + ') + (' + a * e + ' + ' + (b * c < 0 ? '(' + b * c + ')' : b * c) + ')i') + '.', 'Answer: ' + M(cx(re, im)) + '.'] };
+}
+
+function quadComplex(r, d) {
+  const p = r.int(-6, 6), q = r.int(1, 6), B = -2 * p, C = p * p + q * q, disc = B * B - 4 * C;
+  const ans = 'x = ' + (p === 0 ? '' : p + ' ') + '\\pm ' + (q === 1 ? '' : q) + 'i';
+  return { q: 'Solve ' + M(poly([1, B, C]) + ' = 0') + ' over the complex numbers.', a: M(ans),
+    w: ['Use the quadratic formula: ' + M('x = \\frac{-b \\pm \\sqrt{b^{2} - 4ac}}{2a}') + '.', 'Discriminant: ' + M(sq(B) + ' - 4(1)(' + C + ') = ' + disc) + ', so ' + M('\\sqrt{' + disc + '} = ' + (2 * q === 1 ? '' : 2 * q) + 'i') + '.', M('x = \\frac{' + -B + ' \\pm ' + 2 * q + 'i}{2} = ' + ans.slice(4)) + '.'] };
+}
+
+function synthDiv(r, d) {
+  const c = r.nz(-5, 5), qd = d === 1 ? 1 : 2, Q = [1].concat(Array.from({ length: qd }, () => r.int(-6, 6))), rem = r.chance(0.5) ? 0 : r.nz(-9, 9);
+  const P = padd(pmul(Q, [1, -c]), [rem]), dv = 'x ' + (c < 0 ? '+ ' + -c : '- ' + c);
+  if (r.chance(0.5)) return { q: 'Use the Remainder Theorem to find the remainder when ' + M(poly(P)) + ' is divided by ' + M(dv) + '.', a: M(rem), alts: [M(-rem || 1), M(P[P.length - 1])], w: ['The remainder is ' + M('f(' + c + ')') + '.', M('f(' + c + ') = ' + P.map((k, i) => k + '(' + c + ')^{' + (P.length - 1 - i) + '}').join(' + ').replace(/\^\{1\}/g, '').replace(/\(\d+\)\^\{0\}|\(-\d+\)\^\{0\}/g, '').replace(/\+ -/g, '- ') + ' = ' + rem) + '.'] };
+  // synthetic division table
+  const out = [P[0]]; for (let i = 1; i < P.length; i++) out.push(P[i] + out[i - 1] * c);
+  const quo = poly(out.slice(0, -1)), r0 = out[out.length - 1];
+  return { q: 'Divide ' + M(poly(P)) + ' by ' + M(dv) + '.', a: M(quo + (r0 ? (r0 > 0 ? ' + ' : ' - ') + '\\frac{' + Math.abs(r0) + '}{' + dv + '}' : '')),
+    alts: [M(poly(out.slice(0, -1).map((k, i) => i === 0 ? k : -k)))],
+    w: ['Synthetic division with ' + M(c) + ' and coefficients ' + P.join(', ') + '.', 'Bring down, multiply by ' + M(c) + ', and add each column: ' + out.join(', ') + '.', 'The last number is the remainder (' + r0 + '); the others are the quotient: ' + M(quo) + '.'] };
+}
+
+function polyRoots(r, d) {
+  if (d === 1 || r.chance(0.4)) { const rs = r.shuffle([-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]).slice(0, 3), mult = rs.map(() => d === 1 ? 1 : r.pick([1, 1, 2, 3]));
+    const fx = rs.map((z, i) => '(x ' + (z < 0 ? '+ ' + -z : '- ' + z) + ')' + (mult[i] > 1 ? '^{' + mult[i] + '}' : '')).join('');
+    const srt = rs.map((z, i) => [z, mult[i]]).sort((a, b) => a[0] - b[0]);
+    const ans = srt.map(([z, m]) => z + (m > 1 ? ' \\text{ (multiplicity ' + m + ')}' : '')).join(', ');
+    return { q: 'Find the zeros of ' + M('f(x) = ' + fx) + (d > 1 ? ' and their multiplicities.' : '.'), a: M('x = ' + ans), w: ['Set each factor equal to 0.', srt.map(([z, m]) => M('x = ' + z) + (m > 1 ? ' appears ' + m + ' times' : '')).join('; ') + '.'] }; }
+  const z1 = r.nz(-5, 5); let z2, z3; do { z2 = r.nz(-6, 6); z3 = r.nz(-6, 6); } while (new Set([z1, z2, z3]).size < 3);
+  const P = pmul(pmul([1, -z1], [1, -z2]), [1, -z3]), qd = pmul([1, -z2], [1, -z3]), s = [z1, z2, z3].sort((a, b) => a - b);
+  return { q: 'Given that ' + M('x = ' + z1) + ' is a zero of ' + M('f(x) = ' + poly(P)) + ', find all the zeros.', a: M('x = ' + s.join(', ')),
+    w: ['Divide by ' + M('x ' + (z1 < 0 ? '+ ' + -z1 : '- ' + z1)) + ' (synthetic division with ' + z1 + '): the quotient is ' + M(poly(qd)) + '.', 'Factor: ' + M(poly(qd) + ' = (x ' + (z2 < 0 ? '+ ' + -z2 : '- ' + z2) + ')(x ' + (z3 < 0 ? '+ ' + -z3 : '- ' + z3) + ')') + '.', 'Zeros: ' + M(s.join(', ')) + '.'] };
+}
+
+const bin = z => 'x ' + (z < 0 ? '+ ' + -z : '- ' + z);
+function ratSimplify(r, d) {
+  const a = r.nz(-6, 6); let b, c; do { b = r.nz(-6, 6); c = r.nz(-6, 6); } while (b === a || c === a || c === b);
+  const N = pmul([1, -a], [1, -b]), D = d === 1 ? [1, -a] : pmul([1, -a], [1, -c]);
+  const ans = d === 1 ? bin(b) : '\\frac{' + bin(b) + '}{' + bin(c) + '}';
+  return { q: 'Simplify ' + M('\\frac{' + poly(N) + '}{' + poly(D) + '}') + '.', a: M(ans),
+    w: ['Factor the top: ' + M('(' + bin(a) + ')(' + bin(b) + ')') + '.', d === 1 ? 'The bottom is ' + M(bin(a)) + '.' : 'Factor the bottom: ' + M('(' + bin(a) + ')(' + bin(c) + ')') + '.', 'Cancel the common factor ' + M(bin(a)) + ': ' + M(ans) + ', with ' + M('x \\ne ' + a) + (d === 1 ? '' : ' and ' + M('x \\ne ' + c)) + '.'] };
+}
+
+function ratEq(r, d) {
+  // a/(x - p) = b/(x - q)  ->  a(x - q) = b(x - p)  ->  x = (a q - b p)/(a - b)
+  let a, b, p, q, x; do { a = r.int(1, 9); b = r.int(1, 9); p = r.int(-6, 6); q = r.int(-6, 6); x = (a * q - b * p) / (a - b); } while (a === b || p === q || !Number.isInteger(x) || x === p || x === q);
+  return { q: 'Solve ' + M('\\frac{' + a + '}{' + bin(p) + '} = \\frac{' + b + '}{' + bin(q) + '}') + '.', a: M('x = ' + x),
+    w: ['Cross multiply: ' + M(a + '(' + bin(q) + ') = ' + b + '(' + bin(p) + ')') + '.', 'Distribute: ' + M(lin([[a, 'x'], [-a * q, '']]) + ' = ' + lin([[b, 'x'], [-b * p, '']])) + '.'].concat(linSteps('x', a, -a * q, b, -b * p)).concat(['Check: ' + M('x = ' + x) + ' does not make a denominator 0.']) };
+}
+
+function asymptote(r, d) {
+  const a = r.nz(-6, 6), b = r.int(-9, 9), c = r.int(1, 4), e = r.nz(-9, 9); if (a * e === b * c) return asymptote(r, d);
+  const va = fr(-e, c), ha = fr(a, c);
+  return { q: 'Find the vertical and horizontal asymptotes of ' + M('f(x) = \\frac{' + lin([[a, 'x'], [b, '']]) + '}{' + lin([[c, 'x'], [e, '']]) + '}') + '.', a: 'Vertical ' + M('x = ' + va) + ', horizontal ' + M('y = ' + ha), alts: ['Vertical ' + M('x = ' + ha) + ', horizontal ' + M('y = ' + va), 'Vertical ' + M('x = ' + fr(e, c)) + ', horizontal ' + M('y = ' + ha)],
+    w: ['Vertical asymptote: set the denominator to 0: ' + M(lin([[c, 'x'], [e, '']]) + ' = 0 \\Rightarrow x = ' + va) + '.', 'Horizontal asymptote: the degrees match, so divide the leading coefficients: ' + M('y = ' + fr(a, c)) + '.'] };
+}
+
+function radEq(r, d) {
+  if (d === 3) { // sqrt(x + a) = x - b, one root extraneous
+    let s, t; do { s = r.int(2, 9); t = r.int(-6, s - 1); } while (false);
+    // want x - b >= 0 at s, and the other root t gives x - b < 0. Equation: (x - b)^2 = x + a with roots s, t: x^2 - (2b+1)x + b^2 - a = 0, sum s + t = 2b + 1
+    if ((s + t - 1) % 2) t--; const b = (s + t - 1) / 2, a = b * b - s * t; if (s - b < 0 || t - b >= 0 || s === t) return radEq(r, 2);
+    return { q: 'Solve ' + M('\\sqrt{' + lin([[1, 'x'], [a, '']]) + '} = ' + lin([[1, 'x'], [-b, '']])) + '. Check for extraneous solutions.', a: M('x = ' + s), alts: [M('x = ' + s + '\\text{ or }x = ' + t), M('x = ' + t)],
+      w: ['Square both sides: ' + M(lin([[1, 'x'], [a, '']]) + ' = ' + poly([1, -2 * b, b * b])) + '.', 'Rearrange: ' + M(poly([1, -2 * b - 1, b * b - a]) + ' = 0 = (x ' + (s < 0 ? '+ ' + -s : '- ' + s) + ')(x ' + (t < 0 ? '+ ' + -t : '- ' + t) + ')') + '.', 'Check ' + M('x = ' + t) + ': the right side is ' + M(t - b) + ', which is negative, so it is extraneous.', 'So ' + M('x = ' + s) + '.'] }; }
+  const k = r.int(1, 9), a = r.int(1, d === 1 ? 1 : 4), x = r.int(-5, 20), b = k * k - a * x, c = d === 2 ? r.int(1, 8) : 0;
+  return { q: 'Solve ' + M('\\sqrt{' + lin([[a, 'x'], [b, '']]) + '}' + (c ? ' + ' + c : '') + ' = ' + (k + c)) + '.', a: M('x = ' + x),
+    w: (c ? ['Subtract ' + c + ': ' + M('\\sqrt{' + lin([[a, 'x'], [b, '']]) + '} = ' + k) + '.'] : []).concat(['Square both sides: ' + M(lin([[a, 'x'], [b, '']]) + ' = ' + k * k) + '.']).concat(linSteps('x', a, b, 0, k * k)) };
+}
+
+function inverseFn(r, d) {
+  if (d === 3 && r.chance(0.5)) { const b = r.nz(-9, 9), a = r.int(2, 5);
+    return { q: 'Find the inverse of ' + M('f(x) = ' + a + 'x^{3}' + (b < 0 ? ' - ' + -b : ' + ' + b)) + '.', a: M('f^{-1}(x) = \\sqrt[3]{\\frac{x ' + (b < 0 ? '+ ' + -b : '- ' + b) + '}{' + a + '}}'),
+      w: ['Swap x and y: ' + M('x = ' + a + 'y^{3}' + (b < 0 ? ' - ' + -b : ' + ' + b)) + '.', 'Solve for y: ' + M('y^{3} = \\frac{x ' + (b < 0 ? '+ ' + -b : '- ' + b) + '}{' + a + '}') + ', then take the cube root.'] }; }
+  const a = r.nz(-6, 6), b = r.nz(-12, 12), A = Math.abs(a) === 1 ? 2 : a;
+  const inv = A > 0 ? '\\frac{x ' + (b < 0 ? '+ ' + -b : '- ' + b) + '}{' + A + '}' : '\\frac{x ' + (b < 0 ? '+ ' + -b : '- ' + b) + '}{' + A + '}';
+  return { q: 'Find the inverse of ' + M('f(x) = ' + lin([[A, 'x'], [b, '']])) + '.', a: M('f^{-1}(x) = ' + inv), alts: [M('f^{-1}(x) = \\frac{x ' + (b < 0 ? '- ' + -b : '+ ' + b) + '}{' + A + '}'), M('f^{-1}(x) = ' + lin([[1, '\\frac{x}{' + A + '}'], [-b, '']]))],
+    w: ['Write ' + M('y = ' + lin([[A, 'x'], [b, '']])) + ' and swap x and y: ' + M('x = ' + lin([[A, 'y'], [b, '']])) + '.', (b > 0 ? 'Subtract ' + b : 'Add ' + -b) + ': ' + M('x ' + (b < 0 ? '+ ' + -b : '- ' + b) + ' = ' + A + 'y') + '.', 'Divide by ' + A + ': ' + M('f^{-1}(x) = ' + inv) + '.'] };
+}
+
+function compose(r, d) {
+  const a = r.nz(-5, 5), b = r.int(-9, 9), c = r.int(-9, 9), fx = lin([[a, 'x'], [b, '']]), gx = lin([[1, 'x^{2}'], [c, '']]);
+  if (d === 1 || r.chance(0.5)) { const k = r.int(-4, 4), gk = k * k + c, fg = a * gk + b, rev = r.chance(0.5) && d > 1;
+    if (rev) { const fk = a * k + b, gf = fk * fk + c; return { q: 'Let ' + M('f(x) = ' + fx) + ' and ' + M('g(x) = ' + gx) + '. Find ' + M('g(f(' + k + '))') + '.', a: M(gf), alts: [M(fg)], w: ['Inside first: ' + M('f(' + k + ') = ' + fk) + '.', 'Then ' + M('g(' + fk + ') = ' + sq(fk) + (c < 0 ? ' - ' + -c : ' + ' + c) + ' = ' + gf) + '.'] }; }
+    return { q: 'Let ' + M('f(x) = ' + fx) + ' and ' + M('g(x) = ' + gx) + '. Find ' + M('f(g(' + k + '))') + '.', a: M(fg), w: ['Inside first: ' + M('g(' + k + ') = ' + sq(k) + (c < 0 ? ' - ' + -c : ' + ' + c) + ' = ' + gk) + '.', 'Then ' + M('f(' + gk + ') = ' + a + '(' + gk + ')' + (b < 0 ? ' - ' + -b : ' + ' + b) + ' = ' + fg) + '.'] }; }
+  return { q: 'Let ' + M('f(x) = ' + fx) + ' and ' + M('g(x) = ' + gx) + '. Find ' + M('f(g(x))') + '.', a: M(lin([[a, 'x^{2}'], [a * c + b, '']])), alts: [M(poly([a * a, 2 * a * b, b * b + c]))],
+    w: ['Replace x in f with ' + M('g(x)') + ': ' + M(a + '(' + gx + ')' + (b < 0 ? ' - ' + -b : ' + ' + b)) + '.', 'Distribute and combine: ' + M(lin([[a, 'x^{2}'], [a * c + b, '']])) + '.'] };
+}
+
+function expLog(r, d) {
+  const b = r.pick([2, 3, 4, 5, 10]), k = d === 1 ? r.int(1, 4) : r.int(-3, b === 10 ? 5 : 4), N = b ** k, Nt = k < 0 ? '\\frac{1}{' + b ** -k + '}' : String(N), L = b === 10 ? '\\log' : '\\log_{' + b + '}';
+  const t = r.pick(d === 1 ? ['toExp', 'toLog', 'eval'] : ['toExp', 'toLog', 'eval', 'solve']);
+  if (t === 'toExp') return { q: 'Write ' + M(L + ' ' + Nt + ' = ' + k) + ' in exponential form.', a: M(b + '^{' + k + '} = ' + Nt), alts: [M(k + '^{' + b + '} = ' + Nt), M(Nt + '^{' + k + '} = ' + b)], w: [M('\\log_{b} N = k') + ' means ' + M('b^{k} = N') + '.', 'So ' + M(b + '^{' + k + '} = ' + Nt) + '.'] };
+  if (t === 'toLog') return { q: 'Write ' + M(b + '^{' + k + '} = ' + Nt) + ' in logarithmic form.', a: M(L + ' ' + Nt + ' = ' + k), alts: [M('\\log_{' + k + '} ' + Nt + ' = ' + b), M(L + ' ' + k + ' = ' + Nt)], w: [M('b^{k} = N') + ' means ' + M('\\log_{b} N = k') + '.', 'So ' + M(L + ' ' + Nt + ' = ' + k) + '.'] };
+  if (t === 'eval') return { q: 'Evaluate ' + M(L + ' ' + Nt) + '.', a: M(k), alts: [M(k + 1), M(-k || 2), M(b * k)], w: ['Ask: ' + b + ' to what power is ' + M(Nt) + '?', M(b + '^{' + k + '} = ' + Nt) + ', so the answer is ' + M(k) + '.'] };
+  return { q: 'Solve ' + M(L + ' x = ' + k) + '.', a: M('x = ' + Nt), alts: [M('x = ' + b * k), M('x = ' + k ** b)], w: ['Rewrite in exponential form: ' + M('x = ' + b + '^{' + k + '}') + '.', M('x = ' + Nt) + '.'] };
+}
+
+function expEq(r, d) {
+  if (d === 3 && r.chance(0.5)) { const b = r.pick([2, 3, 5, 7]), N = r.int(10, 200), x = Math.log(N) / Math.log(b);
+    return { q: 'Solve ' + M(b + '^{x} = ' + N) + '. Round to the nearest hundredth.', a: M('x \\approx ' + x.toFixed(2)), w: ['Take the log of both sides: ' + M('x \\log ' + b + ' = \\log ' + N) + '.', M('x = \\frac{\\log ' + N + '}{\\log ' + b + '} \\approx ' + x.toFixed(2)) + '.'] }; }
+  const base = r.pick([2, 3, 5]), p = r.int(2, 3), B = base ** p, x = r.int(-3, 6), a = r.int(1, 3), c = r.int(-4, 4), m = r.int(1, 2), rhs = a * x + c;
+  // B^(m x + e) = base^(rhs')  with rhs exponent  p(mx + e) = a x + c' ... keep simple: base^(a x + c) = B^k  -> a x + c = p k
+  const k = r.int(1, 3), sol = (p * k - c) / a; if (!Number.isInteger(sol)) return expEq(r, d);
+  return { q: 'Solve ' + M(base + '^{' + lin([[a, 'x'], [c, '']]) + '} = ' + B ** k) + '.', a: M('x = ' + sol),
+    w: ['Write both sides with base ' + base + ': ' + M(B ** k + ' = ' + base + '^{' + p * k + '}') + '.', 'Set the exponents equal: ' + M(lin([[a, 'x'], [c, '']]) + ' = ' + p * k) + '.'].concat(linSteps('x', a, c, 0, p * k)) };
+}
+
+function growthDecay(r, d) {
+  const P = r.int(2, 50) * 100, rate = r.pick([2, 3, 4, 5, 6, 8, 10, 12, 15]), grow = r.chance(0.5), t = r.int(2, 10), f = grow ? 1 + rate / 100 : 1 - rate / 100;
+  if (d === 1 || r.chance(0.4)) return { q: 'Is ' + M('y = ' + P + '(' + dec(f, 2) + ')^{t}') + ' exponential growth or decay? What is the rate?', a: (grow ? 'Growth' : 'Decay') + ', ' + rate + '% per period', alts: [(grow ? 'Decay' : 'Growth') + ', ' + rate + '% per period', (grow ? 'Growth' : 'Decay') + ', ' + dec(f * 100, 0) + '% per period'],
+    w: ['The base is ' + M(dec(f, 2)) + ', which is ' + (grow ? 'greater than 1, so it is growth' : 'between 0 and 1, so it is decay') + '.', 'Rate: ' + M('|' + dec(f, 2) + ' - 1| = ' + dec(rate / 100, 2)) + ', or ' + rate + '%.'] };
+  const A = P * f ** t, what = grow ? r.pick(['A town of ' + P + ' people grows', 'An investment of $' + P + ' grows']) : r.pick(['A car worth $' + P + ' loses value', 'A population of ' + P + ' animals shrinks']);
+  return { q: what + ' by ' + rate + '% per year. Find its value after ' + t + ' years, to the nearest whole number.', a: M(Math.round(A)),
+    w: ['Use ' + M('y = a(1 ' + (grow ? '+' : '-') + ' r)^{t}') + ' with ' + M('a = ' + P + ', r = ' + dec(rate / 100, 2) + ', t = ' + t) + '.', M('y = ' + P + '(' + dec(f, 2) + ')^{' + t + '} \\approx ' + Math.round(A)) + '.'] };
+}
+
+function zScore(r, d) {
+  const mu = r.int(40, 90), sd = r.int(2, 12), z = r.int(-12, 12) / 4 * (d === 1 ? 1 : 1), x = +(mu + z * sd).toFixed(2);
+  if (d > 1 && r.chance(0.5)) return { q: 'A data set has mean ' + mu + ' and standard deviation ' + sd + '. What value has a z-score of ' + dec(z, 2) + '?', a: M(dec(x, 2)), w: [M('x = \\mu + z\\sigma') + '.', M('x = ' + mu + ' + ' + (z < 0 ? '(' + dec(z, 2) + ')' : dec(z, 2)) + '(' + sd + ') = ' + dec(x, 2)) + '.'] };
+  return { q: 'A data set has mean ' + mu + ' and standard deviation ' + sd + '. Find the z-score of ' + dec(x, 2) + '.', a: M(dec(z, 2)), w: [M('z = \\frac{x - \\mu}{\\sigma}') + '.', M('z = \\frac{' + dec(x, 2) + ' - ' + mu + '}{' + sd + '} = ' + dec(z, 2)) + '.'] };
+}
+
+function fact(n) { let p = 1; for (let i = 2; i <= n; i++) p *= i; return p; }
+function permComb(r, d) {
+  const n = r.int(5, d === 1 ? 8 : 12), k = r.int(2, Math.min(4, n - 1)), P = fact(n) / fact(n - k), C = P / fact(k), order = r.chance(0.5);
+  const ctx = order ? r.pick(['In how many ways can ' + k + ' runners finish 1st, 2nd' + (k > 2 ? ', 3rd' : '') + (k > 3 ? ', and 4th' : '') + ' in a race with ' + n + ' runners?', 'How many ways can a club of ' + n + ' choose a president, a vice president' + (k > 2 ? ', a secretary' : '') + (k > 3 ? ', and a treasurer' : '') + '?'].slice(k > 4 ? 1 : 0))
+    : r.pick(['How many ways can a teacher choose ' + k + ' students from ' + n + ' to form a committee?', 'How many different groups of ' + k + ' toppings can you choose from ' + n + ' toppings?']);
+  return { q: ctx, a: M(order ? P : C), alts: [M(order ? C : P)],
+    w: [order ? 'Order matters, so use a permutation: ' + M('{}_{' + n + '}P_{' + k + '} = \\frac{' + n + '!}{' + (n - k) + '!}') + '.' : 'Order does not matter, so use a combination: ' + M('{}_{' + n + '}C_{' + k + '} = \\frac{' + n + '!}{' + k + '!\\,' + (n - k) + '!}') + '.', '= ' + M(order ? P : C) + '.'] };
+}
+
+/* =============== Precalculus =============== */
+const UC = [[0, '0', '1', '0'], [30, '\\frac{1}{2}', '\\frac{\\sqrt{3}}{2}', '\\frac{\\sqrt{3}}{3}'], [45, '\\frac{\\sqrt{2}}{2}', '\\frac{\\sqrt{2}}{2}', '1'], [60, '\\frac{\\sqrt{3}}{2}', '\\frac{1}{2}', '\\sqrt{3}'], [90, '1', '0', '\\text{undefined}']];
+const negT = s => s === '0' ? '0' : s === '\\text{undefined}' ? s : s[0] === '-' ? s.slice(1) : '-' + s;
+function radTex(dg) { if (dg === 0) return '0'; const g = gcd(dg, 180), n = dg / g, dd = 180 / g; return dd === 1 ? (n === 1 ? '' : n) + '\\pi' : '\\frac{' + (n === 1 ? '' : n) + '\\pi}{' + dd + '}'; }
+function unitCircle(r, d) {
+  const ref = r.pick(d === 1 ? UC.slice(1, 4) : UC), quad = d === 1 ? 0 : r.int(0, 3);
+  let ang = [ref[0], 180 - ref[0], 180 + ref[0], 360 - ref[0]][quad]; if (ref[0] === 0 || ref[0] === 90) ang = ref[0] + 180 * r.int(0, 1);
+  const f = r.pick(['sin', 'cos', 'tan']), sx = Math.cos(ang * RAD), sy = Math.sin(ang * RAD);
+  let v = f === 'sin' ? ref[1] : f === 'cos' ? ref[2] : ref[3];
+  if (ang === 180 || ang === 270) { const base = ang === 180 ? [0, -1] : [-1, 0]; v = f === 'sin' ? (ang === 180 ? '0' : '-1') : f === 'cos' ? (ang === 180 ? '-1' : '0') : (ang === 180 ? '0' : '\\text{undefined}'); }
+  else { const sign = f === 'sin' ? sy : f === 'cos' ? sx : sy / sx; if (sign < -1e-9) v = negT(v); }
+  const useRad = d > 1 && r.chance(0.5), at = useRad ? radTex(ang) : deg(ang);
+  const pool = ['0', '1', '-1', '\\frac{1}{2}', '-\\frac{1}{2}', '\\frac{\\sqrt{2}}{2}', '-\\frac{\\sqrt{2}}{2}', '\\frac{\\sqrt{3}}{2}', '-\\frac{\\sqrt{3}}{2}', '\\sqrt{3}', '-\\sqrt{3}', '\\frac{\\sqrt{3}}{3}'].filter(x => x !== v);
+  return { q: 'Find the exact value of ' + M('\\' + f + '\\left(' + at + '\\right)') + '.', a: M(v), alts: [M(negT(v)), M(r.pick(pool))].filter(x => x !== M(v)),
+    w: [(useRad ? M(at + ' = ' + ang + '°') + '. ' : '') + 'The reference angle is ' + M(deg(ref[0])) + (ang % 90 ? ', in Quadrant ' + ['I', 'II', 'III', 'IV'][Math.floor(ang / 90) % 4] : '') + '.', 'On the unit circle that point is ' + M('(\\cos, \\sin)') + '; ' + M(f) + ' is ' + (f === 'tan' ? 'sin divided by cos' : 'its ' + (f === 'sin' ? 'y' : 'x') + '-coordinate') + ', so the value is ' + M(v) + '.'] };
+}
+
+function radDeg(r, d) {
+  const dg = r.pick([30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360, 20, 36, 72, 100]);
+  if (r.chance(0.5)) return { q: 'Convert ' + M(deg(dg)) + ' to radians.', a: M(radTex(dg)), w: ['Multiply by ' + M('\\frac{\\pi}{180°}') + ': ' + M(dg + ' \\cdot \\frac{\\pi}{180} = ' + radTex(dg)) + '.'] };
+  return { q: 'Convert ' + M(radTex(dg)) + ' to degrees.', a: M(deg(dg)), w: ['Multiply by ' + M('\\frac{180°}{\\pi}') + ': ' + M(radTex(dg) + ' \\cdot \\frac{180°}{\\pi} = ' + dg + '°') + '.'] };
+}
+
+function seqSeries(r, d) {
+  if (r.chance(0.5)) { const a1 = r.int(-10, 20), dd = r.nz(-6, 9), n = r.int(8, 40), an = a1 + (n - 1) * dd, sum = n * (a1 + an) / 2, terms = [0, 1, 2, 3].map(i => a1 + i * dd).join(', ');
+    if (d === 3 || (d === 2 && r.chance(0.5))) return { q: 'Find the sum of the first ' + n + ' terms of the arithmetic sequence ' + terms + ', …', a: M(sum), w: ['Common difference ' + M('d = ' + dd) + '. The ' + n + 'th term is ' + M(a1 + ' + ' + (n - 1) + '(' + dd + ') = ' + an) + '.', M('S_{n} = \\frac{n(a_1 + a_n)}{2} = \\frac{' + n + '(' + a1 + ' + ' + (an < 0 ? '(' + an + ')' : an) + ')}{2} = ' + sum) + '.'] };
+    return { q: 'Find the ' + n + 'th term of the arithmetic sequence ' + terms + ', …', a: M(an), w: ['Common difference ' + M('d = ' + dd) + '.', M('a_{n} = a_1 + (n - 1)d = ' + a1 + ' + ' + (n - 1) + '(' + dd + ') = ' + an) + '.'] }; }
+  const a1 = r.nz(-5, 6), q = r.pick([2, 3, -2, -3, 2, 3]), n = r.int(4, d === 1 ? 6 : 8), an = a1 * q ** (n - 1), terms = [0, 1, 2, 3].map(i => a1 * q ** i).join(', ');
+  if (d > 1 && r.chance(0.5)) { const S = a1 * (q ** n - 1) / (q - 1); return { q: 'Find the sum of the first ' + n + ' terms of the geometric sequence ' + terms + ', …', a: M(S), w: ['Common ratio ' + M('r = ' + q) + '.', M('S_{n} = \\frac{a_1(r^{n} - 1)}{r - 1} = \\frac{' + a1 + '((' + q + ')^{' + n + '} - 1)}{' + q + ' - 1} = ' + S) + '.'] }; }
+  return { q: 'Find the ' + n + 'th term of the geometric sequence ' + terms + ', …', a: M(an), w: ['Common ratio ' + M('r = ' + q) + '.', M('a_{n} = a_1 r^{n - 1} = ' + a1 + '(' + q + ')^{' + (n - 1) + '} = ' + an) + '.'] };
+}
+
+function logProps(r, d) {
+  const b = r.pick([2, 3, 5]), m = r.int(1, 4), n = r.int(1, 3), L = '\\log_{' + b + '}', A = b ** (m + n), B = b ** n;
+  const t = r.pick(d === 1 ? ['prod', 'quot'] : ['prod', 'quot', 'pow', 'solve']);
+  if (t === 'prod') { const x = b ** m, y = b ** n; return { q: 'Evaluate ' + M(L + ' ' + x + ' + ' + L + ' ' + y) + '.', a: M(m + n), w: ['Product rule: ' + M(L + ' ' + x + ' + ' + L + ' ' + y + ' = ' + L + ' ' + x * y) + '.', M(b + '^{' + (m + n) + '} = ' + x * y) + ', so the answer is ' + M(m + n) + '.'] }; }
+  if (t === 'quot') return { q: 'Evaluate ' + M(L + ' ' + A + ' - ' + L + ' ' + B) + '.', a: M(m), w: ['Quotient rule: ' + M(L + ' \\frac{' + A + '}{' + B + '} = ' + L + ' ' + A / B) + '.', M(b + '^{' + m + '} = ' + A / B) + ', so the answer is ' + M(m) + '.'] };
+  if (t === 'pow') { const k = r.int(2, 4), x = b ** m; return { q: 'Evaluate ' + M(k + L + ' ' + x) + '.', a: M(k * m), w: ['Power rule: ' + M(k + L + ' ' + x + ' = ' + L + ' ' + x + '^{' + k + '}') + ', or just multiply: ' + M(L + ' ' + x + ' = ' + m) + '.', M(k + ' \\cdot ' + m + ' = ' + k * m) + '.'] }; }
+  const c = r.int(1, 3), x = b ** m * 1; // log_b(x) + log_b(c') = m + ... -> log_b(c x) = k
+  const k = m + 1, cc = b; return { q: 'Solve ' + M(L + ' x + ' + L + ' ' + cc + ' = ' + k) + '.', a: M('x = ' + b ** k / cc), w: ['Combine: ' + M(L + ' ' + cc + 'x = ' + k) + '.', 'Exponential form: ' + M(cc + 'x = ' + b + '^{' + k + '} = ' + b ** k) + '.', M('x = ' + b ** k / cc) + '.'] };
+}
+
+function trigEq(r, d) {
+  const set = [['2\\sin x - 1 = 0', '\\frac{\\pi}{6}, \\frac{5\\pi}{6}', '\\sin x = \\frac{1}{2}'], ['2\\cos x - 1 = 0', '\\frac{\\pi}{3}, \\frac{5\\pi}{3}', '\\cos x = \\frac{1}{2}'], ['2\\sin x + \\sqrt{3} = 0', '\\frac{4\\pi}{3}, \\frac{5\\pi}{3}', '\\sin x = -\\frac{\\sqrt{3}}{2}'],
+    ['\\tan x - 1 = 0', '\\frac{\\pi}{4}, \\frac{5\\pi}{4}', '\\tan x = 1'], ['2\\cos x + \\sqrt{2} = 0', '\\frac{3\\pi}{4}, \\frac{5\\pi}{4}', '\\cos x = -\\frac{\\sqrt{2}}{2}'], ['\\sqrt{3}\\tan x + 1 = 0', '\\frac{5\\pi}{6}, \\frac{11\\pi}{6}', '\\tan x = -\\frac{\\sqrt{3}}{3}'],
+    ['2\\sin x + 1 = 0', '\\frac{7\\pi}{6}, \\frac{11\\pi}{6}', '\\sin x = -\\frac{1}{2}'], ['2\\cos x + \\sqrt{3} = 0', '\\frac{5\\pi}{6}, \\frac{7\\pi}{6}', '\\cos x = -\\frac{\\sqrt{3}}{2}'], ['\\sin x + 1 = 0', '\\frac{3\\pi}{2}', '\\sin x = -1'], ['\\cos x - 1 = 0', '0', '\\cos x = 1']];
+  const e = r.pick(set), others = set.filter(x => x !== e);
+  return { q: 'Solve ' + M(e[0]) + ' for ' + M('0 \\le x < 2\\pi') + '.', a: M('x = ' + e[1]), alts: r.shuffle(others).slice(0, 3).map(o => M('x = ' + o[1])),
+    w: ['Isolate the trig function: ' + M(e[2]) + '.', 'Find every angle in ' + M('[0, 2\\pi)') + ' on the unit circle with that value: ' + M('x = ' + e[1]) + '.'] };
+}
+
+function lawSinCos(r, d) {
+  if (r.chance(0.5)) { const a = r.int(4, 20), b = r.int(4, 20), C = r.int(25, 140), c = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(C * RAD));
+    return { q: 'In triangle ABC, a = ' + a + ', b = ' + b + ', and angle C = ' + deg(C) + '. Find c to the nearest tenth.', a: M(c.toFixed(1)), w: ['Two sides and the included angle: use the Law of Cosines.', M('c^{2} = a^{2} + b^{2} - 2ab\\cos C = ' + a * a + ' + ' + b * b + ' - 2(' + a + ')(' + b + ')\\cos ' + C + '° \\approx ' + (c * c).toFixed(2)) + '.', M('c \\approx ' + c.toFixed(1)) + '.'] }; }
+  const A = r.int(25, 80), B = r.int(25, 170 - A - 5), a = r.int(5, 25), b = a * Math.sin(B * RAD) / Math.sin(A * RAD);
+  return { q: 'In triangle ABC, angle A = ' + deg(A) + ', angle B = ' + deg(B) + ', and a = ' + a + '. Find b to the nearest tenth.', a: M(b.toFixed(1)), w: ['Two angles and a side: use the Law of Sines.', M('\\frac{b}{\\sin ' + B + '°} = \\frac{' + a + '}{\\sin ' + A + '°}') + '.', M('b = \\frac{' + a + '\\sin ' + B + '°}{\\sin ' + A + '°} \\approx ' + b.toFixed(1)) + '.'] };
+}
+
+function vectors(r, d) {
+  const a = r.nz(-8, 8), b = r.nz(-8, 8), c = r.nz(-8, 8), e = r.nz(-8, 8), V = (x, y) => '\\langle ' + x + ', ' + y + ' \\rangle', t = r.pick(d === 1 ? ['add', 'mag'] : ['add', 'combo', 'mag', 'dot']);
+  if (t === 'add') return { q: 'Let ' + M('\\mathbf{u} = ' + V(a, b)) + ' and ' + M('\\mathbf{v} = ' + V(c, e)) + '. Find ' + M('\\mathbf{u} + \\mathbf{v}') + '.', a: M(V(a + c, b + e)), w: ['Add the components: ' + M(V(a + ' + ' + (c < 0 ? '(' + c + ')' : c), b + ' + ' + (e < 0 ? '(' + e + ')' : e)) + ' = ' + V(a + c, b + e)) + '.'] };
+  if (t === 'combo') { const k = r.int(2, 4); return { q: 'Let ' + M('\\mathbf{u} = ' + V(a, b)) + ' and ' + M('\\mathbf{v} = ' + V(c, e)) + '. Find ' + M(k + '\\mathbf{u} - \\mathbf{v}') + '.', a: M(V(k * a - c, k * b - e)), w: [M(k + '\\mathbf{u} = ' + V(k * a, k * b)) + '.', 'Subtract: ' + M(V(k * a - c, k * b - e)) + '.'] }; }
+  if (t === 'dot') return { q: 'Let ' + M('\\mathbf{u} = ' + V(a, b)) + ' and ' + M('\\mathbf{v} = ' + V(c, e)) + '. Find ' + M('\\mathbf{u} \\cdot \\mathbf{v}') + '.', a: M(a * c + b * e), w: ['Multiply matching components and add: ' + M('(' + a + ')(' + c + ') + (' + b + ')(' + e + ') = ' + (a * c + b * e)) + '.'] };
+  const s2 = a * a + b * b, [o, i] = rootSplit(s2, 2), m = i === 1 ? String(o) : rad(o, i);
+  return { q: 'Find the magnitude of ' + M('\\mathbf{u} = ' + V(a, b)) + '. Give an exact answer.', a: M(m), w: [M('|\\mathbf{u}| = \\sqrt{' + sq(a) + ' + ' + sq(b) + '} = \\sqrt{' + s2 + '}') + '.', 'Simplify: ' + M(m) + '.'] };
+}
+
+function conicId(r, d) {
+  const h = r.int(-5, 5), k = r.int(-5, 5), a = r.int(2, 6), b = r.int(2, 6), X = h === 0 ? 'x' : '(x ' + (h < 0 ? '+ ' + -h : '- ' + h) + ')', Y = k === 0 ? 'y' : '(y ' + (k < 0 ? '+ ' + -k : '- ' + k) + ')';
+  const forms = [['Circle', X + '^{2} + ' + Y + '^{2} = ' + a * a, 'Both squared terms have the same coefficient and are added.'],
+    ['Ellipse', '\\frac{' + X + '^{2}}{' + a * a + '} + \\frac{' + Y + '^{2}}{' + (a === b ? (b + 1) * (b + 1) : b * b) + '} = 1', 'Both squared terms are added with different denominators.'],
+    ['Hyperbola', '\\frac{' + X + '^{2}}{' + a * a + '} - \\frac{' + Y + '^{2}}{' + b * b + '} = 1', 'The squared terms are subtracted.'],
+    ['Parabola', Y + ' = ' + (b > 3 ? '-' : '') + (a === 1 ? '' : a) + X + '^{2}', 'Only one variable is squared.']];
+  const f = r.pick(forms);
+  return { q: 'Identify the conic section: ' + M(f[1]), a: f[0], alts: forms.filter(x => x !== f).map(x => x[0]), w: [f[2], 'So it is ' + (f[0] === 'Ellipse' ? 'an ' : 'a ') + f[0].toLowerCase() + '.'] };
+}
+
 /* =============== registry =============== */
 const GENS = {
   sqrtPerfect, sqrtEstimate, classify, orderReals, percents, likeTerms, distribute, intExponents,
@@ -1133,10 +1856,35 @@ const GENS = {
   pythSide, isRight, pythWord, angles, solids, transform, probability, boxplot,
   algEq, literal, compound, slope2, writeLine, parPerp, intercepts, funcNotation,
   systems, sysWord, sysIneq, exponents, radicals, radicalOps, ratExp, evalExpr,
-  addPoly, mulPoly, factorPoly, divPoly, quadFeatures, solveFactor, quadFormula, discriminant, sqrtMethod, funcType
+  addPoly, mulPoly, factorPoly, divPoly, quadFeatures, solveFactor, quadFormula, discriminant, sqrtMethod, funcType,
+  primeComp, gcfLcm, ineq6, meanMedian, compareRat, ratioEquiv, quadrant, intOps, exp6, fracMulDiv, fracAddSub, oneStep, unitRate, ratioTable, circleCA, areaTriPar,
+  ratOps, evalOrder, twoStep, twoStepIneq, proportion, percentOf, slopeYmx, similarScale, simpleProb, cylVol, prismSA, sciNot,
+  converse, transversal, rotatePt, congMethod, triIneq, triAngles, midsegment, polyAngles, similarTri, trigSide, trigAngle, specialRight, distMid, circleEq, arcSector, inscribedAng, volumeSA, scaleSolids,
+  absEq, transformFn, complexOps, quadComplex, synthDiv, polyRoots, ratSimplify, ratEq, asymptote, radEq, inverseFn, compose, expLog, expEq, growthDecay, zScore, permComb,
+  unitCircle, radDeg, seqSeries, logProps, trigEq, lawSinCos, vectors, conicId
 };
 
 const FCPS = {
+  m6: { name: 'Grade 6 Math', short: 'Grade 6', units: [
+    { n: 'Unit 1', t: 'Data', g: [['meanMedian', 'Mean, median, mode, and range']] },
+    { n: 'Unit 2', t: 'Integers and inequalities', g: [['primeComp', 'Prime, composite, and prime factorization'], ['gcfLcm', 'GCF and LCM'], ['ineq6', 'Write inequalities from graphs and words']] },
+    { n: 'Unit 3', t: 'Rational numbers and ratios', g: [['compareRat', 'Compare fractions, decimals, and percents'], ['ratioEquiv', 'Equivalent ratios']] },
+    { n: 'Unit 4', t: 'Coordinate plane', g: [['quadrant', 'Quadrants and distance on the coordinate plane']] },
+    { n: 'Unit 5', t: 'Integer computation and exponents', g: [['intOps', 'Add, subtract, multiply, and divide integers'], ['exp6', 'Whole-number exponents and powers of 10']] },
+    { n: 'Unit 6', t: 'Fraction computation', g: [['fracMulDiv', 'Multiply and divide fractions and mixed numbers'], ['fracAddSub', 'Add and subtract fractions']] },
+    { n: 'Unit 7', t: 'One-step equations', g: [['oneStep', 'Solve one-step equations']] },
+    { n: 'Unit 8', t: 'Proportional reasoning', g: [['unitRate', 'Unit rates and better buys'], ['ratioTable', 'Missing values in ratio tables']] },
+    { n: 'Unit 9', t: 'Measurement and geometry', g: [['circleCA', 'Circumference and area of circles'], ['areaTriPar', 'Area of triangles and parallelograms']] }
+  ] },
+  m7: { name: 'Math 7', short: 'Math 7', units: [
+    { n: 'Unit 1', t: 'Rational numbers', g: [['ratOps', 'Operations with rational numbers']] },
+    { n: 'Unit 2', t: 'Expressions, equations, and inequalities', g: [['evalOrder', 'Evaluate expressions (order of operations)'], ['twoStep', 'Two-step equations'], ['twoStepIneq', 'Two-step inequalities']] },
+    { n: 'Unit 3', t: 'Proportional relationships', g: [['proportion', 'Proportions and unit conversions'], ['percentOf', 'Percent problems']] },
+    { n: 'Unit 4', t: 'Proportional relationships and similar figures', g: [['slopeYmx', 'Write y = mx from tables and situations'], ['similarScale', 'Similar figures and scale drawings']] },
+    { n: 'Unit 5', t: 'Data and probability', g: [['simpleProb', 'Probability of simple events']] },
+    { n: 'Unit 6', t: 'Surface area and volume', g: [['cylVol', 'Volume of cylinders'], ['prismSA', 'Surface area of prisms and cylinders']] },
+    { n: 'Unit 7', t: 'Square roots and scientific notation', g: [['sqrtPerfect', 'Square roots of perfect squares'], ['sciNot', 'Scientific notation']] }
+  ] },
   pa: { name: 'PreAlgebra (Math 8)', short: 'PreAlgebra', units: [
     { n: 'Unit 1', t: 'Real numbers and percents', g: [['sqrtPerfect', 'Square roots of perfect squares'], ['sqrtEstimate', 'Estimate square roots'], ['classify', 'Classify real numbers'], ['orderReals', 'Compare and order real numbers'], ['percents', 'Discounts, tax, tips, and percent change']] },
     { n: 'Unit 2', t: 'Equivalent expressions', g: [['likeTerms', 'Combine like terms'], ['distribute', 'Distributive property'], ['intExponents', 'Integer exponents', 'Honors']] },
@@ -1154,6 +1902,36 @@ const FCPS = {
     { n: 'Unit 7', t: 'Polynomials and factoring', g: [['addPoly', 'Add and subtract polynomials'], ['mulPoly', 'Multiply polynomials'], ['divPoly', 'Divide by a monomial'], ['factorPoly', 'Factor polynomials']] },
     { n: 'Units 8–9', t: 'Quadratic functions and equations', g: [['quadFeatures', 'Vertex, axis, intercepts, and range'], ['solveFactor', 'Solve by factoring'], ['sqrtMethod', 'Solve with square roots'], ['quadFormula', 'Quadratic formula'], ['discriminant', 'Number of real solutions']] },
     { n: 'Units 10–11', t: 'Comparing functions', g: [['funcType', 'Linear, quadratic, or exponential?']] }
+  ] },
+  geo: { name: 'Geometry', short: 'Geometry', units: [
+    { n: 'Unit 1', t: 'Foundations of geometry', g: [['converse', 'Converse, inverse, and contrapositive']] },
+    { n: 'Unit 2', t: 'Parallel and perpendicular lines', g: [['transversal', 'Angles formed by parallel lines and a transversal']] },
+    { n: 'Unit 3', t: 'Transformations', g: [['rotatePt', 'Reflections, rotations, and translations']] },
+    { n: 'Unit 4', t: 'Triangle congruence', g: [['congMethod', 'SSS, SAS, ASA, AAS, and HL']] },
+    { n: 'Unit 5', t: 'Relationships in triangles', g: [['triIneq', 'Triangle inequality'], ['triAngles', 'Triangle angle sums and exterior angles'], ['midsegment', 'Midsegments']] },
+    { n: 'Unit 6', t: 'Quadrilaterals and other polygons', g: [['polyAngles', 'Interior and exterior angles of polygons']] },
+    { n: 'Unit 7', t: 'Similarity', g: [['similarTri', 'Similar triangles']] },
+    { n: 'Unit 8', t: 'Right triangles and trigonometry', g: [['trigSide', 'Find a side with sine, cosine, or tangent'], ['trigAngle', 'Find an angle with inverse trig'], ['specialRight', 'Special right triangles']] },
+    { n: 'Unit 9', t: 'Coordinate geometry', g: [['distMid', 'Distance and midpoint'], ['circleEq', 'Equations of circles']] },
+    { n: 'Unit 10', t: 'Circles', g: [['arcSector', 'Arc length and sector area'], ['inscribedAng', 'Central and inscribed angles']] },
+    { n: 'Unit 11', t: 'Two- and three-dimensional models', g: [['volumeSA', 'Volume of cylinders, cones, spheres, and pyramids'], ['scaleSolids', 'Similar solids']] }
+  ] },
+  a2: { name: 'Algebra 2', short: 'Algebra 2', units: [
+    { n: 'Unit 1', t: 'Functions and absolute value', g: [['absEq', 'Absolute value equations and inequalities'], ['transformFn', 'Transformations of parent functions']] },
+    { n: 'Unit 2', t: 'Quadratics and complex numbers', g: [['complexOps', 'Operations with complex numbers'], ['quadComplex', 'Quadratics with complex solutions']] },
+    { n: 'Unit 3', t: 'Polynomials', g: [['synthDiv', 'Synthetic division and the Remainder Theorem'], ['polyRoots', 'Zeros of polynomials']] },
+    { n: 'Unit 4', t: 'Rational functions', g: [['ratSimplify', 'Simplify rational expressions'], ['ratEq', 'Solve rational equations'], ['asymptote', 'Asymptotes']] },
+    { n: 'Unit 5', t: 'Rational exponents and radical functions', g: [['radEq', 'Radical equations'], ['inverseFn', 'Inverse functions'], ['compose', 'Composition of functions']] },
+    { n: 'Unit 6', t: 'Exponential and logarithmic functions', g: [['expLog', 'Exponential and logarithmic form'], ['expEq', 'Exponential equations'], ['growthDecay', 'Exponential growth and decay']] },
+    { n: 'Unit 11', t: 'Data analysis and statistics', g: [['zScore', 'z-scores'], ['permComb', 'Permutations and combinations']] }
+  ] },
+  pc: { name: 'Precalculus', short: 'Precalculus', units: [
+    { n: 'Topic 1', t: 'Functions', g: [['inverseFn', 'Inverse functions'], ['compose', 'Composition of functions']] },
+    { n: 'Topic 2', t: 'Polynomial and rational functions', g: [['polyRoots', 'Zeros of polynomials'], ['asymptote', 'Asymptotes']] },
+    { n: 'Topic 3', t: 'Exponential and logarithmic functions', g: [['logProps', 'Properties of logarithms'], ['expEq', 'Exponential equations']] },
+    { n: 'Topic 4', t: 'Trigonometry', g: [['radDeg', 'Radians and degrees'], ['unitCircle', 'Exact values on the unit circle'], ['trigEq', 'Solve trig equations'], ['lawSinCos', 'Law of Sines and Law of Cosines']] },
+    { n: 'Topic 5', t: 'Sequences and series', g: [['seqSeries', 'Arithmetic and geometric sequences and series']] },
+    { n: 'Topic 6', t: 'Vectors and conic sections', g: [['vectors', 'Vector operations'], ['conicId', 'Identify conic sections']] }
   ] }
 };
 
@@ -1174,6 +1952,7 @@ for (const c of Object.values(FCPS)) for (const u of c.units) for (const g of u.
 const pick = (ids, tags) => ids.map(id => [id, NAME[id]].concat(tags && tags[id] ? [tags[id]] : []));
 /* Any Virginia school division: the same topics grouped by the state's SOL strands. */
 const VA_STATE = {
+  m6: FCPS.m6, m7: FCPS.m7,
   g8: { name: 'Grade 8 Mathematics', short: 'Grade 8 Math', units: [
     { n: '8.NS', t: 'Number and number sense', g: pick(['sqrtPerfect', 'sqrtEstimate', 'orderReals', 'classify']) },
     { n: '8.CE', t: 'Computation and estimation', g: pick(['percents']) },
@@ -1185,7 +1964,8 @@ const VA_STATE = {
     { n: 'A.EO', t: 'Expressions and operations', g: pick(['evalExpr', 'exponents', 'radicals', 'radicalOps', 'ratExp', 'addPoly', 'mulPoly', 'divPoly', 'factorPoly']) },
     { n: 'A.EI', t: 'Equations and inequalities', g: pick(['algEq', 'literal', 'compound', 'systems', 'sysWord', 'sysIneq', 'solveFactor', 'sqrtMethod', 'quadFormula', 'discriminant'], { compound: 'Extension' }) },
     { n: 'A.F', t: 'Functions', g: pick(['slope2', 'writeLine', 'parPerp', 'intercepts', 'funcNotation', 'quadFeatures', 'funcType']) }
-  ] }
+  ] },
+  geo: FCPS.geo, a2: FCPS.a2, pc: FCPS.pc
 };
 /* Catholic Diocese of Arlington (Office of Catholic Schools, 2025 standards): Eighth Grade Pre-Algebra (M.8) and Algebra I (A.I.C), grouped by the diocese's strands. */
 const CDA_CODES = {
@@ -1432,7 +2212,7 @@ function sel() {
 }
 const topicIds = () => course().units.flatMap(u => u.g.map(g => g[0]));
 const selected = () => topicIds().filter(id => sel().includes(id));
-const code = id => course().codes ? (course().codes[id] || '') : stateObj().id === 'VA' ? (G.SOL[id] || '') : '';
+const code = id => course().codes ? (course().codes[id] || '') : stateObj().id === 'VA' && ['pa', 'g8', 'a1'].includes(S.course) ? (G.SOL[id] || '') : '';
 function fixChoices() {
   if (!CUR.some(s => s.id === S.state)) S.state = CUR[0].id;
   if (!stateObj().districts.some(d => d.id === S.district)) S.district = stateObj().districts[0].id;
