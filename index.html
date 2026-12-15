@@ -1636,13 +1636,13 @@ const PICS = G.PICTURES, ICON = G.SELFIE_ICON, ART = G.ART;
 const FORMATS = [
   ['mystery', 'Mystery picture', 'Right answers light up a hidden picture'], ['lock', 'Code lock', 'Right answers set the dials of a lock'],
   ['riddle', 'Riddle decoder', 'Right answers fill in a punchline'], ['maze', 'Path maze', 'The right door leads on; wrong ones are dead ends'],
-  ['portrait', 'Inequality portrait', 'Solve inequalities to shade a picture'], ['art', 'Coordinate art', 'Every answer is a point that draws a picture']];
+  ['portrait', 'Picture portrait', 'Right answers shade a picture on a grid'], ['art', 'Coordinate art', 'Every answer is a point that draws a picture']];
 const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art' };
 const ownProbs = () => (S.ptype === 'portrait' || S.ptype === 'art') && S.psrc === 'own';
 /* Coordinate art from worksheet problems: each problem plots a run of points, at most one problem per point. */
 const artUse = (n, pts) => Math.min(n, pts);
 const artOwner = (j, m, pts) => Math.floor(j * m / pts);
-const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Inequality portrait', art: 'Coordinate art' };
+const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Picture portrait', art: 'Coordinate art' };
 function picSVG(pic) { let o = ''; pic.rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) o += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + pic.pal[row[x]] + '"/>'; }); return o; }
 function tilesFor(n, size) {
   const r = Math.max(1, Math.round(Math.sqrt(n))), c = Math.ceil(n / r);
@@ -1832,7 +1832,7 @@ function enterPlay(spec) {
   try { const j = JSON.parse(localStorage.getItem(playKey())); if (j) { P.solved = new Set(j.solved || []); P.first = new Set(j.first || []); P.missed = new Set(j.missed || []); P.seeds = j.seeds || {}; P.name = j.name || ''; } } catch (e) {}
   if (P.selfie) { try { const j = JSON.parse(localStorage.getItem(picKey())); if (j && j.rows) P.pic = { id: 'selfie', name: 'your picture', pal: j.pal, rows: j.rows }; } catch (e) {} }
   $('#teacher').hidden = true; $('#play').hidden = false;
-  $('#htitle').textContent = TITLE[P.kind];
+  $('#htitle').textContent = P.kind === 'portrait' && !P.probs ? 'Inequality portrait' : TITLE[P.kind];
   $('#hsub').textContent = P.about + '. ' + { mystery: 'Solve each square to reveal the hidden picture.', lock: 'Solve each problem to set a dial and open every lock.', riddle: 'Solve each clue to fill in the punchline.', maze: 'Pick the right door in every room to find the exit.', portrait: 'Solve each one to shade a piece of the hidden picture.', art: 'Solve each one to plot the next point of a hidden drawing.' }[P.kind];
   $('#pback').hidden = !previewing; $('#sname').value = P.name;
   if (P.pic || !(P.kind === 'mystery' || P.kind === 'portrait')) afterPic(); else showPicker();
