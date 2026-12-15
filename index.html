@@ -32,7 +32,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <header class="band top"><div class="wrap">
   <h1 id="htitle">Teacher’s Pet</h1>
-  <p id="hsub">Practice sets and tests with answer keys, built on your state’s standards and your district’s units. Ready now for Virginia: Fairfax County’s units, or the state standards for any other division.</p>
+  <p id="hsub">Practice sets and tests with answer keys, built on your state’s standards and your district’s units. Ready now for Virginia: Fairfax County’s units, the Catholic Diocese of Arlington’s standards, or the state standards for any other division.</p>
 </div></header>
 
 <style>
@@ -283,7 +283,7 @@ select.field option{color:#161616;background:#fff}
 .foot p{margin:0;max-width:80ch}
 .foot a{color:inherit}
 </style>
-<footer class="band foot"><div class="wrap"><p>Topics follow the FCPS family-facing curriculum pages for <a href="https://fcps.edu/academics/middle/mathematics/prealgebra">PreAlgebra</a> and <a href="https://fcps.edu/academics/high/mathematics/algebra-1-and-algebra-1-honors">Algebra 1</a>. Problems are generated fresh each time, so give a set a quick look before assigning it. Not affiliated with or endorsed by any school district or the Virginia Department of Education.</p></div></footer>
+<footer class="band foot"><div class="wrap"><p>Topics follow the FCPS family-facing curriculum pages for <a href="https://fcps.edu/academics/middle/mathematics/prealgebra">PreAlgebra</a> and <a href="https://fcps.edu/academics/high/mathematics/algebra-1-and-algebra-1-honors">Algebra 1</a>, and the Catholic Diocese of Arlington’s <a href="https://www.arlingtondiocese.org/wp-content/uploads/2026/02/Revised-Combined-K-8-PreAlgebra-Math-Curriculum-2025-FINAL.pdf">Pre-Algebra</a> and <a href="https://www.arlingtondiocese.org/wp-content/uploads/2025/06/Algebra-Curriculum-2025-FINAL.pdf">Algebra I</a> standards. Problems are generated fresh each time, so give a set a quick look before assigning it. Not affiliated with or endorsed by any school district, the Diocese of Arlington, or the Virginia Department of Education.</p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script>
@@ -1187,10 +1187,41 @@ const VA_STATE = {
     { n: 'A.F', t: 'Functions', g: pick(['slope2', 'writeLine', 'parPerp', 'intercepts', 'funcNotation', 'quadFeatures', 'funcType']) }
   ] }
 };
+/* Catholic Diocese of Arlington (Office of Catholic Schools, 2025 standards): Eighth Grade Pre-Algebra (M.8) and Algebra I (A.I.C), grouped by the diocese's strands. */
+const CDA_CODES = {
+  classify: 'M.8.1', orderReals: 'M.8.2', sqrtPerfect: 'M.8.2', sqrtEstimate: 'M.8.2', evalExpr: 'M.8.6', percents: 'M.8.7',
+  pythSide: 'M.8.8', isRight: 'M.8.8', pythWord: 'M.8.8', transform: 'M.8.9', solids: 'M.8.10',
+  likeTerms: 'M.8.14', distribute: 'M.8.14', mulPoly: 'M.8.15', intExponents: 'M.8.17', equations: 'M.8.20', wordEq: 'M.8.20',
+  inequalities: 'M.8.21', relations: 'M.8.22', slopeInt: 'M.8.24', linContext: 'M.8.25', literal: 'M.8.28', intercepts: 'M.8.30'
+};
+const CDA_A1 = {
+  evalExpr: 'A.I.C.1', exponents: 'A.I.C.3', algEq: 'A.I.C.5', literal: 'A.I.C.6', addPoly: 'A.I.C.9', mulPoly: 'A.I.C.9', divPoly: 'A.I.C.11',
+  factorPoly: 'A.I.C.13', solveFactor: 'A.I.C.14', slope2: 'A.I.C.21', intercepts: 'A.I.C.22', writeLine: 'A.I.C.23', parPerp: 'A.I.C.25',
+  funcNotation: 'A.I.C.28', quadFeatures: 'A.I.C.29', systems: 'A.I.C.30', sysWord: 'A.I.C.31', radicals: 'A.I.C.34', radicalOps: 'A.I.C.35',
+  ratExp: 'A.I.C.35', compound: 'A.I.C.38', sysIneq: 'A.I.C.40', sqrtMethod: 'A.I.C.41', quadFormula: 'A.I.C.43', discriminant: 'A.I.C.43'
+};
+const CDA = {
+  pa: { name: 'Eighth Grade Pre-Algebra', short: 'Pre-Algebra', codes: CDA_CODES, units: [
+    { n: 'M.8.1–3', t: 'Number sense and estimation', g: pick(['classify', 'orderReals', 'sqrtPerfect', 'sqrtEstimate']) },
+    { n: 'M.8.4–7', t: 'Computation and fluency', g: pick(['evalExpr', 'percents']) },
+    { n: 'M.8.8–11', t: 'Measurement and geometry', g: pick(['pythSide', 'isRight', 'pythWord', 'transform', 'solids']) },
+    { n: 'M.8.14–31', t: 'Patterns, functions, and algebra', g: pick(['likeTerms', 'distribute', 'mulPoly', 'intExponents', 'equations', 'wordEq', 'inequalities', 'relations', 'slopeInt', 'linContext', 'literal', 'intercepts']) }
+  ] },
+  a1: { name: 'Algebra I', short: 'Algebra I', codes: CDA_A1, units: [
+    { n: 'A.I.C.1–11', t: 'Expressions, equations, and polynomials', g: pick(['evalExpr', 'exponents', 'algEq', 'literal', 'addPoly', 'mulPoly', 'divPoly']) },
+    { n: 'A.I.C.12–19', t: 'Factoring and polynomial equations', g: pick(['factorPoly', 'solveFactor']) },
+    { n: 'A.I.C.20–29', t: 'Linear equations and functions', g: pick(['slope2', 'intercepts', 'writeLine', 'parPerp', 'funcNotation', 'quadFeatures']) },
+    { n: 'A.I.C.30–31', t: 'Systems of linear equations', g: pick(['systems', 'sysWord']) },
+    { n: 'A.I.C.32–36', t: 'Roots and radicals', g: pick(['radicals', 'radicalOps', 'ratExp'], { ratExp: 'Enrichment' }) },
+    { n: 'A.I.C.37–40', t: 'Inequalities', g: pick(['compound', 'sysIneq']) },
+    { n: 'A.I.C.41–43', t: 'Quadratic equations', g: pick(['sqrtMethod', 'quadFormula', 'discriminant']) }
+  ] }
+};
 /* States -> districts -> courses. Add a state or district here and it shows up in the pickers. */
 const CURRICULA = [
   { id: 'VA', name: 'Virginia', standards: 'Virginia 2023 Mathematics Standards of Learning', code: 'SOL', districts: [
     { id: 'fcps', name: 'Fairfax County Public Schools', note: 'FCPS units and pacing', courses: FCPS },
+    { id: 'cda', name: 'Catholic Diocese of Arlington', note: 'Diocesan Catholic schools', standards: 'Diocese of Arlington 2025 Mathematics Standards', code: 'Standard', courses: CDA },
     { id: 'va', name: 'Any other Virginia school division', note: 'Grouped by state standard', courses: VA_STATE }
   ] }
 ];
@@ -1371,7 +1402,7 @@ const DIFF = ['Easy', 'Standard', 'Challenge'];
 const LET = 'ABCD';
 const PDF_LIB = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
 const SWAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
-const START = { 'fcps:pa': ['equations', 'inequalities', 'wordEq'], 'fcps:a1': ['systems', 'sysWord'], 'va:g8': ['equations', 'inequalities', 'wordEq'], 'va:a1': ['systems', 'sysWord'] };
+const START = { 'fcps:pa': ['equations', 'inequalities', 'wordEq'], 'fcps:a1': ['systems', 'sysWord'], 'va:g8': ['equations', 'inequalities', 'wordEq'], 'cda:pa': ['equations', 'inequalities', 'wordEq'], 'cda:a1': ['systems', 'sysWord'], 'va:a1': ['systems', 'sysWord'] };
 const newCode = () => 10000 + Math.floor(Math.random() * 90000);
 const defaults = () => ({ state: 'VA', district: 'fcps', course: 'pa', sel: {}, n: 12, d: 2, versions: 1, view: 0, mixed: false, cols: 2, space: 'medium', title: '', key: false, keyPage: true, code: newCode(), edited: false, sets: null, pic: 0, ptype: 'mystery', pn: 12, art: 0, psrc: 'topics' });
 let S, hist = [];
@@ -1401,7 +1432,7 @@ function sel() {
 }
 const topicIds = () => course().units.flatMap(u => u.g.map(g => g[0]));
 const selected = () => topicIds().filter(id => sel().includes(id));
-const code = id => stateObj().id === 'VA' ? (G.SOL[id] || '') : '';
+const code = id => course().codes ? (course().codes[id] || '') : stateObj().id === 'VA' ? (G.SOL[id] || '') : '';
 function fixChoices() {
   if (!CUR.some(s => s.id === S.state)) S.state = CUR[0].id;
   if (!stateObj().districts.some(d => d.id === S.district)) S.district = stateObj().districts[0].id;
@@ -1443,7 +1474,7 @@ const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const title = () => S.title.trim() || autoTitle();
 const probs = v => (S.sets && S.sets[v == null ? S.view : v]) || [];
 const verLabel = v => S.versions > 1 ? 'Version ' + LET[v] : '';
-function codesIn(list) { const c = [...new Set(list.map(p => code(p.id)).filter(Boolean))].sort(); return c.length ? stateObj().code + ' ' + c.join(', ') : ''; }
+function codesIn(list) { const c = [...new Set(list.map(p => code(p.id)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); return c.length ? (distObj().code || stateObj().code) + ' ' + c.join(', ') : ''; }
 function subLine(v) { return [course().name, DIFF[S.d - 1], probs(v).length + ' problem' + (probs(v).length === 1 ? '' : 's'), codesIn(probs(v))].filter(Boolean).join(' · '); }
 function pushHist() { hist.push(JSON.stringify(S)); if (hist.length > 40) hist.shift(); $('#undo').disabled = false; }
 function regen() {
@@ -1458,7 +1489,7 @@ let stT; function status(msg, keep) { $('#status').textContent = msg; clearTimeo
 function renderControls() {
   $('#state').innerHTML = CUR.map(s => '<option value="' + esc(s.id) + '"' + (s.id === S.state ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '<option disabled>More states coming soon</option>';
   $('#district').innerHTML = stateObj().districts.map(d => '<option value="' + esc(d.id) + '"' + (d.id === S.district ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('');
-  $('#distnote').textContent = distObj().note + ' · ' + stateObj().standards;
+  $('#distnote').textContent = distObj().note + ' · ' + (distObj().standards || stateObj().standards);
   $('#courses').innerHTML = Object.entries(courses()).map(([k, c]) => '<button type="button" id="c-' + esc(k) + '" data-set="course:' + esc(k) + '">' + esc(c.name) + '</button>').join('');
   for (const b of document.querySelectorAll('[data-set]')) { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', String(String(S[k]) === v)); }
   $('#n').value = S.n; $('#title').value = S.title; $('#keypage').checked = S.keyPage; $('#code').value = S.code;
