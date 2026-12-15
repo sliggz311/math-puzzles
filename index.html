@@ -162,6 +162,7 @@ select.field option{color:#161616;background:#fff}
     <h3 id="ptitle">Make a puzzle</h3>
     <div class="fmts" id="fmts" role="group" aria-label="Puzzle type"></div>
     <p id="pdesc"></p>
+    <div class="row" id="psrcrow" hidden><span>Problems</span><div class="seg" role="group" aria-label="Where the problems come from"><button type="button" data-psrc="topics">Selected topics</button><button type="button" data-psrc="own" id="psrcown">Built-in</button></div></div>
     <div class="row" id="pnrow" hidden><span>Regions to shade</span><div class="seg" role="group" aria-label="Regions to shade"><button type="button" data-pn="9">9</button><button type="button" data-pn="12">12</button><button type="button" data-pn="16">16</button><button type="button" data-pn="20">20</button></div></div>
     <div class="pics" id="pics" role="group" aria-label="Hidden picture"></div>
     <p class="note" id="pselfie" hidden>Each student picks a photo of themselves, or any picture they like, when they open the link. It becomes a small pixel picture inside their own browser. It is never uploaded or shared, and it isn’t part of the link.</p>
@@ -1372,7 +1373,7 @@ const PDF_LIB = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.b
 const SWAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
 const START = { 'fcps:pa': ['equations', 'inequalities', 'wordEq'], 'fcps:a1': ['systems', 'sysWord'], 'va:g8': ['equations', 'inequalities', 'wordEq'], 'va:a1': ['systems', 'sysWord'] };
 const newCode = () => 10000 + Math.floor(Math.random() * 90000);
-const defaults = () => ({ state: 'VA', district: 'fcps', course: 'pa', sel: {}, n: 12, d: 2, versions: 1, view: 0, mixed: false, cols: 2, space: 'medium', title: '', key: false, keyPage: true, code: newCode(), edited: false, sets: null, pic: 0, ptype: 'mystery', pn: 12, art: 0 });
+const defaults = () => ({ state: 'VA', district: 'fcps', course: 'pa', sel: {}, n: 12, d: 2, versions: 1, view: 0, mixed: false, cols: 2, space: 'medium', title: '', key: false, keyPage: true, code: newCode(), edited: false, sets: null, pic: 0, ptype: 'mystery', pn: 12, art: 0, psrc: 'topics' });
 let S, hist = [];
 
 function loadSaved() {
@@ -1636,7 +1637,11 @@ const FORMATS = [
   ['mystery', 'Mystery picture', 'Right answers light up a hidden picture'], ['lock', 'Code lock', 'Right answers set the dials of a lock'],
   ['riddle', 'Riddle decoder', 'Right answers fill in a punchline'], ['maze', 'Path maze', 'The right door leads on; wrong ones are dead ends'],
   ['portrait', 'Inequality portrait', 'Solve inequalities to shade a picture'], ['art', 'Coordinate art', 'Every answer is a point that draws a picture']];
-const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze' };
+const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art' };
+const ownProbs = () => (S.ptype === 'portrait' || S.ptype === 'art') && S.psrc === 'own';
+/* Coordinate art from worksheet problems: each problem plots a run of points, at most one problem per point. */
+const artUse = (n, pts) => Math.min(n, pts);
+const artOwner = (j, m, pts) => Math.floor(j * m / pts);
 const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Inequality portrait', art: 'Coordinate art' };
 function picSVG(pic) { let o = ''; pic.rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) o += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + pic.pal[row[x]] + '"/>'; }); return o; }
 function tilesFor(n, size) {
@@ -1671,12 +1676,12 @@ function decompose(pic, n) {
 /* The link holds only settings (letters, digits, hyphens). Every computer rebuilds the same problems from them. */
 function specFor(v) {
   const pic = S.pic === 's' ? 's' : String(S.pic);
-  if (S.ptype === 'portrait') return ['play', 'q1', S.d, S.pn.toString(36), S.code.toString(36), pic].join('-');
-  if (S.ptype === 'art') return ['play', 'g1', S.d, S.code.toString(36), S.art].join('-');
+  if (S.ptype === 'portrait' && ownProbs()) return ['play', 'q1', S.d, S.pn.toString(36), S.code.toString(36), pic].join('-');
+  if (S.ptype === 'art' && ownProbs()) return ['play', 'g1', S.d, S.code.toString(36), S.art].join('-');
   let mask = 0; topicIds().forEach((id, i) => { if (sel().includes(id)) mask += 2 ** i; });
   const base = G.worksheet(selected(), S.n, S.d, S.code, S.mixed, v);
   const sw = probs(v).map((p, i) => base[i] && p.seed !== base[i].seed ? i.toString(36) + 'X' + p.seed.toString(36) : '').filter(Boolean).join('Y');
-  return ['play', FMT[S.ptype] || 'p1', S.district, S.course, mask.toString(36), S.n.toString(36), String(S.d) + (S.mixed ? 1 : 0), S.code.toString(36), v, pic].concat(sw ? [sw] : []).join('-');
+  return ['play', FMT[S.ptype] || 'p1', S.district, S.course, mask.toString(36), S.n.toString(36), String(S.d) + (S.mixed ? 1 : 0), S.code.toString(36), v, S.ptype === 'art' ? String(S.art) : pic].concat(sw ? [sw] : []).join('-');
 }
 function parseSpec(h) {
   const p = String(h || '').replace(/^#/, '').split('-');
@@ -1703,8 +1708,11 @@ function parseSpec(h) {
   const list = G.worksheet(chosen, n, d, code, mixed, v);
   if (sw) sw.split('Y').forEach(x => { const [i36, s36] = x.split('X'), i = parseInt(i36, 36), sd = parseInt(s36, 36); if (list[i] && sd >= 0) list[i] = G.make(list[i].id, sd, d); });
   const names = chosen.map(id => cobj.units.flatMap(u => u.g).find(g => g[0] === id)[1]);
-  const kind = KIND[p[1]];
-  return { key: p.join('-'), kind, d, code, probs: list, selfie: kind === 'mystery' && pic === 's', pic: kind === 'mystery' ? picOf(pic) : null, about: cobj.name + ' · ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.join(', ')) };
+  const kind = KIND[p[1]], picKind = kind === 'mystery' || kind === 'portrait';
+  if (kind === 'portrait') list.length = Math.min(list.length, 30);
+  const art = kind === 'art' ? ART[+pic] || ART[0] : null;
+  if (art) list.length = artUse(list.length, art.pts.length);
+  return { key: p.join('-'), kind, d, code, probs: list, art, selfie: picKind && pic === 's', pic: picKind ? picOf(pic) : null, about: cobj.name + ' · ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.join(', ')) };
 }
 const doneCode = (key, name) => (G.strHash(key + '|' + name.trim().toLowerCase().replace(/\s+/g, ' ')) % 60466176).toString(36).toUpperCase().padStart(5, '0');
 const linkFor = spec => (framed ? ARTIFACT_URL : location.href.split('#')[0]) + '#' + spec;
@@ -1712,22 +1720,31 @@ const linkFor = spec => (framed ? ARTIFACT_URL : location.href.split('#')[0]) + 
 /* ---- teacher side ---- */
 function renderPuzzlePanel() {
   const panel = $('#ppanel'); if (panel.hidden) return;
-  const t = S.ptype, own = t === 'portrait' || t === 'art';
+  const t = S.ptype, own = ownProbs(), shape = t === 'portrait' || t === 'art';
   $('#fmts').innerHTML = FORMATS.map(f => '<button type="button" data-pt="' + f[0] + '" aria-pressed="' + (f[0] === t) + '"><b>' + esc(f[1]) + '</b><span>' + esc(f[2]) + '</span></button>').join('');
   document.querySelectorAll('[data-pn]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.pn === S.pn)));
-  $('#pnrow').hidden = t !== 'portrait';
+  $('#pnrow').hidden = !(t === 'portrait' && own);
+  $('#psrcrow').hidden = !shape; $('#psrcown').textContent = t === 'art' ? 'Built-in equations' : 'Built-in inequalities';
+  document.querySelectorAll('[data-psrc]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.psrc === 'own') === own)));
   const pics = t === 'art' ? ART.map((a, i) => [String(i), a, 'art']) : t === 'mystery' || t === 'portrait' ? PICS.map((p, i) => [String(i), p, 'pic']).concat([['s', ICON, 'pic']]) : [];
   $('#pics').hidden = !pics.length;
   $('#pics').innerHTML = pics.map(([k, p, kind]) => '<button type="button" data-' + kind + '="' + k + '" aria-pressed="' + (String(kind === 'art' ? S.art : S.pic) === k) + '"><svg viewBox="' + (kind === 'art' ? '0 0 20 20' : '0 0 16 16') + '" aria-hidden="true">' + (kind === 'art' ? '<rect width="20" height="20" fill="#fff"/><polygon points="' + p.pts.map(q => q[0] + ',' + (20 - q[1])).join(' ') + '" fill="' + p.color + '" stroke="#1a1a1a" stroke-width=".6"/>' : picSVG(p)) + '</svg>' + esc(p.name) + '</button>').join('');
   const n = probs().length, ok = own || n > 0;
-  const uses = n ? ' It uses the ' + n + ' problem' + (n === 1 ? '' : 's') + (S.versions > 1 ? ' on Version ' + LET[S.view] : ' below') + '.' : ' Pick at least one topic first.';
+  const where = S.versions > 1 ? ' on Version ' + LET[S.view] : ' below', pl = k => k + ' problem' + (k === 1 ? '' : 's');
+  const uses = n ? ' It uses the ' + pl(n) + where + '.' : ' Pick at least one topic first.';
+  const nPts = ART[S.art] ? ART[S.art].pts.length : 0, m = artUse(n, nPts);
+  const artUses = !n ? ' Pick at least one topic first.' : n > nPts ? ' The ' + ART[S.art].name.toLowerCase() + ' has ' + nPts + ' points, so it uses the first ' + pl(nPts) + where + ', one per point.'
+    : ' It uses the ' + pl(n) + where + (m === nPts ? ', one per point.' : ', and each right answer plots the next ' + (nPts % m ? 'few' : nPts / m) + ' points.');
+  const portUses = !n ? ' Pick at least one topic first.' : ' It uses the ' + (n > 30 ? 'first 30' : pl(n)) + (n > 30 ? ' problems' : '') + where + ', one region per problem.';
   $('#pdesc').textContent = {
     mystery: 'Students click a numbered square and choose an answer. Each right answer lights up part of a hidden picture.' + uses,
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
     maze: 'Students walk a maze one room at a time. Each room has a problem, and its doors are labeled with answers. The right door leads on; a wrong one is a dead end.' + uses,
-    portrait: 'Students solve inequalities to find each rectangle of the picture on a coordinate grid, and a right answer shades it in. It makes its own inequality problems; the Difficulty setting picks the level: Easy is one-step, Standard is two-step, Challenge is compound inequalities.',
-    art: 'Each answer is a point. Students solve one equation for x and one for y; every right answer plots the next point and connects it, drawing a picture. It makes its own equations; the Difficulty setting picks the level: Easy is one-step, Standard is two-step, Challenge has variables on both sides.'
+    portrait: own ? 'Students solve inequalities to find each rectangle of the picture on a coordinate grid, and a right answer shades it in. It makes its own inequality problems; the Difficulty setting picks the level: Easy is one-step, Standard is two-step, Challenge is compound inequalities.'
+      : 'The picture sits on a coordinate grid, cut into rectangles. Each right answer shades the next rectangle until the whole picture appears.' + portUses,
+    art: own ? 'Each answer is a point. Students solve one equation for x and one for y; every right answer plots the next point and connects it, drawing a picture. It makes its own equations; the Difficulty setting picks the level: Easy is one-step, Standard is two-step, Challenge has variables on both sides.'
+      : 'Students plot a hidden drawing on a coordinate grid. Each right answer plots and connects the next point of the drawing.' + artUses
   }[t];
   $('#pselfie').hidden = !(S.pic === 's' && (t === 'mystery' || t === 'portrait'));
   $('#pplay').disabled = !ok; $('#pcopy').disabled = !ok;
@@ -1738,7 +1755,8 @@ function renderPuzzlePanel() {
 }
 $('#puzbtn').addEventListener('click', () => { const p = $('#ppanel'); p.hidden = !p.hidden; $('#puzbtn').setAttribute('aria-expanded', String(!p.hidden)); renderPuzzlePanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
 $('#ppanel').addEventListener('click', e => {
-  const pic = e.target.closest('[data-pic]'), pt = e.target.closest('[data-pt]'), pn = e.target.closest('[data-pn]'), art = e.target.closest('[data-art]');
+  const pic = e.target.closest('[data-pic]'), pt = e.target.closest('[data-pt]'), pn = e.target.closest('[data-pn]'), art = e.target.closest('[data-art]'), src = e.target.closest('[data-psrc]');
+  if (src) { S.psrc = src.dataset.psrc; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-psrc="' + S.psrc + '"]'); if (nb) nb.focus(); return; }
   if (art) { S.art = +art.dataset.art; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-art="' + S.art + '"]'); if (nb) nb.focus(); }
   else if (pic) { S.pic = pic.dataset.pic === 's' ? 's' : +pic.dataset.pic; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-pic="' + S.pic + '"]'); if (nb) nb.focus(); }
   else if (pt) { S.ptype = pt.dataset.pt; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-pt="' + S.ptype + '"]'); if (nb) nb.focus(); }
@@ -1786,7 +1804,13 @@ const playKey = () => 'mathgen.play.' + P.key, picKey = () => 'mathgen.pic.' + P
 function savePlay() { try { localStorage.setItem(playKey(), JSON.stringify({ solved: [...P.solved], first: [...P.first], missed: [...P.missed], seeds: P.seeds, name: P.name })); } catch (e) {} }
 const baseSeed = i => (Math.imul(P.code, 2654435761) ^ G.strHash('r' + i)) >>> 0;
 function buildItems() {
-  if (P.kind === 'portrait') {
+  if (P.kind === 'portrait' && P.probs) {
+    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d) : p);
+    P.regions = decompose(P.pic, P.items.length);
+    P.items.length = P.regions.length;
+  } else if (P.kind === 'art' && P.probs) {
+    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d) : p);
+  } else if (P.kind === 'portrait') {
     P.regions = decompose(P.pic, P.n);
     P.items = P.regions.map((g, i) => G.region(P.seeds[i] || baseSeed(i), P.d, g.x1, g.x2, g.y1, g.y2));
   } else if (P.kind === 'art') {
@@ -1869,11 +1893,11 @@ function updateBoard() {
     $('#pregs').innerHTML = P.regions.map((g, i) => P.solved.has(i) ? '<rect x="' + g.c1 + '" y="' + g.r1 + '" width="' + (g.c2 - g.c1) + '" height="' + (g.r2 - g.r1) + '" fill="' + P.pic.pal[g.ch] + '"/>' : '').join('');
     $('#pfull').innerHTML = all ? picSVG(P.pic) : '';
   } else if (P.kind === 'art') {
-    const pts = P.art.pts.map(q => [q[0], 20 - q[1]]); let segs = '';
-    for (let i = 0; i < pts.length; i++) { const j = (i + 1) % pts.length; if (P.solved.has(i) && P.solved.has(j) && (j || all)) segs += '<line class="seg" x1="' + pts[i][0] + '" y1="' + pts[i][1] + '" x2="' + pts[j][0] + '" y2="' + pts[j][1] + '"/>'; }
+    const pts = P.art.pts.map(q => [q[0], 20 - q[1]]), on = j => P.solved.has(P.probs ? artOwner(j, n, pts.length) : j); let segs = '';
+    for (let i = 0; i < pts.length; i++) { const j = (i + 1) % pts.length; if (on(i) && on(j) && (j || all)) segs += '<line class="seg" x1="' + pts[i][0] + '" y1="' + pts[i][1] + '" x2="' + pts[j][0] + '" y2="' + pts[j][1] + '"/>'; }
     $('#pfull').innerHTML = all ? '<polygon points="' + pts.map(q => q.join(',')).join(' ') + '" fill="' + P.art.color + '" opacity=".85"/>' : '';
     $('#pregs').innerHTML = segs;
-    $('#pdots').innerHTML = pts.map((q, i) => P.solved.has(i) ? '<circle class="dot" cx="' + q[0] + '" cy="' + q[1] + '" r=".42"/><text class="dn" x="' + (q[0] + 0.55) + '" y="' + (q[1] - 0.55) + '">' + (i + 1) + '</text>' : '').join('');
+    $('#pdots').innerHTML = pts.map((q, i) => on(i) ? '<circle class="dot" cx="' + q[0] + '" cy="' + q[1] + '" r=".42"/><text class="dn" x="' + (q[0] + 0.55) + '" y="' + (q[1] - 0.55) + '">' + (i + 1) + '</text>' : '').join('');
   } else if (P.kind === 'maze') {
     const m = P.maze, done = P.solved.size, L = (a, c, cls) => '<line class="' + cls + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + c[0] + '" y2="' + c[1] + '"/>';
     let o = m.stubs.map(s => L(s[0], s[1], 'mz-c')).join('');
@@ -1890,14 +1914,14 @@ function updateBoard() {
     $('#pboard').innerHTML = '<div class="riddle"><p class="rq">' + esc(P.riddle.q) + '</p><div class="slots">' + P.riddle.a.split(' ').map(w => { const out = '<span class="word">' + [...w].map(ch => { const o = P.owner[idx++]; return o < 0 ? '<span class="punct">' + esc(ch) + '</span>' : '<span class="slot' + (P.solved.has(o) ? ' on' : '') + '"><b>' + (P.solved.has(o) ? esc(ch.toUpperCase()) : '') + '</b><small>' + (o + 1) + '</small></span>'; }).join('') + '</span>'; idx++; return out; }).join('') + '</div></div>';
   }
   $('#pfill').style.width = (100 * P.solved.size / n) + '%';
-  $('#pprog').textContent = P.solved.size + ' of ' + n + ' ' + { mystery: 'squares solved', lock: 'dials set', riddle: 'clues solved', maze: 'rooms cleared', portrait: 'regions shaded', art: 'points plotted' }[P.kind];
+  $('#pprog').textContent = P.solved.size + ' of ' + n + ' ' + { mystery: 'squares solved', lock: 'dials set', riddle: 'clues solved', maze: 'rooms cleared', portrait: 'regions shaded', art: P.probs ? 'problems solved' : 'points plotted' }[P.kind];
 }
 function renderQ() {
   const n = P.items.length, done = P.solved.size === n;
   $('#pdone').hidden = !done; $('#pq').hidden = done;
   if (done) { renderDone(); return; }
   const i = P.cur, p = P.items[i], c = P.choices[i], rv = P.review && P.review.i === i ? P.review : null;
-  const label = { mystery: 'Square ' + (i + 1), lock: 'Lock ' + (Math.floor(i / 4) + 1) + ', dial ' + (i % 4 + 1), riddle: 'Clue ' + (i + 1) + ' of ' + n, maze: 'Room ' + (i + 1) + ' of ' + n, portrait: 'Region ' + (i + 1) + ' of ' + n, art: 'Point ' + (i + 1) + ' of ' + n }[P.kind];
+  const label = { mystery: 'Square ' + (i + 1), lock: 'Lock ' + (Math.floor(i / 4) + 1) + ', dial ' + (i % 4 + 1), riddle: 'Clue ' + (i + 1) + ' of ' + n, maze: 'Room ' + (i + 1) + ' of ' + n, portrait: 'Region ' + (i + 1) + ' of ' + n, art: (P.probs ? 'Problem ' : 'Point ') + (i + 1) + ' of ' + n }[P.kind];
   $('#pq').innerHTML = '<p class="qhead">' + label + '</p><div class="qtext">' + rich(p.q) + '</div>' + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') +
     '<div class="opts" role="group" aria-label="Answer choices">' + c.opts.map((o, k) => '<button type="button" class="opt' + (rv ? (k === c.correct ? ' right' : k === rv.k ? ' wrong' : ' dim') : '') + '" data-opt="' + k + '"' + (rv ? ' disabled' : '') + '><b>' + P.labels[i][k] + '</b><span>' + rich(o) + '</span></button>').join('') + '</div>' +
     (rv ? '<div class="workbox" role="status"><p class="fb no">' + (P.kind === 'maze' ? 'Dead end! The right door was ' : 'Not quite. The answer is ') + rich(p.a) + '.</p><p><b>Here’s the work:</b></p><ol>' + (p.w || []).map(s => '<li>' + rich(s) + '</li>').join('') + '</ol><button type="button" class="btn primary" id="pnext">Try a new question</button></div>' : '<p class="fb" role="status"></p>');
@@ -1909,6 +1933,15 @@ function renderDone() {
     (nm ? '<p>Completion code for ' + esc(nm) + ':</p><p class="code">' + doneCode(P.key, nm) + '</p><p>Take a screenshot of this page and turn it in.</p>' : '<p><b>Type your name above</b> to get your completion code.</p>') +
     '<button type="button" class="btn" id="preset">Start over</button></div>';
 }
+function correctNote(i) {
+  if (P.kind === 'portrait') return 'Region ' + (i + 1) + ' is shaded.';
+  if (P.kind === 'art') {
+    const N = P.art.pts.length, js = P.probs ? Array.from({ length: N }, (_, j) => j).filter(j => artOwner(j, P.items.length, N) === i).map(j => j + 1) : [i + 1];
+    return js.length === 1 ? 'Point ' + js[0] + ' is plotted.' : 'Points ' + js[0] + '–' + js[js.length - 1] + ' are plotted.';
+  }
+  if (P.kind === 'mystery') return 'Square ' + (i + 1) + ' is lit.';
+  return '';
+}
 function choose(k) {
   const i = P.cur, c = P.choices[i];
   if (P.solved.has(i) || P.review) return;
@@ -1917,7 +1950,7 @@ function choose(k) {
     savePlay();
     const btn = document.querySelector('.opt[data-opt="' + k + '"]'); if (btn) btn.classList.add('right');
     document.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
-    const fb = document.querySelector('#pq .fb'); if (fb) { fb.className = 'fb yes'; fb.textContent = 'Correct! ' + (P.kind === 'portrait' ? 'Region ' + (i + 1) + ' is shaded.' : 'Square ' + (i + 1) + ' is lit.'); }
+    const fb = document.querySelector('#pq .fb'); if (fb) { fb.className = 'fb yes'; fb.textContent = 'Correct! ' + correctNote(i); }
     updateBoard();
     clearTimeout(advanceT);
     advanceT = setTimeout(() => { if (!P) return; P.cur = nextOpen(i); updateBoard(); renderQ(); const f = document.querySelector('.opt:not([disabled])'); if (f) f.focus({ preventScroll: true }); }, 1100);
@@ -1931,7 +1964,7 @@ function choose(k) {
 function newQuestion() {
   const i = P.review.i; P.review = null;
   const old = P.items[i];
-  P.items[i] = P.kind === 'portrait' ? G.region(P.seeds[i], P.d, old.rect[0], old.rect[1], old.rect[2], old.rect[3]) : P.kind === 'art' ? G.point(P.seeds[i], P.d, old.pt[0], old.pt[1], old.k) : G.make(old.id, P.seeds[i], old.d);
+  P.items[i] = old.id === 'region' ? G.region(P.seeds[i], P.d, old.rect[0], old.rect[1], old.rect[2], old.rect[3]) : old.id === 'point' ? G.point(P.seeds[i], P.d, old.pt[0], old.pt[1], old.k) : G.make(old.id, P.seeds[i], old.d);
   P.choices[i] = G.choices(P.items[i]);
   if (P.kind === 'lock') P.labels[i] = G.rng((P.items[i].seed ^ 0x2545f491) >>> 0).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
   updateBoard();
