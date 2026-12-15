@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Teacher’s Pet</title>
-<meta name="claude:search" content="Teacher’s Pet: a worksheet maker for middle and high school math (Grade 6 through Precalculus) that writes practice problems with answer keys. Pick a state and school district, choose a course from Grade 6 Math to Precalculus, tick topics by unit or standard, set how many problems, how hard and how many versions, then print, download a PDF, or copy the sheet. It looks like a sheet of school paper on graph paper under a pencil-yellow header; also called a homework generator, worksheet builder, or problem set maker.">
+<meta name="claude:search" content="Teacher’s Pet: a worksheet maker for middle and high school math (Grade 6 through AP Calculus) that writes practice problems with answer keys. Pick a state and school district, choose a course from Grade 6 Math to AP Calculus, tick topics by unit or standard, set how many problems, how hard and how many versions, then print, download a PDF, or copy the sheet. It looks like a sheet of school paper on graph paper under a pencil-yellow header; also called a homework generator, worksheet builder, or problem set maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -1849,6 +1849,193 @@ function conicId(r, d) {
   return { q: 'Identify the conic section: ' + M(f[1]), a: f[0], alts: forms.filter(x => x !== f).map(x => x[0]), w: [f[2], 'So it is ' + (f[0] === 'Ellipse' ? 'an ' : 'a ') + f[0].toLowerCase() + '.'] };
 }
 
+/* =============== AFDA and Statistics =============== */
+const SAMPLES = [['Random', 'Every student’s name goes in a hat and 50 names are drawn.', 'every member has an equal chance of being picked'],
+  ['Stratified', 'The school splits students by grade and randomly picks 20 from each grade.', 'the population is split into groups and a random sample is taken from every group'],
+  ['Cluster', 'The school randomly picks 3 homerooms and surveys everyone in them.', 'whole groups are chosen at random and everyone in those groups is surveyed'],
+  ['Systematic', 'A list of students is made and every 10th student is surveyed.', 'members are picked at a fixed interval from a list'],
+  ['Convenience', 'A student surveys the first 30 people who walk into the cafeteria.', 'the sample is just whoever is easiest to reach']];
+function sampleType(r, d) {
+  const s = r.pick(SAMPLES);
+  if (d === 3 && r.chance(0.5)) { const b = r.pick([['A radio host asks listeners to call in with their opinion.', 'Voluntary response bias', 'only people with strong opinions choose to respond'], ['A survey about school lunch is given only to students in the lunch line.', 'Undercoverage', 'students who skip school lunch are left out'], ['A survey asks, “Don’t you agree the park needs more trash cans?”', 'Response bias from a leading question', 'the wording pushes people toward one answer']]);
+    return { q: 'What kind of bias is in this survey? ' + b[0], a: b[1], alts: ['Voluntary response bias', 'Undercoverage', 'Response bias from a leading question', 'Nonresponse bias'].filter(x => x !== b[1]), w: ['The problem: ' + b[2] + '.', 'That is ' + b[1].toLowerCase() + '.'] }; }
+  return { q: 'Name the sampling method: ' + s[1], a: s[0] + ' sample', alts: SAMPLES.filter(x => x !== s).map(x => x[0] + ' sample'), w: ['In this survey, ' + s[2] + '.', 'That is a ' + s[0].toLowerCase() + ' sample.'] };
+}
+
+function linProg(r, d) {
+  const vs = [[0, 0], [r.int(2, 8), 0], [r.int(2, 7), r.int(2, 7)], [0, r.int(2, 8)]], a = r.int(1, 9), b = r.int(1, 9), mx = r.chance(0.5) || d === 1;
+  const vals = vs.map(([x, y]) => a * x + b * y), best = mx ? Math.max(...vals) : Math.min(...vals.slice(1)), at = vs[vals.indexOf(best, mx ? 0 : 1)];
+  const pool = mx ? vs : vs.slice(1);
+  return { q: 'The feasible region has vertices ' + pool.map(p => M(pt(p[0], p[1]))).join(', ') + '. Find the ' + (mx ? 'maximum' : 'minimum') + ' of ' + M('P = ' + lin([[a, 'x'], [b, 'y']])) + ' and where it occurs.', a: M('P = ' + best) + ' at ' + M(pt(at[0], at[1])),
+    w: ['The ' + (mx ? 'maximum' : 'minimum') + ' happens at a vertex, so test each one.', pool.map(p => M('P' + pt(p[0], p[1]) + ' = ' + (a * p[0] + b * p[1]))).join(', ') + '.', 'The ' + (mx ? 'largest' : 'smallest') + ' is ' + M(best) + ' at ' + M(pt(at[0], at[1])) + '.'] };
+}
+
+function condProb(r, d) {
+  const rows = r.pick([['Plays a sport', 'No sport'], ['Owns a pet', 'No pet'], ['Has a phone', 'No phone']]), cols = r.pick([['Grade 9', 'Grade 10'], ['Boys', 'Girls'], ['Morning', 'Afternoon']]);
+  const t = [[r.int(5, 40), r.int(5, 40)], [r.int(5, 40), r.int(5, 40)]], R = t.map(x => x[0] + x[1]), C = [t[0][0] + t[1][0], t[0][1] + t[1][1]], N = R[0] + R[1];
+  const tbl = '\\begin{array}{l|cc|c} & \\text{' + cols[0] + '} & \\text{' + cols[1] + '} & \\text{Total} \\\\ \\hline \\text{' + rows[0] + '} & ' + t[0][0] + ' & ' + t[0][1] + ' & ' + R[0] + ' \\\\ \\text{' + rows[1] + '} & ' + t[1][0] + ' & ' + t[1][1] + ' & ' + R[1] + ' \\\\ \\hline \\text{Total} & ' + C[0] + ' & ' + C[1] + ' & ' + N + ' \\end{array}';
+  const i = r.int(0, 1), j = r.int(0, 1), k = d === 1 ? 0 : r.int(0, 2);
+  if (k === 0) return { q: 'A person is chosen at random. Find P(' + rows[i].toLowerCase() + ' and ' + cols[j] + ').', m: tbl, a: M(fr(t[i][j], N)), alts: [M(fr(t[i][j], R[i])), M(fr(t[i][j], C[j]))], w: ['The cell for ' + rows[i].toLowerCase() + ' and ' + cols[j] + ' is ' + t[i][j] + ', out of ' + N + ' total.', M('P = \\frac{' + t[i][j] + '}{' + N + '} = ' + fr(t[i][j], N)) + '.'] };
+  if (k === 1) return { q: 'A person is chosen from ' + cols[j] + '. Find P(' + rows[i].toLowerCase() + ' | ' + cols[j] + ').', m: tbl, a: M(fr(t[i][j], C[j])), alts: [M(fr(t[i][j], N)), M(fr(t[i][j], R[i]))], w: ['Given ' + cols[j] + ' means use only that column, total ' + C[j] + '.', M('P = \\frac{' + t[i][j] + '}{' + C[j] + '} = ' + fr(t[i][j], C[j])) + '.'] };
+  const u = R[i] + C[j] - t[i][j];
+  return { q: 'A person is chosen at random. Find P(' + rows[i].toLowerCase() + ' or ' + cols[j] + ').', m: tbl, a: M(fr(u, N)), alts: [M(fr(R[i] + C[j], N)), M(fr(t[i][j], N))], w: ['Add the row and column totals, then subtract the overlap: ' + M(R[i] + ' + ' + C[j] + ' - ' + t[i][j] + ' = ' + u) + '.', M('P = \\frac{' + u + '}{' + N + '} = ' + fr(u, N)) + '.'] };
+}
+
+function empRule(r, d) {
+  const mu = r.int(20, 90), sd = r.int(2, 10), k = r.pick([1, 2, 3]), pct = { 1: 68, 2: 95, 3: 99.7 }[k];
+  if (d > 1 && r.chance(0.5)) { const above = r.pick([1, 2]), p = above === 1 ? 16 : 2.5;
+    return { q: 'Data is normally distributed with mean ' + mu + ' and standard deviation ' + sd + '. About what percent of values are above ' + (mu + above * sd) + '?', a: M(p + '\\%'), alts: [M((100 - p) + '\\%'), M({ 1: 34, 2: 47.5 }[above] + '\\%')],
+      w: [M(mu + above * sd) + ' is ' + above + ' standard deviation' + (above > 1 ? 's' : '') + ' above the mean.', 'About ' + (above === 1 ? 68 : 95) + '% lie within ' + above + ', so ' + (above === 1 ? 32 : 5) + '% lie outside, split evenly: ' + M(p + '\\%') + ' above.'] }; }
+  return { q: 'Data is normally distributed with mean ' + mu + ' and standard deviation ' + sd + '. About what percent of values are between ' + (mu - k * sd) + ' and ' + (mu + k * sd) + '?', a: M(pct + '\\%'), alts: [68, 95, 99.7].filter(x => x !== pct).map(x => M(x + '\\%')),
+    w: ['The range is ' + k + ' standard deviation' + (k > 1 ? 's' : '') + ' on each side of the mean.', 'The Empirical Rule says about ' + M(pct + '\\%') + ' of values fall there.'] };
+}
+
+function residual(r, d) {
+  const m = r.nz(-40, 40) / 10, b = r.int(-20, 60), x = r.int(1, 20), yhat = +(m * x + b).toFixed(2), res = r.int(-15, 15) / (d === 1 ? 1 : 2), y = +(yhat + res).toFixed(2);
+  const eq = '\\hat{y} = ' + dec(b, 2) + (m < 0 ? ' - ' : ' + ') + dec(Math.abs(m), 2) + 'x';
+  if (d === 1 || r.chance(0.4)) return { q: 'The least-squares regression line is ' + M(eq) + '. Predict ' + M('y') + ' when ' + M('x = ' + x) + '.', a: M(dec(yhat, 2)), w: ['Substitute: ' + M('\\hat{y} = ' + dec(b, 2) + (m < 0 ? ' - ' : ' + ') + dec(Math.abs(m), 2) + '(' + x + ') = ' + dec(yhat, 2)) + '.'] };
+  return { q: 'The least-squares regression line is ' + M(eq) + '. One data point is ' + M(pt(x, dec(y, 2))) + '. Find its residual.', a: M(dec(res, 2)), alts: [M(dec(-res, 2))], w: ['Predicted: ' + M('\\hat{y} = ' + dec(yhat, 2)) + '.', 'Residual is actual minus predicted: ' + M(dec(y, 2) + ' - ' + dec(yhat, 2) + ' = ' + dec(res, 2)) + '.'] };
+}
+
+const STUDIES = [['Researchers assign 100 volunteers at random to take a new vitamin or a placebo and compare their colds.', 'Experiment', 'the researchers impose a treatment and assign it randomly'],
+  ['Researchers survey 500 adults about how much coffee they drink and how well they sleep.', 'Observational study', 'they only record what people already do'],
+  ['A teacher randomly assigns half the class to study with flash cards and half with practice tests, then compares scores.', 'Experiment', 'the teacher assigns the study method'],
+  ['A doctor looks at hospital records to compare smokers and nonsmokers.', 'Observational study', 'no treatment is assigned; existing data is compared']];
+function studyType(r, d) {
+  const s = r.pick(STUDIES);
+  if (d === 3 && r.chance(0.5)) return { q: 'Can the study below show cause and effect? ' + s[0], a: s[1] === 'Experiment' ? 'Yes, because treatments were randomly assigned' : 'No, because it is an observational study', alts: [s[1] === 'Experiment' ? 'No, because it is an observational study' : 'Yes, because treatments were randomly assigned', 'Yes, because the sample is large', 'No, because the sample is too small'],
+    w: ['It is ' + (s[1] === 'Experiment' ? 'an experiment' : 'an observational study') + ': ' + s[2] + '.', 'Only a randomized experiment can show cause and effect.'] };
+  return { q: 'Is this an experiment or an observational study? ' + s[0], a: s[1], alts: [s[1] === 'Experiment' ? 'Observational study' : 'Experiment', 'Survey sample', 'Census'], w: ['Here ' + s[2] + '.', 'So it is ' + (s[1] === 'Experiment' ? 'an experiment' : 'an observational study') + '.'] };
+}
+
+function addRule(r, d) {
+  const a = r.int(10, 60), b = r.int(10, 60), both = d === 1 ? 0 : r.int(2, Math.min(a, b) - 2), u = a + b - both;
+  const ev = r.pick([['a student takes Spanish', 'a student takes art'], ['a customer buys coffee', 'a customer buys a muffin'], ['a card is red', 'a card is a face card']]);
+  if (u > 100) return addRule(r, d);
+  return { q: 'P(' + ev[0] + ') = ' + dec(a / 100, 2) + ', P(' + ev[1] + ') = ' + dec(b / 100, 2) + ', and P(both) = ' + dec(both / 100, 2) + '. Find P(' + ev[0].replace(/^a |^an /, 'a ') + ' or ' + ev[1].replace(/^a (\w+) /, '') + ').', a: M(dec(u / 100, 2)), alts: [M(dec((a + b) / 100, 2)), M(dec(a * b / 10000, 4))],
+    w: [M('P(A \\cup B) = P(A) + P(B) - P(A \\cap B)') + '.', M('= ' + dec(a / 100, 2) + ' + ' + dec(b / 100, 2) + ' - ' + dec(both / 100, 2) + ' = ' + dec(u / 100, 2)) + '.'] };
+}
+
+function expValue(r, d) {
+  const n = d === 1 ? 3 : 4, xs = r.shuffle([0, 1, 2, 3, 4, 5, 10, 20]).slice(0, n).sort((a, b) => a - b), cuts = r.shuffle([10, 15, 20, 25, 30, 35, 40, 45, 50]).slice(0, n - 1).sort((a, b) => a - b);
+  const ps = []; let prev = 0; cuts.forEach(c => { ps.push(c - prev); prev = c; }); ps.push(100 - prev); if (ps.some(p => p <= 0)) return expValue(r, d);
+  const E = xs.reduce((s, x, i) => s + x * ps[i], 0) / 100;
+  return { q: 'A game pays ' + M('X') + ' dollars with the probabilities shown. Find the expected value ' + M('E(X)') + '.', m: htbl(xs, ps.map(p => dec(p / 100, 2)), 'X', 'P(X)'), a: M(dec(E, 2)), alts: [M(dec(xs.reduce((a, b) => a + b, 0) / n, 2))],
+    w: ['Multiply each value by its probability and add: ' + M(xs.map((x, i) => x + '(' + dec(ps[i] / 100, 2) + ')').join(' + ')) + '.', M('E(X) = ' + dec(E, 2)) + '.'] };
+}
+
+function sampDist(r, d) {
+  if (r.chance(0.5)) { const p = r.pick([0.2, 0.3, 0.4, 0.5, 0.6, 0.7]), n = r.pick([100, 200, 400, 500, 900]), sd = Math.sqrt(p * (1 - p) / n);
+    return { q: 'In a population, ' + M('p = ' + p) + '. For random samples of size ' + M('n = ' + n) + ', find the standard deviation of the sample proportion ' + M('\\hat{p}') + ', to four decimal places.', a: M(sd.toFixed(4)),
+      w: [M('\\sigma_{\\hat{p}} = \\sqrt{\\frac{p(1 - p)}{n}}') + '.', M('\\sqrt{\\frac{' + p + '(' + dec(1 - p, 1) + ')}{' + n + '}} \\approx ' + sd.toFixed(4)) + '.'] }; }
+  const sg = r.int(4, 30), n = r.pick([4, 9, 16, 25, 36, 49, 64, 100]), mu = r.int(20, 200);
+  return { q: 'A population has mean ' + mu + ' and standard deviation ' + sg + '. For random samples of size ' + n + ', find the mean and standard deviation of the sample mean ' + M('\\bar{x}') + '.', a: 'Mean ' + M(mu) + ', standard deviation ' + M(dec(sg / Math.sqrt(n), 3)), alts: ['Mean ' + M(mu) + ', standard deviation ' + M(sg), 'Mean ' + M(dec(mu / Math.sqrt(n), 3)) + ', standard deviation ' + M(dec(sg / Math.sqrt(n), 3))],
+    w: ['The mean of ' + M('\\bar{x}') + ' equals the population mean, ' + M(mu) + '.', M('\\sigma_{\\bar{x}} = \\frac{\\sigma}{\\sqrt{n}} = \\frac{' + sg + '}{\\sqrt{' + n + '}} = ' + dec(sg / Math.sqrt(n), 3)) + '.'] };
+}
+
+function propCI(r, d) {
+  const n = r.pick([100, 200, 250, 400, 500, 800, 1000]), x = Math.round(n * r.int(15, 85) / 100), ph = x / n, lvl = r.pick(d === 1 ? [95] : [90, 95, 99]), z = { 90: 1.645, 95: 1.96, 99: 2.576 }[lvl];
+  const me = z * Math.sqrt(ph * (1 - ph) / n);
+  return { q: 'In a random sample of ' + n + ' people, ' + x + ' said yes. Find the ' + lvl + '% confidence interval for the true proportion. Round to three decimal places.', a: M('(' + (ph - me).toFixed(3) + ', ' + (ph + me).toFixed(3) + ')'),
+    w: [M('\\hat{p} = \\frac{' + x + '}{' + n + '} = ' + dec(ph, 3)) + ', and ' + M('z^{*} = ' + z) + '.', 'Margin of error: ' + M(z + '\\sqrt{\\frac{' + dec(ph, 3) + '(' + dec(1 - ph, 3) + ')}{' + n + '}} \\approx ' + me.toFixed(3)) + '.', M(dec(ph, 3) + ' \\pm ' + me.toFixed(3) + ' = (' + (ph - me).toFixed(3) + ', ' + (ph + me).toFixed(3) + ')') + '.'] };
+}
+
+function testStat(r, d) {
+  if (r.chance(0.5)) { const p0 = r.pick([0.3, 0.4, 0.5, 0.6]), n = r.pick([100, 200, 400, 500]), ph = +(p0 + r.int(-8, 8) / 100).toFixed(2), se = Math.sqrt(p0 * (1 - p0) / n), z = (ph - p0) / se;
+    return { q: 'Test ' + M('H_0: p = ' + p0) + '. A sample of ' + n + ' has ' + M('\\hat{p} = ' + ph) + '. Find the test statistic ' + M('z') + ', to two decimal places.', a: M(z.toFixed(2)),
+      w: [M('z = \\frac{\\hat{p} - p_0}{\\sqrt{p_0(1 - p_0)/n}}') + '.', M('\\frac{' + ph + ' - ' + p0 + '}{\\sqrt{' + p0 + '(' + dec(1 - p0, 1) + ')/' + n + '}} \\approx ' + z.toFixed(2)) + '.'] }; }
+  const mu0 = r.int(20, 100), s = r.int(3, 15), n = r.pick([16, 25, 36, 49, 64]), xb = +(mu0 + r.int(-30, 30) / 10).toFixed(1), t = (xb - mu0) / (s / Math.sqrt(n));
+  return { q: 'Test ' + M('H_0: \\mu = ' + mu0) + '. A sample of ' + n + ' has ' + M('\\bar{x} = ' + xb) + ' and ' + M('s = ' + s) + '. Find the test statistic ' + M('t') + ', to two decimal places.', a: M(t.toFixed(2)),
+    w: [M('t = \\frac{\\bar{x} - \\mu_0}{s/\\sqrt{n}}') + '.', M('\\frac{' + xb + ' - ' + mu0 + '}{' + s + '/\\sqrt{' + n + '}} = \\frac{' + dec(xb - mu0, 1) + '}{' + dec(s / Math.sqrt(n), 3) + '} \\approx ' + t.toFixed(2)) + '.'] };
+}
+
+/* =============== AP Calculus AB =============== */
+function limitEval(r, d) {
+  const t = r.pick(d === 1 ? ['sub', 'fac'] : ['sub', 'fac', 'inf']);
+  if (t === 'sub') { const a = r.int(-4, 4), c = [r.int(1, 3), r.int(-6, 6), r.int(-9, 9)], v = c[0] * a * a + c[1] * a + c[2];
+    return { q: 'Evaluate ' + M('\\lim_{x \\to ' + a + '} (' + poly(c) + ')') + '.', a: M(v), w: ['The function is a polynomial, so it is continuous: substitute ' + M('x = ' + a) + '.', M(c[0] + '(' + a + ')^{2} + ' + c[1] + '(' + a + ') + ' + c[2] + ' = ' + v).replace(/\+ -/g, '- ') + '.'] }; }
+  if (t === 'fac') { const a = r.nz(-6, 6), b = r.int(-6, 6); if (a === b) return limitEval(r, d);
+    const N = pmul([1, -a], [1, -b]);
+    return { q: 'Evaluate ' + M('\\lim_{x \\to ' + a + '} \\frac{' + poly(N) + '}{' + bin(a) + '}') + '.', a: M(a - b), alts: [M('\\text{does not exist}'), M(0)], w: ['Substituting gives ' + M('\\frac{0}{0}') + ', so factor: ' + M('\\frac{(' + bin(a) + ')(' + bin(b) + ')}{' + bin(a) + '} = ' + bin(b)) + '.', 'Now substitute: ' + M(a + ' - ' + (b < 0 ? '(' + b + ')' : b) + ' = ' + (a - b)) + '.'] }; }
+  const p = r.int(1, 3), q = r.chance(0.6) ? p : r.pick([p - 1, p + 1].filter(x => x >= 1)), A = r.nz(-9, 9), B = r.int(1, 9), N = [A].concat(Array(p).fill(0).map(() => r.int(-9, 9))), D = [B].concat(Array(q).fill(0).map(() => r.int(-9, 9)));
+  const ans = p === q ? fr(A, B) : p < q ? '0' : (A / B > 0 ? '\\infty' : '-\\infty');
+  return { q: 'Evaluate ' + M('\\lim_{x \\to \\infty} \\frac{' + poly(N) + '}{' + poly(D) + '}') + '.', a: M(ans), alts: [M(fr(B, A)), M(p === q ? '0' : fr(A, B)), M('\\infty')],
+    w: ['Compare the degrees: top ' + p + ', bottom ' + q + '.', p === q ? 'Equal degrees: the limit is the ratio of leading coefficients, ' + M(fr(A, B)) + '.' : p < q ? 'The bottom grows faster, so the limit is ' + M(0) + '.' : 'The top grows faster, so the limit is ' + M(ans) + '.'] };
+}
+
+const dpoly = c => { const n = c.length - 1; return n === 0 ? [0] : c.slice(0, -1).map((k, i) => k * (n - i)); };
+const peval = (c, x) => c.reduce((s, k) => s * x + k, 0);
+function derivPoly(r, d) {
+  const n = d === 1 ? 2 : 3, c = [r.nz(-5, 5)].concat(Array.from({ length: n }, () => r.int(-9, 9)));
+  if (d === 3 && r.chance(0.5)) { const k = r.int(2, 5), m = r.int(1, 4);
+    return { q: 'Find ' + M('f\'(x)') + ' if ' + M('f(x) = ' + k + '\\sqrt{x} + \\frac{' + m + '}{x}') + '.', a: M('f\'(x) = \\frac{' + k + '}{2\\sqrt{x}} - \\frac{' + m + '}{x^{2}}'), alts: [M('f\'(x) = \\frac{' + k + '}{2\\sqrt{x}} + \\frac{' + m + '}{x^{2}}'), M('f\'(x) = ' + k * 2 + '\\sqrt{x} - \\frac{' + m + '}{x^{2}}')],
+      w: ['Rewrite with exponents: ' + M(k + 'x^{1/2} + ' + m + 'x^{-1}') + '.', 'Power rule: ' + M(fr(k, 2) + 'x^{-1/2} - ' + m + 'x^{-2}') + '.', M('= \\frac{' + k + '}{2\\sqrt{x}} - \\frac{' + m + '}{x^{2}}') + '.'] }; }
+  const dc = dpoly(c);
+  return { q: 'Find ' + M('f\'(x)') + ' if ' + M('f(x) = ' + poly(c)) + '.', a: M('f\'(x) = ' + poly(dc)), w: ['Power rule: ' + M('\\frac{d}{dx}x^{n} = nx^{n - 1}') + ', and the derivative of a constant is 0.', 'Differentiate each term: ' + M(poly(dc)) + '.'] };
+}
+
+function tangentLine(r, d) {
+  const c = [r.nz(-3, 3), r.int(-6, 6), r.int(-9, 9)], a = r.int(-3, 3), y0 = peval(c, a), m = peval(dpoly(c), a), b = y0 - m * a;
+  if (d === 1) return { q: 'Find the slope of the tangent line to ' + M('f(x) = ' + poly(c)) + ' at ' + M('x = ' + a) + '.', a: M(m), w: [M('f\'(x) = ' + poly(dpoly(c))) + '.', M('f\'(' + a + ') = ' + m) + '.'] };
+  return { q: 'Find the equation of the tangent line to ' + M('f(x) = ' + poly(c)) + ' at ' + M('x = ' + a) + '.', a: M('y = ' + lineRHS(m, 1, b, 1)), alts: [M('y = ' + lineRHS(y0, 1, m, 1))],
+    w: ['Point: ' + M('f(' + a + ') = ' + y0) + ', so ' + M(pt(a, y0)) + '.', 'Slope: ' + M('f\'(x) = ' + poly(dpoly(c))) + ', so ' + M('f\'(' + a + ') = ' + m) + '.', M('y - ' + (y0 < 0 ? '(' + y0 + ')' : y0) + ' = ' + m + '(x - ' + (a < 0 ? '(' + a + ')' : a) + ')') + ', so ' + M('y = ' + lineRHS(m, 1, b, 1)) + '.'] };
+}
+
+function chainRule(r, d) {
+  const a = r.int(2, 5), b = r.nz(-9, 9), n = r.int(2, d === 1 ? 4 : 6), inner = lin([[a, 'x'], [b, '']]), t = d === 1 ? 'pow' : r.pick(['pow', 'exp', 'sin', 'ln']);
+  if (t === 'exp') return { q: 'Find ' + M('\\frac{dy}{dx}') + ' if ' + M('y = e^{' + lin([[a, 'x^{2}'], [b, '']]) + '}') + '.', a: M('\\frac{dy}{dx} = ' + 2 * a + 'xe^{' + lin([[a, 'x^{2}'], [b, '']]) + '}'), alts: [M('\\frac{dy}{dx} = e^{' + lin([[a, 'x^{2}'], [b, '']]) + '}')], w: ['Chain rule: the derivative of ' + M('e^{u}') + ' is ' + M('e^{u} u\'') + '.', M('u\' = ' + 2 * a + 'x') + ', so ' + M('\\frac{dy}{dx} = ' + 2 * a + 'xe^{' + lin([[a, 'x^{2}'], [b, '']]) + '}') + '.'] };
+  if (t === 'sin') return { q: 'Find ' + M('\\frac{dy}{dx}') + ' if ' + M('y = \\sin(' + inner + ')') + '.', a: M('\\frac{dy}{dx} = ' + a + '\\cos(' + inner + ')'), alts: [M('\\frac{dy}{dx} = \\cos(' + inner + ')'), M('\\frac{dy}{dx} = -' + a + '\\cos(' + inner + ')')], w: ['Chain rule: ' + M('\\frac{d}{dx}\\sin u = \\cos u \\cdot u\'') + '.', M('u\' = ' + a) + ', so ' + M(a + '\\cos(' + inner + ')') + '.'] };
+  if (t === 'ln') return { q: 'Find ' + M('\\frac{dy}{dx}') + ' if ' + M('y = \\ln(' + inner + ')') + '.', a: M('\\frac{dy}{dx} = \\frac{' + a + '}{' + inner + '}'), alts: [M('\\frac{dy}{dx} = \\frac{1}{' + inner + '}')], w: ['Chain rule: ' + M('\\frac{d}{dx}\\ln u = \\frac{u\'}{u}') + '.', M('u\' = ' + a) + ', so ' + M('\\frac{' + a + '}{' + inner + '}') + '.'] };
+  return { q: 'Find ' + M('\\frac{dy}{dx}') + ' if ' + M('y = (' + inner + ')^{' + n + '}') + '.', a: M('\\frac{dy}{dx} = ' + n * a + '(' + inner + ')^{' + (n - 1) + '}'), alts: [M('\\frac{dy}{dx} = ' + n + '(' + inner + ')^{' + (n - 1) + '}')],
+    w: ['Chain rule: bring down the power, lower it by 1, then multiply by the inside’s derivative, ' + M(a) + '.', M(n + '(' + inner + ')^{' + (n - 1) + '} \\cdot ' + a + ' = ' + n * a + '(' + inner + ')^{' + (n - 1) + '}') + '.'] };
+}
+
+function motion(r, d) {
+  const c = [r.nz(-2, 2), r.int(-9, 9), r.int(-12, 12), r.int(0, 20)], t = r.int(1, 5), v = dpoly(c), a = dpoly(v), ask = r.pick(d === 1 ? ['v'] : ['v', 'a', 'dir']);
+  const s = M('s(t) = ' + poly(c, 't'));
+  if (ask === 'v') return { q: 'A particle moves with position ' + s + '. Find its velocity at ' + M('t = ' + t) + '.', a: M(peval(v, t)), alts: [M(peval(c, t)), M(peval(a, t))], w: [M('v(t) = s\'(t) = ' + poly(v, 't')) + '.', M('v(' + t + ') = ' + peval(v, t)) + '.'] };
+  if (ask === 'a') return { q: 'A particle moves with position ' + s + '. Find its acceleration at ' + M('t = ' + t) + '.', a: M(peval(a, t)), alts: [M(peval(v, t))], w: [M('v(t) = ' + poly(v, 't')) + ', so ' + M('a(t) = v\'(t) = ' + poly(a, 't')) + '.', M('a(' + t + ') = ' + peval(a, t)) + '.'] };
+  const vt = peval(v, t); if (vt === 0) return motion(r, 2);
+  return { q: 'A particle moves with position ' + s + '. At ' + M('t = ' + t) + ', is it moving left or right?', a: (vt > 0 ? 'Right' : 'Left') + ', because ' + M('v(' + t + ') = ' + vt), alts: [(vt > 0 ? 'Left' : 'Right') + ', because ' + M('v(' + t + ') = ' + vt)], w: [M('v(t) = ' + poly(v, 't')) + ', so ' + M('v(' + t + ') = ' + vt) + '.', 'A ' + (vt > 0 ? 'positive' : 'negative') + ' velocity means it is moving ' + (vt > 0 ? 'right' : 'left') + '.'] };
+}
+
+function critPoints(r, d) {
+  let p, q; do { p = r.int(-5, 4); q = r.int(p + 1, 6); } while (false);
+  // f'(x) = 3(x - p)(x - q)  ->  f(x) = x^3 - 1.5(p+q)x^2 + 3pq x + C, need integer: use f'(x)=6(x-p)(x-q): f = 2x^3 - 3(p+q)x^2 + 6pq x + C
+  const C = r.int(-9, 9), f = [2, -3 * (p + q), 6 * p * q, C], fp = [6, -6 * (p + q), 6 * p * q];
+  if (d === 1) return { q: 'Find the critical points of ' + M('f(x) = ' + poly(f)) + '.', a: M('x = ' + p + '\\text{ and }x = ' + q), w: [M('f\'(x) = ' + poly(fp) + ' = 6(' + bin(p) + ')(' + bin(q) + ')') + '.', 'Set it to 0: ' + M('x = ' + p) + ' or ' + M('x = ' + q) + '.'] };
+  return { q: 'Find the x-values of the relative maximum and relative minimum of ' + M('f(x) = ' + poly(f)) + '.', a: 'Max at ' + M('x = ' + p) + ', min at ' + M('x = ' + q), alts: ['Max at ' + M('x = ' + q) + ', min at ' + M('x = ' + p)],
+    w: [M('f\'(x) = 6(' + bin(p) + ')(' + bin(q) + ')') + ', zero at ' + M('x = ' + p) + ' and ' + M('x = ' + q) + '.', M('f\'') + ' is positive before ' + M(p) + ', negative between, and positive after ' + M(q) + '.', 'So ' + M('f') + ' has a relative max at ' + M('x = ' + p) + ' and a relative min at ' + M('x = ' + q) + '.'] };
+}
+
+function intTerms(c) { const n = c.length - 1; return c.map((k, i) => { const p = n - i + 1; return [k, p]; }); }
+function intTex(c, v) { v = v || 'x'; let s = ''; for (const [k, p] of intTerms(c)) { if (!k) continue; const g = gcd(k, p), num = k / g, den = p / g, co = den === 1 ? (Math.abs(num) === 1 ? (num < 0 ? '-' : '') : String(num)) : (num < 0 ? '-' : '') + '\\frac{' + Math.abs(num) + '}{' + den + '}', term = co + v + (p > 1 ? '^{' + p + '}' : ''); s += s ? (term[0] === '-' ? ' - ' + term.slice(1) : ' + ' + term) : term; } return s || '0'; }
+function antideriv(r, d) {
+  const n = d === 1 ? 1 : 2, c = Array.from({ length: n + 1 }, (_, i) => i === 0 ? r.nz(-6, 6) * (d === 1 ? 2 : 3) : r.int(-9, 9));
+  return { q: 'Find ' + M('\\int (' + poly(c) + ')\\,dx') + '.', a: M(intTex(c) + ' + C'), alts: [M(poly(dpoly(c)) + ' + C'), M(intTex(c))],
+    w: ['Reverse power rule: ' + M('\\int x^{n}\\,dx = \\frac{x^{n + 1}}{n + 1}') + '.', 'Integrate each term and add ' + M('C') + ': ' + M(intTex(c) + ' + C') + '.'] };
+}
+
+function defInt(r, d) {
+  const c = [r.int(1, 3) * 3, r.int(-4, 4) * 2, r.int(-6, 6)].slice(d === 1 ? 1 : 0), a = r.int(-2, 1), b = r.int(a + 1, 3);
+  const F = x => intTerms(c).reduce((s, [k, p]) => s + k * x ** p / p, 0), val = F(b) - F(a);
+  return { q: 'Evaluate ' + M('\\int_{' + a + '}^{' + b + '} (' + poly(c) + ')\\,dx') + '.', a: M(dec(val, 3)), alts: [M(dec(F(b) + F(a), 3)), M(dec(peval(c, b) - peval(c, a), 3))],
+    w: ['Antiderivative: ' + M('F(x) = ' + intTex(c)) + '.', M('F(' + b + ') - F(' + a + ') = ' + dec(F(b), 3) + ' - ' + (F(a) < 0 ? '(' + dec(F(a), 3) + ')' : dec(F(a), 3)) + ' = ' + dec(val, 3)) + '.'] };
+}
+
+function expModelDE(r, d) {
+  const y0 = r.int(2, 50) * 10, k = r.pick([0.02, 0.03, 0.05, 0.08, 0.1, -0.04, -0.06, -0.1]), t = r.int(2, 15), y = y0 * Math.exp(k * t);
+  return { q: 'A quantity satisfies ' + M('\\frac{dy}{dt} = ' + k + 'y') + ' with ' + M('y(0) = ' + y0) + '. Find ' + M('y(' + t + ')') + ' to the nearest tenth.', a: M(y.toFixed(1)), alts: [M((y0 * (1 + k) ** t).toFixed(1))],
+    w: ['Separate and integrate: ' + M('\\frac{dy}{y} = ' + k + '\\,dt') + ' gives ' + M('y = y_0 e^{' + k + 't}') + '.', M('y(' + t + ') = ' + y0 + 'e^{' + k + '(' + t + ')} \\approx ' + y.toFixed(1)) + '.'] };
+}
+
+function avgValue(r, d) {
+  const c = [r.int(1, 3) * 3, r.int(-4, 4) * 2, r.int(-6, 6)].slice(d === 1 ? 1 : 0), a = 0, b = r.int(1, 4);
+  const F = x => intTerms(c).reduce((s, [k, p]) => s + k * x ** p / p, 0), area = F(b) - F(a);
+  if (r.chance(0.5)) return { q: 'Find the average value of ' + M('f(x) = ' + poly(c)) + ' on ' + M('[' + a + ', ' + b + ']') + '.', a: M(dec(area / (b - a), 3)), alts: [M(dec(area, 3))], w: [M('\\text{avg} = \\frac{1}{b - a}\\int_a^b f(x)\\,dx') + '.', M('\\int_{0}^{' + b + '} f(x)\\,dx = ' + dec(area, 3)) + ', and ' + M(dec(area, 3) + ' \\div ' + b + ' = ' + dec(area / b, 3)) + '.'] };
+  return { q: 'Find the net area between ' + M('f(x) = ' + poly(c)) + ' and the x-axis from ' + M('x = 0') + ' to ' + M('x = ' + b) + '.', a: M(dec(area, 3)), alts: [M(dec(area / b, 3))], w: ['Net area is the definite integral: ' + M('\\int_{0}^{' + b + '} (' + poly(c) + ')\\,dx') + '.', M('F(x) = ' + intTex(c)) + ', so ' + M('F(' + b + ') - F(0) = ' + dec(area, 3)) + '.'] };
+}
+
 /* =============== registry =============== */
 const GENS = {
   sqrtPerfect, sqrtEstimate, classify, orderReals, percents, likeTerms, distribute, intExponents,
@@ -1861,7 +2048,9 @@ const GENS = {
   ratOps, evalOrder, twoStep, twoStepIneq, proportion, percentOf, slopeYmx, similarScale, simpleProb, cylVol, prismSA, sciNot,
   converse, transversal, rotatePt, congMethod, triIneq, triAngles, midsegment, polyAngles, similarTri, trigSide, trigAngle, specialRight, distMid, circleEq, arcSector, inscribedAng, volumeSA, scaleSolids,
   absEq, transformFn, complexOps, quadComplex, synthDiv, polyRoots, ratSimplify, ratEq, asymptote, radEq, inverseFn, compose, expLog, expEq, growthDecay, zScore, permComb,
-  unitCircle, radDeg, seqSeries, logProps, trigEq, lawSinCos, vectors, conicId
+  unitCircle, radDeg, seqSeries, logProps, trigEq, lawSinCos, vectors, conicId,
+  sampleType, linProg, condProb, empRule, residual, studyType, addRule, expValue, sampDist, propCI, testStat,
+  limitEval, derivPoly, tangentLine, chainRule, motion, critPoints, antideriv, defInt, expModelDE, avgValue
 };
 
 const FCPS = {
@@ -1932,6 +2121,34 @@ const FCPS = {
     { n: 'Topic 4', t: 'Trigonometry', g: [['radDeg', 'Radians and degrees'], ['unitCircle', 'Exact values on the unit circle'], ['trigEq', 'Solve trig equations'], ['lawSinCos', 'Law of Sines and Law of Cosines']] },
     { n: 'Topic 5', t: 'Sequences and series', g: [['seqSeries', 'Arithmetic and geometric sequences and series']] },
     { n: 'Topic 6', t: 'Vectors and conic sections', g: [['vectors', 'Vector operations'], ['conicId', 'Identify conic sections']] }
+  ] },
+  afda: { name: 'Algebra, Functions, and Data Analysis', short: 'AFDA', units: [
+    { n: 'Unit 1', t: 'The data cycle', g: [['sampleType', 'Sampling methods and bias']] },
+    { n: 'Unit 2', t: 'Linear models', g: [['intercepts', 'Intercepts, zeros, and standard form'], ['funcType', 'Linear, quadratic, or exponential?']] },
+    { n: 'Unit 3', t: 'Linear programming', g: [['linProg', 'Maximize or minimize over a feasible region']] },
+    { n: 'Unit 4', t: 'Quadratic models', g: [['quadFeatures', 'Vertex, axis, intercepts, and range'], ['solveFactor', 'Solve by factoring']] },
+    { n: 'Unit 5', t: 'Linear and nonlinear models', g: [['growthDecay', 'Exponential growth and decay']] },
+    { n: 'Unit 6', t: 'Function transformations', g: [['transformFn', 'Transformations of parent functions']] },
+    { n: 'Unit 7', t: 'Probability', g: [['condProb', 'Two-way tables and conditional probability'], ['permComb', 'Permutations and combinations']] },
+    { n: 'Unit 8', t: 'Normal distributions', g: [['empRule', 'The Empirical Rule'], ['zScore', 'z-scores']] }
+  ] },
+  stat: { name: 'AP Statistics', short: 'AP Stats', units: [
+    { n: 'Unit 1', t: 'Exploring one-variable data', g: [['meanMedian', 'Mean, median, mode, and range'], ['boxplot', 'Five-number summary and IQR'], ['zScore', 'z-scores']] },
+    { n: 'Unit 2', t: 'Exploring two-variable data', g: [['residual', 'Predictions and residuals']] },
+    { n: 'Unit 3', t: 'Collecting data', g: [['sampleType', 'Sampling methods and bias'], ['studyType', 'Experiments and observational studies']] },
+    { n: 'Unit 4', t: 'Probability, random variables, and distributions', g: [['condProb', 'Two-way tables and conditional probability'], ['addRule', 'Addition rule'], ['expValue', 'Expected value']] },
+    { n: 'Unit 5', t: 'Sampling distributions', g: [['sampDist', 'Sampling distributions']] },
+    { n: 'Units 6–7', t: 'Inference for proportions and means', g: [['propCI', 'Confidence intervals for a proportion'], ['testStat', 'Test statistics']] }
+  ] },
+  calc: { name: 'AP Calculus AB', short: 'AP Calc AB', units: [
+    { n: 'Unit 1', t: 'Limits and continuity', g: [['limitEval', 'Evaluate limits']] },
+    { n: 'Unit 2', t: 'Differentiation: definition and basic rules', g: [['derivPoly', 'Power rule derivatives'], ['tangentLine', 'Tangent lines']] },
+    { n: 'Unit 3', t: 'Composite, implicit, and inverse functions', g: [['chainRule', 'Chain rule']] },
+    { n: 'Unit 4', t: 'Contextual applications of differentiation', g: [['motion', 'Position, velocity, and acceleration']] },
+    { n: 'Unit 5', t: 'Analytical applications of differentiation', g: [['critPoints', 'Critical points and relative extrema']] },
+    { n: 'Unit 6', t: 'Integration and accumulation of change', g: [['antideriv', 'Indefinite integrals'], ['defInt', 'Definite integrals']] },
+    { n: 'Unit 7', t: 'Differential equations', g: [['expModelDE', 'Exponential models from dy/dt = ky']] },
+    { n: 'Unit 8', t: 'Applications of integration', g: [['avgValue', 'Average value and net area']] }
   ] }
 };
 
@@ -1965,7 +2182,7 @@ const VA_STATE = {
     { n: 'A.EI', t: 'Equations and inequalities', g: pick(['algEq', 'literal', 'compound', 'systems', 'sysWord', 'sysIneq', 'solveFactor', 'sqrtMethod', 'quadFormula', 'discriminant'], { compound: 'Extension' }) },
     { n: 'A.F', t: 'Functions', g: pick(['slope2', 'writeLine', 'parPerp', 'intercepts', 'funcNotation', 'quadFeatures', 'funcType']) }
   ] },
-  geo: FCPS.geo, a2: FCPS.a2, pc: FCPS.pc
+  geo: FCPS.geo, a2: FCPS.a2, afda: FCPS.afda, pc: FCPS.pc, stat: FCPS.stat, calc: FCPS.calc
 };
 /* Catholic Diocese of Arlington (Office of Catholic Schools, 2025 standards): Eighth Grade Pre-Algebra (M.8) and Algebra I (A.I.C), grouped by the diocese's strands. */
 const CDA_CODES = {
@@ -1980,7 +2197,27 @@ const CDA_A1 = {
   funcNotation: 'A.I.C.28', quadFeatures: 'A.I.C.29', systems: 'A.I.C.30', sysWord: 'A.I.C.31', radicals: 'A.I.C.34', radicalOps: 'A.I.C.35',
   ratExp: 'A.I.C.35', compound: 'A.I.C.38', sysIneq: 'A.I.C.40', sqrtMethod: 'A.I.C.41', quadFormula: 'A.I.C.43', discriminant: 'A.I.C.43'
 };
+const CDA6 = { compareRat: 'M.6.2', primeComp: 'M.6.4', gcfLcm: 'M.6.4', sqrtPerfect: 'M.6.5', exp6: 'M.6.6', sciNot: 'M.6.6', fracMulDiv: 'M.6.7', fracAddSub: 'M.6.7', intOps: 'M.6.9', percents: 'M.6.10',
+  proportion: 'M.6.12', circleCA: 'M.6.14', areaTriPar: 'M.6.14', prismSA: 'M.6.15', angles: 'M.6.20', quadrant: 'M.6.21', simpleProb: 'M.6.22', meanMedian: 'M.6.23',
+  ratioEquiv: 'M.6.26', ratioTable: 'M.6.26', unitRate: 'M.6.27', ineq6: 'M.6.30', oneStep: 'M.6.29' };
+const CDA7 = { intExponents: 'M.7.1', sciNot: 'M.7.2', compareRat: 'M.7.3', ratOps: 'M.7.5', percentOf: 'M.7.8', percents: 'M.7.9', proportion: 'M.7.11', similarScale: 'M.7.16', transform: 'M.7.17',
+  angles: 'M.7.19', cylVol: 'M.7.20', prismSA: 'M.7.20', meanMedian: 'M.7.21', probability: 'M.7.22', simpleProb: 'M.7.23', evalOrder: 'M.7.26', twoStep: 'M.7.27', twoStepIneq: 'M.7.28',
+  slopeYmx: 'M.7.31', likeTerms: 'M.7.32', distribute: 'M.7.32' };
 const CDA = {
+  m6: { name: 'Sixth Grade Mathematics', short: 'Grade 6', codes: CDA6, units: [
+    { n: 'M.6.1–6', t: 'Number sense and estimation', g: pick(['compareRat', 'primeComp', 'gcfLcm', 'sqrtPerfect', 'exp6', 'sciNot']) },
+    { n: 'M.6.7–10', t: 'Computation and fluency', g: pick(['fracMulDiv', 'fracAddSub', 'intOps', 'percents']) },
+    { n: 'M.6.11–21', t: 'Measurement and geometry', g: pick(['proportion', 'circleCA', 'areaTriPar', 'prismSA', 'angles', 'quadrant']) },
+    { n: 'M.6.22–25', t: 'Data analysis and probability', g: pick(['simpleProb', 'meanMedian']) },
+    { n: 'M.6.26–31', t: 'Patterns, functions, and algebra', g: pick(['ratioEquiv', 'ratioTable', 'unitRate', 'ineq6', 'oneStep']) }
+  ] },
+  m7: { name: 'Seventh Grade Mathematics', short: 'Grade 7', codes: CDA7, units: [
+    { n: 'M.7.1–3', t: 'Number sense and estimation', g: pick(['intExponents', 'sciNot', 'compareRat']) },
+    { n: 'M.7.4–9', t: 'Computation and fluency', g: pick(['ratOps', 'percentOf', 'percents']) },
+    { n: 'M.7.10–20', t: 'Measurement and geometry', g: pick(['proportion', 'similarScale', 'transform', 'angles', 'cylVol', 'prismSA']) },
+    { n: 'M.7.21–24', t: 'Data analysis and probability', g: pick(['meanMedian', 'probability', 'simpleProb']) },
+    { n: 'M.7.25–32', t: 'Patterns, functions, and algebra', g: pick(['evalOrder', 'twoStep', 'twoStepIneq', 'slopeYmx', 'likeTerms', 'distribute']) }
+  ] },
   pa: { name: 'Eighth Grade Pre-Algebra', short: 'Pre-Algebra', codes: CDA_CODES, units: [
     { n: 'M.8.1–3', t: 'Number sense and estimation', g: pick(['classify', 'orderReals', 'sqrtPerfect', 'sqrtEstimate']) },
     { n: 'M.8.4–7', t: 'Computation and fluency', g: pick(['evalExpr', 'percents']) },
