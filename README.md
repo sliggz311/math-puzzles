@@ -1,2 +1,18 @@
-# math-puzzles
-Folder contains programs that are "math puzzles" for various middle school/high school ciriculums 
+# Math puzzles
+
+A homework and puzzle generator for 8th grade PreAlgebra and Algebra 1, aligned to the Virginia 2023 Math Standards of Learning.
+
+**Live site:** https://sliggz311.github.io/math-puzzles/
+
+## What it does
+
+- Builds worksheets from curriculum units, with answer keys, up to four versions (A–D), and PDF export.
+- Turns any worksheet into a student puzzle link: mystery picture, code lock, riddle decoder, path maze, inequality portrait, or coordinate art.
+- When a student misses a question, it shows the correct answer with the work, then gives a fresh question of the same type.
+- Students can use their own photo as the hidden picture. Photos are processed in the student's browser and are never uploaded.
+
+## How it's hosted
+
+The whole app is one file, `index.html`, served by GitHub Pages from the `main` branch. Every change pushed to `main` updates the live site within a minute or two. Student links already sent keep working after updates.
+
+Not affiliated with or endorsed by any school district or the Virginia Department of Education.
