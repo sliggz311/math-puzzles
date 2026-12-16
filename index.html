@@ -262,6 +262,20 @@ select.field option{color:#161616;background:#fff}
 #pgrid .gpole{stroke:#1a1a1a;stroke-width:.12}#pgrid .gflag{fill:#d4261b}#pgrid .gcup{fill:#1a1a1a}
 #pgrid .gball{fill:#fff;stroke:#1a1a1a;stroke-width:.12;transition:cx .6s,cy .6s}#pgrid .gball.in{fill:#f7c600}
 #pgrid .gtag{font:700 .9px Archivo,sans-serif;fill:#1a1a1a}
+.bship,.case,.tug{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:18px}
+.bgrid{display:grid;gap:6px;background:#3d7be0;padding:8px;border-radius:8px}
+.bcell{aspect-ratio:1;border:2px solid #24529e;border-radius:6px;background:#dce9fb;font:700 14px/1 Archivo,sans-serif;color:#24529e;cursor:pointer}
+.bcell.cur{outline:3px solid var(--red);outline-offset:1px;background:#fff3b0}
+.bcell.miss{background:#a9c7f2;color:#fff;font-size:26px}.bcell.hit{background:#f28c28;color:#fff;font-size:24px}.bcell.sunk{background:#d4261b;color:#fff;font-size:24px}.bcell:disabled{cursor:default}
+.ccols{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}.ccols h4{margin:0 0 6px;font:800 15px/1.2 Archivo,sans-serif}.ccols ul{list-style:none;margin:0;padding:0}
+.ccols li{padding:5px 8px;border:2px solid var(--grid);border-radius:6px;margin-bottom:6px;font-weight:700}.ccols li.out{text-decoration:line-through;opacity:.45}.ccols li.it{border-color:#1f8a4c;background:#e3f4ea}
+.tteams{display:flex;justify-content:space-between;gap:10px;font:800 18px/1.2 Archivo,sans-serif}.tred{color:#d4261b}.tblue{color:#24529e}.tteams .up{text-decoration:underline;text-underline-offset:5px}
+.rope{position:relative;height:14px;margin:34px 6px 20px;background:repeating-linear-gradient(45deg,#c9a26b 0 6px,#a77d43 6px 12px);border-radius:7px}
+.rope .mid{position:absolute;left:50%;top:-18px;bottom:-18px;width:3px;background:var(--ink)}.rope .knot{position:absolute;top:-10px;width:16px;height:34px;margin-left:-8px;background:#f7c600;border:3px solid var(--ink);border-radius:4px;transition:left .6s}
+.tturn{text-align:center;font:800 20px/1.2 Archivo,sans-serif;margin:0}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media (max-width:520px){.mgrid{grid-template-columns:repeat(2,1fr)}}
+.mcard{min-height:110px;border:3px solid var(--ink);border-radius:8px;background:#24529e;color:#fff;cursor:pointer;padding:6px;font-size:13px;line-height:1.3;overflow:auto}
+.mcard .back{font:800 34px/1 Archivo,sans-serif;color:#f7c600}.mcard.up{background:#fff;color:var(--ink)}.mcard.up.acard{background:#fff8d6}.mcard.got{border-color:#1f8a4c;box-shadow:inset 0 0 0 3px #1f8a4c;cursor:default}.mcard .mans{font-size:16px;color:var(--ink)}
 #pgrid .plane{fill:#fff}#pgrid .axes{fill:none;stroke:#1a1a1a;stroke-width:.1}
 #pgrid .gl{stroke:#cfd8e2;stroke-width:.03}#pgrid .gl.st{stroke:#8e9bab;stroke-width:.06}
 #pgrid .lb{fill:var(--ink);font-family:"Atkinson Hyperlegible",sans-serif;text-anchor:middle;dominant-baseline:central}
@@ -2725,13 +2739,15 @@ const FORMATS = [
   ['mystery', 'Mystery picture', 'Right answers light up a hidden picture'], ['lock', 'Code lock', 'Right answers set the dials of a lock'],
   ['riddle', 'Riddle decoder', 'Right answers fill in a punchline'], ['maze', 'Path maze', 'The right door leads on; wrong ones are dead ends'],
   ['portrait', 'Picture portrait', 'Right answers shade a picture on a grid'], ['art', 'Coordinate art', 'Every answer is a point that draws a picture'],
-  ['escape', 'Escape room', 'Each right answer unlocks the next door'], ['golf', 'Line golf', 'Pick the line that sinks the ball']];
-const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape' };
+  ['escape', 'Escape room', 'Each right answer unlocks the next door'], ['golf', 'Line golf', 'Pick the line that sinks the ball'],
+  ['ship', 'Battleship', 'Pick a square; a right answer fires a shot'], ['case', 'Detective mystery', 'Each right answer rules out a suspect, place, or clue'],
+  ['tug', 'Tug-of-war', 'Two teams take turns on the projector'], ['match', 'Memory match', 'Flip cards to pair problems with answers']];
+const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1', ship: 'b1', case: 'c1', tug: 't1', match: 'm1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape', b1: 'ship', c1: 'case', t1: 'tug', m1: 'match' };
 const ownProbs = () => (S.ptype === 'portrait' || S.ptype === 'art') && S.psrc === 'own';
 /* Coordinate art from worksheet problems: each problem plots a run of points, at most one problem per point. */
 const artUse = (n, pts) => Math.min(n, pts);
 const artOwner = (j, m, pts) => Math.floor(j * m / pts);
-const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Picture portrait', art: 'Coordinate art', escape: 'Escape room', golf: 'Line golf' };
+const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Picture portrait', art: 'Coordinate art', escape: 'Escape room', golf: 'Line golf', ship: 'Battleship', case: 'Detective mystery', tug: 'Tug-of-war', match: 'Memory match' };
 /* Newer puzzle formats keep their own text and board code here. */
 const ESC_WORDS = ['WIN', 'OPEN', 'FREE', 'EXITS', 'EUREKA', 'GENIUS', 'FREEDOM', 'VICTORY', 'UNLOCKED', 'TRIUMPH', 'MATHLETE', 'CHAMPION', 'BRILLIANT', 'MASTERMIND', 'UNSTOPPABLE', 'BREAKTHROUGHS', 'EXTRAORDINARY', 'PROBLEMSOLVERS', 'MATHEMATICIANS'];
 function lineFn(a) { // «y = 2x - 3» -> x => y, for drawing a line choice; null if it is not a plain line
@@ -2771,6 +2787,86 @@ const XK = {
     note: i => 'The ball drops in on hole ' + (i + 1) + '.', doneTitle: 'All 9 holes done!', doneMsg: () => 'Each right answer on the first try is a hole in one.'
   }
 };
+
+const SUSPECTS = ['Coach Rivera', 'Ms. Patel', 'Mr. Okafor', 'Dr. Lin', 'Chef Romano', 'Librarian Hayes'], PLACES = ['library', 'gym', 'cafeteria', 'science lab', 'music room', 'art room'], CLUES = ['calculator', 'protractor', 'whistle', 'paintbrush', 'sticky note', 'glitter'];
+const cellName = (i, cols) => String.fromCharCode(65 + Math.floor(i / cols)) + (i % cols + 1);
+Object.assign(XK, {
+  ship: {
+    sub: 'Pick any square and solve its problem. A right answer fires a shot at that square. Find every hidden ship.',
+    desc: uses => 'A grid hides a fleet of ships, one problem per square. Students pick any square, and a right answer fires a shot there: a hit or a miss. The game ends when every square is cleared.' + uses,
+    label: i => 'Square ' + cellName(i, P.cols), prog: 'squares cleared', html: true, pick: true,
+    build() {
+      const n = P.items.length, cols = P.cols = Math.max(3, Math.ceil(Math.sqrt(n))), r = G.rng((P.code ^ 0x51ab7e) >>> 0), ship = new Array(n).fill(-1), sizes = [3, 2, 2, 3, 2, 4, 2];
+      P.ships = [];
+      for (const len of sizes) { if (P.ships.reduce((a, b) => a + b.length, 0) + len > n * 0.45) break;
+        for (let t = 0; t < 60; t++) { const st = r.int(0, n - 1), across = r.chance(0.5), cells = Array.from({ length: len }, (_, k) => across ? st + k : st + k * cols);
+          if (cells.every((c, k) => c < n && ship[c] < 0 && (!across || Math.floor(c / cols) === Math.floor(st / cols)))) { cells.forEach(c => { ship[c] = P.ships.length; }); P.ships.push(cells); break; } } }
+      P.shipOf = ship;
+    },
+    update() {
+      const sunk = P.ships.filter(c => c.every(i => P.solved.has(i))).length;
+      $('#pboard').innerHTML = '<div class="bship"><p class="ecap">Ships sunk: ' + sunk + ' of ' + P.ships.length + '</p><div class="bgrid" style="grid-template-columns:repeat(' + P.cols + ',1fr)">' + P.items.map((_, i) => {
+        const done = P.solved.has(i), hit = P.shipOf[i] >= 0, whole = hit && P.ships[P.shipOf[i]].every(k => P.solved.has(k));
+        return '<button type="button" class="tile bcell' + (done ? ' done ' + (hit ? (whole ? 'sunk' : 'hit') : 'miss') : '') + (i === P.cur && !done ? ' cur' : '') + '" data-t="' + i + '" aria-label="Square ' + cellName(i, P.cols) + (done ? (hit ? ', hit' : ', miss') : '') + '"' + (done ? ' disabled' : '') + '>' + (done ? (hit ? '✸' : '•') : cellName(i, P.cols)) + '</button>'; }).join('') + '</div></div>';
+    },
+    note: i => P.shipOf[i] < 0 ? 'Miss.' : P.ships[P.shipOf[i]].every(k => P.solved.has(k)) ? 'Hit, and you sank a ship!' : 'Hit!',
+    doneTitle: 'Fleet sunk!', doneMsg: () => 'You found all ' + P.ships.length + ' ships.'
+  },
+  case: {
+    sub: 'Someone took the class trophy! Each right answer rules out a suspect, a place, or a clue.',
+    desc: uses => 'A mystery: who took the class trophy, where, and what did they leave behind? Each right answer crosses off a suspect, place, or clue. Solve every problem to crack the case.' + uses,
+    label: (i, n) => 'Clue ' + (i + 1) + ' of ' + n, prog: 'clues found', html: true,
+    build() {
+      const r = G.rng((P.code ^ 0xc10e5) >>> 0), pick = [r.int(0, 5), r.int(0, 5), r.int(0, 5)], lists = [SUSPECTS, PLACES, CLUES], n = P.items.length;
+      P.answer = pick; const outs = r.shuffle([].concat(...lists.map((L, g) => L.map((_, k) => [g, k]).filter(([, k]) => k !== pick[g]))));
+      P.outBy = outs.map((o, k) => [o[0], o[1], Math.floor(k * Math.min(n, outs.length) / outs.length)]);
+    },
+    update() {
+      const out = new Set(P.outBy.filter(o => P.solved.has(o[2])).map(o => o[0] + ':' + o[1])), all = P.solved.size === P.items.length;
+      $('#pboard').innerHTML = '<div class="case"><p class="ecap">Case file: the missing trophy</p><div class="ccols">' + [['Who', SUSPECTS], ['Where', PLACES], ['Clue left behind', CLUES]].map(([h, L], g) =>
+        '<div><h4>' + h + '</h4><ul>' + L.map((x, k) => '<li class="' + (out.has(g + ':' + k) ? 'out' : all && P.answer[g] === k ? 'it' : '') + '">' + esc(g === 0 ? x : cap(x)) + '</li>').join('') + '</ul></div>').join('') + '</div></div>';
+    },
+    note: i => { const o = P.outBy.filter(x => x[2] === i).map(x => [SUSPECTS, PLACES, CLUES][x[0]][x[1]]); return o.length ? 'Ruled out: ' + o.join(', ') + '.' : 'Good work, detective.'; },
+    doneTitle: 'Case closed!', doneMsg: () => 'It was <b>' + esc(SUSPECTS[P.answer[0]]) + '</b> in the <b>' + esc(PLACES[P.answer[1]]) + '</b>, who left behind a <b>' + esc(CLUES[P.answer[2]]) + '</b>.'
+  },
+  tug: {
+    sub: 'Two teams take turns. Every right answer on the first try pulls the rope one step toward that team.',
+    desc: uses => 'Made for the projector: Team Red and Team Blue take turns answering. Each right answer on the first try pulls the rope toward that team. The team that has pulled the rope its way at the end wins.' + uses,
+    label: (i, n) => (i % 2 ? 'Team Blue' : 'Team Red') + ' · question ' + (i + 1) + ' of ' + n, prog: 'questions played', html: true,
+    score() { let red = 0, blue = 0; P.first.forEach(i => { if (i % 2) blue++; else red++; }); return [red, blue]; },
+    update() {
+      const [red, blue] = this.score(), pos = Math.max(-5, Math.min(5, blue - red)), turn = P.cur >= 0 ? P.cur % 2 : -1;
+      $('#pboard').innerHTML = '<div class="tug"><div class="tteams"><b class="tred' + (turn === 0 ? ' up' : '') + '">Team Red: ' + red + '</b><b class="tblue' + (turn === 1 ? ' up' : '') + '">Team Blue: ' + blue + '</b></div>' +
+        '<div class="rope"><span class="mid"></span><span class="knot" style="left:' + (50 + pos * 9) + '%"></span></div>' + (turn >= 0 ? '<p class="tturn">' + (turn ? 'Team Blue' : 'Team Red') + '’s turn</p>' : '') + '</div>';
+    },
+    note: i => (i % 2 ? 'Team Blue' : 'Team Red') + (P.first.has(i) ? ' pulls the rope!' : ' gets it on the second try. No pull this time.'),
+    doneTitle: 'Game over!', doneMsg() { const [red, blue] = XK.tug.score(); return red === blue ? 'It’s a tie, ' + red + ' to ' + blue + '.' : '<b>Team ' + (red > blue ? 'Red' : 'Blue') + ' wins</b>, ' + Math.max(red, blue) + ' to ' + Math.min(red, blue) + '.'; }
+  },
+  match: {
+    sub: 'Flip two cards at a time. Match each problem with its answer.',
+    desc: (uses, n) => 'Cards are face down: half are problems, half are answers. Students flip two at a time to find the pairs. A wrong pair flips back over. It uses the first ' + Math.min(8, n || 8) + ' problems' + (S.versions > 1 ? ' on Version ' + LET[S.view] : ' below') + '.' + (n ? '' : ' Pick at least one topic first.'),
+    label: () => 'Memory match', prog: 'pairs matched', html: true, noQ: true,
+    build() {
+      P.items = P.items.slice(0, 8); const r = G.rng((P.code ^ 0x3e3779) >>> 0);
+      P.deck = r.shuffle([].concat(...P.items.map((_, i) => [[i, 'q'], [i, 'a']]))); P.up = [];
+    },
+    face(c) { const p = P.items[c[0]]; return c[1] === 'q' ? rich(p.q) + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') : '<b class="mans">' + rich(p.a) + '</b>'; },
+    update() {
+      $('#pboard').innerHTML = '<div class="mgrid">' + P.deck.map((c, k) => { const shown = P.solved.has(c[0]) || P.up.includes(k);
+        return '<button type="button" class="mcard' + (shown ? ' up' : '') + (P.solved.has(c[0]) ? ' got' : '') + (c[1] === 'a' ? ' acard' : '') + '" data-card="' + k + '"' + (P.solved.has(c[0]) ? ' disabled' : '') + ' aria-label="' + (shown ? 'Card ' + (k + 1) + ', face up' : 'Card ' + (k + 1) + ', face down') + '">' + (shown ? '<span>' + this.face(c) + '</span>' : '<span class="back">?</span>') + '</button>'; }).join('') + '</div>';
+    },
+    flip(k) {
+      if (P.up.length >= 2 || P.up.includes(k)) return;
+      P.up.push(k); this.update();
+      if (P.up.length < 2) return;
+      const [a, b] = P.up.map(x => P.deck[x]), same = a[0] === b[0] || (a[1] !== b[1] && P.items[a[0]].a === P.items[b[0]].a);
+      const fb = document.querySelector('#pq .fb');
+      if (same) { P.solved.add(a[0]); P.solved.add(b[0]); P.up = []; savePlay(); if (fb) { fb.className = 'fb yes'; fb.textContent = 'A match!'; } updateBoard(); if (P.solved.size === P.items.length) setTimeout(() => P && renderQ(), 900); }
+      else { P.misses = (P.misses || 0) + 1; if (fb) { fb.className = 'fb no'; fb.textContent = 'Not a pair. They flip back over.'; } setTimeout(() => { if (!P) return; P.up = []; this.update(); }, 1500); }
+    },
+    note: () => '', doneTitle: 'All pairs matched!', doneMsg: () => 'You matched all ' + P.items.length + ' pairs' + (P.misses != null ? ' with ' + P.misses + ' wrong flip' + (P.misses === 1 ? '' : 's') : '') + '.'
+  }
+});
 function picSVG(pic) { let o = ''; pic.rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) o += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + pic.pal[row[x]] + '"/>'; }); return o; }
 function tilesFor(n, size) {
   const r = Math.max(1, Math.round(Math.sqrt(n))), c = Math.ceil(n / r);
@@ -2870,7 +2966,7 @@ function renderPuzzlePanel() {
   const artUses = !n ? ' Pick at least one topic first.' : n > nPts ? ' The ' + ART[S.art].name.toLowerCase() + ' has ' + nPts + ' points, so it uses the first ' + pl(nPts) + where + ', one per point.'
     : ' It uses the ' + pl(n) + where + (m === nPts ? ', one per point.' : ', and each right answer plots the next ' + (nPts % m ? 'few' : nPts / m) + ' points.');
   const portUses = !n ? ' Pick at least one topic first.' : ' It uses the ' + (n > 30 ? 'first 30' : pl(n)) + (n > 30 ? ' problems' : '') + where + ', one region per problem.';
-  $('#pdesc').textContent = XK[t] ? XK[t].desc(uses) : {
+  $('#pdesc').textContent = XK[t] ? XK[t].desc(uses, n) : {
     mystery: 'Students click a numbered square and choose an answer. Each right answer lights up part of a hidden picture.' + uses,
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
@@ -3060,6 +3156,7 @@ function renderQ() {
   if (done) { renderDone(); return; }
   const i = P.cur, p = P.items[i], c = P.choices[i], rv = P.review && P.review.i === i ? P.review : null;
   if (XK[P.kind] && XK[P.kind].draw) updateBoard();
+  if (XK[P.kind] && XK[P.kind].noQ) { $('#pq').innerHTML = '<p class="qhead">' + XK[P.kind].label() + '</p><div class="qtext">' + XK[P.kind].sub + '</div><p class="fb" role="status"></p>'; return; }
   const label = XK[P.kind] ? XK[P.kind].label(i, n) : { mystery: 'Square ' + (i + 1), lock: 'Lock ' + (Math.floor(i / 4) + 1) + ', dial ' + (i % 4 + 1), riddle: 'Clue ' + (i + 1) + ' of ' + n, maze: 'Room ' + (i + 1) + ' of ' + n, portrait: 'Region ' + (i + 1) + ' of ' + n, art: (P.probs ? 'Problem ' : 'Point ') + (i + 1) + ' of ' + n }[P.kind];
   $('#pq').innerHTML = '<p class="qhead">' + label + '</p><div class="qtext">' + rich(p.q) + '</div>' + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') +
     '<div class="opts" role="group" aria-label="Answer choices">' + c.opts.map((o, k) => '<button type="button" class="opt' + (rv ? (k === c.correct ? ' right' : k === rv.k ? ' wrong' : ' dim') : '') + '" data-opt="' + k + '"' + (rv ? ' disabled' : '') + '><b>' + P.labels[i][k] + '</b><span>' + rich(o) + '</span></button>').join('') + '</div>' +
@@ -3068,7 +3165,7 @@ function renderQ() {
 function renderDone() {
   const n = P.items.length, nm = $('#sname').value.trim();
   const msg = ({ mystery: () => 'You revealed ' + (P.pic.id === 'selfie' ? 'your picture' : 'the ' + esc(P.pic.name.toLowerCase())) + '.', portrait: () => 'You shaded ' + (P.pic.id === 'selfie' ? 'your picture' : 'the ' + esc(P.pic.name.toLowerCase())) + '.', lock: () => 'Every lock is open.', riddle: () => esc(P.riddle.q) + ' <b>' + esc(P.riddle.a) + '!</b>', maze: () => 'You found the exit.', art: () => 'You drew the ' + esc(P.art.name.toLowerCase()) + '.' }[P.kind] || XK[P.kind].doneMsg)();
-  $('#pdone').innerHTML = '<div class="done"><h3>' + ({ mystery: 'Picture complete!', portrait: 'Portrait complete!', lock: 'All locks open!', riddle: 'Riddle solved!', maze: 'You made it out!', art: 'Drawing complete!' }[P.kind] || XK[P.kind].doneTitle) + '</h3><p>' + msg + ' Right on the first try: <b>' + P.first.size + ' of ' + n + '</b>.</p>' +
+  $('#pdone').innerHTML = '<div class="done"><h3>' + ({ mystery: 'Picture complete!', portrait: 'Portrait complete!', lock: 'All locks open!', riddle: 'Riddle solved!', maze: 'You made it out!', art: 'Drawing complete!' }[P.kind] || XK[P.kind].doneTitle) + '</h3><p>' + msg + (XK[P.kind] && XK[P.kind].noQ ? '' : ' Right on the first try: <b>' + P.first.size + ' of ' + n + '</b>.') + '</p>' +
     (nm ? '<p>Completion code for ' + esc(nm) + ':</p><p class="code">' + doneCode(P.key, nm) + '</p><p>Take a screenshot of this page and turn it in.</p>' : '<p><b>Type your name above</b> to get your completion code.</p>') +
     '<button type="button" class="btn" id="preset">Start over</button></div>';
 }
@@ -3115,10 +3212,11 @@ $('#play').addEventListener('click', e => {
   const o = e.target.closest('.opt'); if (o && !o.disabled) { choose(+o.dataset.opt); return; }
   if (e.target.closest('#pnext')) { newQuestion(); return; }
   const t = e.target.closest('.tile'); if (t && !t.classList.contains('done') && !P.review) { clearTimeout(advanceT); P.cur = +t.dataset.t; updateBoard(); renderQ(); return; }
-  if (e.target.id === 'preset') { P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; P.review = null; savePlay(); buildItems(); P.cur = 0; updateBoard(); renderQ(); return; }
+  if (e.target.id === 'preset') { P.up = []; P.misses = 0; P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; P.review = null; savePlay(); buildItems(); P.cur = 0; updateBoard(); renderQ(); return; }
   if (e.target.closest('#pchange')) { try { localStorage.removeItem(picKey()); } catch (err) {} if (P.kind === 'portrait') { P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; savePlay(); } P.review = null; P.pic = null; showPicker(); return; }
   if (e.target.closest('#photoSkip')) { P.pic = PICS[G.strHash(P.key) % PICS.length]; try { localStorage.setItem(picKey(), JSON.stringify({ pal: P.pic.pal, rows: P.pic.rows })); } catch (err) {} afterPic(); return; }
 });
+$('#pboard').addEventListener('click', e => { const c = e.target.closest('[data-card]'); if (c && P && XK[P.kind] && XK[P.kind].flip && !c.disabled) XK[P.kind].flip(+c.dataset.card); });
 $('#photoBtn').addEventListener('click', () => { $('#photoMsg').textContent = ''; $('#photoIn').click(); });
 $('#photoIn').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !P) return;
