@@ -2608,8 +2608,11 @@ async function makePdf() {
   } finally { box.remove(); }
 }
 
+/* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
+const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
 let dl = null, framed = true;
 try { framed = window.self !== window.top; } catch (e) { framed = true; }
+if (HOST) framed = false;
 $('#print').hidden = framed;
 $('#pdf').hidden = framed;
 
@@ -2659,9 +2662,17 @@ $('#keybtn').addEventListener('click', () => { S.key = !S.key; render(); });
 $('#undo').addEventListener('click', () => { if (!hist.length) return; S = JSON.parse(hist.pop()); renderControls(); render(); $('#undo').disabled = !hist.length; status('Undone.'); });
 $('#loadcode').addEventListener('click', () => { const v = parseInt($('#code').value, 10); if (!(v > 0)) { status('Enter a worksheet code, like ' + S.code + '.'); return; } pushHist(); S.code = v; regen(); status('Loaded worksheet ' + v + '.'); });
 $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loadcode').click(); });
+/* Older way to copy, for pages inside a frame (like Google Apps Script) where the clipboard API is blocked. */
+function copyOld(text) {
+  const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } t.remove(); return ok;
+}
+function copyText(text) {
+  if (!navigator.clipboard) return Promise.resolve(copyOld(text));
+  return navigator.clipboard.writeText(text).then(() => true, () => copyOld(text));
+}
 $('#copy').addEventListener('click', () => {
-  if (!navigator.clipboard) { status('Copying isn’t available here.'); return; }
-  navigator.clipboard.writeText(textVersion()).then(() => status('Copied. Paste it into Google Docs or Word.'), () => status('Copying was blocked here.'));
+  copyText(textVersion()).then(ok => status(ok ? 'Copied. Paste it into Google Docs or Word.' : 'Copying was blocked here.'));
 });
 $('#print').addEventListener('click', () => { const w = window.open('', '_blank'); if (!w) { status('Allow pop-ups for this page to print.'); return; } w.document.open(); w.document.write(printDoc()); w.document.close(); });
 $('#pdf').addEventListener('click', async () => {
@@ -2763,7 +2774,7 @@ function parseSpec(h) {
   return { key: p.join('-'), kind, d, code, probs: list, art, selfie: picKind && pic === 's', pic: picKind ? picOf(pic) : null, about: cobj.name + ' · ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.join(', ')) };
 }
 const doneCode = (key, name) => (G.strHash(key + '|' + name.trim().toLowerCase().replace(/\s+/g, ' ')) % 60466176).toString(36).toUpperCase().padStart(5, '0');
-const linkFor = spec => (framed ? ARTIFACT_URL : location.href.split('#')[0]) + '#' + spec;
+const linkFor = spec => HOST ? HOST.url + '?p=' + encodeURIComponent(spec) : (framed ? ARTIFACT_URL : location.href.split('#')[0]) + '#' + spec;
 
 /* ---- teacher side ---- */
 function renderPuzzlePanel() {
@@ -2799,6 +2810,7 @@ function renderPuzzlePanel() {
   $('#plink').value = ok ? linkFor(specFor(S.view)) : '';
   $('#pnote').textContent = location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
     framed ? 'Students can open this link once you share this page publicly from Claude (Share, then anyone with the link). Some school networks block claude.ai, so for class use, put the file on your own website and copy links from there.' :
+    HOST ? 'Students can open this link on any computer or Chromebook. It runs through Google, so school laptops that block other sites usually allow it.' :
     'Students can open this link on any computer or Chromebook.';
 }
 $('#puzbtn').addEventListener('click', () => { const p = $('#ppanel'); p.hidden = !p.hidden; $('#puzbtn').setAttribute('aria-expanded', String(!p.hidden)); renderPuzzlePanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
@@ -2812,8 +2824,7 @@ $('#ppanel').addEventListener('click', e => {
 });
 $('#pcopy').addEventListener('click', () => {
   const link = $('#plink').value; if (!link) return;
-  if (!navigator.clipboard) { $('#plink').select(); status('Select the link and copy it.'); return; }
-  navigator.clipboard.writeText(link).then(() => status('Student link copied.'), () => { $('#plink').select(); status('Copying was blocked here. The link is selected, so press Ctrl+C.'); });
+  copyText(link).then(ok => { if (ok) status('Student link copied.'); else { $('#plink').select(); status('Copying was blocked here. The link is selected, so press Ctrl+C.'); } });
 });
 $('#pplay').addEventListener('click', () => { previewing = true; location.hash = specFor(S.view); });
 $('#ccheck').addEventListener('click', () => {
@@ -3052,7 +3063,17 @@ function start(data) {
   if (!S.sets || S.sets.length !== S.versions) regen(); else render();
 }
 window.claude?.hot?.snapshot?.(() => ({ S }));
-function boot(data) { start(data); route(); }
+function hostStart() {
+  if (!HOST) return;
+  /* Links can't open inside Google's frame, so they open in a new tab. */
+  document.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+  /* A student link carries the puzzle as ?p=play-…; the page inside Google's frame routes on its own #hash. */
+  const okSpec = x => /^#?play-[A-Za-z0-9-]+$/.test(x || '');
+  if (okSpec(HOST.p) && !location.hash) history.replaceState(null, '', '#' + String(HOST.p).replace(/^#/, ''));
+  /* An old-style link pasted onto the Google address (…/exec#play-…) works too. */
+  else if (!HOST.p) { try { google.script.url.getLocation(loc => { if (okSpec(loc.hash)) location.hash = '#' + loc.hash.replace(/^#/, ''); }); } catch (e) {} }
+}
+function boot(data) { hostStart(); start(data); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 
 (async () => {

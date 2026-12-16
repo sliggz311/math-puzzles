@@ -16,3 +16,7 @@ Teacher’s Pet is a homework and puzzle generator for middle and high school ma
 The whole app is one file, `index.html`, served by GitHub Pages from the `main` branch. Every change pushed to `main` updates the live site within a minute or two. Student links already sent keep working after updates.
 
 Not affiliated with or endorsed by any school district or the Virginia Department of Education.
+
+## Running it from Google (for school laptops)
+
+Many school laptops block `github.io`. The `apps-script` folder has a small Google Apps Script that serves the same page from a `script.google.com` address in the teacher’s own Google account, and it picks up updates from this repository on its own. Setup steps: [apps-script/SETUP.md](apps-script/SETUP.md).
