@@ -251,6 +251,17 @@ select.field option{color:#161616;background:#fff}
 .slot small{font-size:13px;color:var(--muted)}
 .punct{font:800 22px/36px Archivo,sans-serif}
 .opt.dim{opacity:.55;cursor:default}
+.escape{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:18px}
+.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:10px;margin-bottom:16px}
+.door{aspect-ratio:3/5;background:#7a4a21;border:3px solid #161616;border-radius:8px 8px 0 0;display:grid;place-items:center;color:#fff;font:800 18px/1 Archivo,sans-serif;position:relative;box-shadow:inset 0 0 0 4px #9a6431}
+.door::after{content:"";position:absolute;right:16%;top:52%;width:6px;height:6px;border-radius:50%;background:#f7c600}
+.door.cur{outline:3px solid var(--red);outline-offset:2px}
+.door.open{background:#161616;box-shadow:inset 0 0 0 4px #f7c600}.door.open::after{display:none}
+.ecap{font:800 18px/1.2 Archivo,"Arial Black",sans-serif;margin:0 0 8px}
+#pgrid .gax{stroke:#1a1a1a;stroke-width:.08}#pgrid .ghit{stroke:#1f8a4c;stroke-width:.22}#pgrid .gmiss{stroke:#d4261b;stroke-width:.2;stroke-dasharray:.6 .35}
+#pgrid .gpole{stroke:#1a1a1a;stroke-width:.12}#pgrid .gflag{fill:#d4261b}#pgrid .gcup{fill:#1a1a1a}
+#pgrid .gball{fill:#fff;stroke:#1a1a1a;stroke-width:.12;transition:cx .6s,cy .6s}#pgrid .gball.in{fill:#f7c600}
+#pgrid .gtag{font:700 .9px Archivo,sans-serif;fill:#1a1a1a}
 #pgrid .plane{fill:#fff}#pgrid .axes{fill:none;stroke:#1a1a1a;stroke-width:.1}
 #pgrid .gl{stroke:#cfd8e2;stroke-width:.03}#pgrid .gl.st{stroke:#8e9bab;stroke-width:.06}
 #pgrid .lb{fill:var(--ink);font-family:"Atkinson Hyperlegible",sans-serif;text-anchor:middle;dominant-baseline:central}
@@ -2341,6 +2352,24 @@ function solveFor(r, v, val, d) {
   const e = a * val + b - c * val;
   return { tex: lin([[a, v], [b, '']]) + ' = ' + lin([[c, v], [e, '']]), steps: linSteps(v, a, b, c, e) };
 }
+/* ---------- line golf: pick the line through the ball and the cup ---------- */
+function hole(seed, d, k) {
+  const r = rng(seed); let x1, y1, x2, y2, dx, dy;
+  for (let t = 0; t < 200; t++) {
+    x1 = r.int(-8, -1); x2 = r.int(1, 8); dx = x2 - x1;
+    if (d === 1) { const m = r.nz(-3, 3), b = r.int(-6, 6); y1 = m * x1 + b; y2 = m * x2 + b; }
+    else if (d === 2) { const q = r.pick([2, 3]), pn = r.nz(-5, 5), b = r.int(-5, 5); if (gcd(pn, q) !== 1) continue; x1 = -q * r.int(1, Math.floor(8 / q)); x2 = q * r.int(1, Math.floor(8 / q)); dx = x2 - x1; y1 = pn * x1 / q + b; y2 = pn * x2 / q + b; }
+    else { y1 = r.int(-8, 8); y2 = r.int(-8, 8); }
+    dy = y2 - y1;
+    if (Math.abs(y1) <= 9 && Math.abs(y2) <= 9 && dy !== 0) break;
+  }
+  const line = (mn, md) => 'y = ' + lineRHS(mn, md, y1 * md - mn * x1, md), a = M(line(dy, dx));
+  const sh = r.pick([-2, -1, 1, 2]), alts = [M(line(-dy, dx)), M(line(dx, dy)), M('y = ' + lineRHS(dy, dx, (y1 + sh) * dx - dy * x1, dx)), M(line(2 * dy, dx)), M('y = ' + lineRHS(dy, dx, (y1 - sh) * dx - dy * x1, dx))];
+  const P = n => n < 0 ? '(' + n + ')' : n;
+  return { id: 'hole', k, ball: [x1, y1], cup: [x2, y2], seed, d, a, alts,
+    q: 'Hole ' + k + ': the ball is at ' + M(pt(x1, y1)) + ' and the cup is at ' + M(pt(x2, y2)) + '. Which line goes through both?',
+    w: ['Slope: ' + M('m = \\frac{' + y2 + ' - ' + P(y1) + '}{' + x2 + ' - ' + P(x1) + '} = ' + fr(dy, dx)) + '.', 'Intercept: ' + M('b = y - mx = ' + y1 + ' - ' + (dy % dx === 0 ? P(dy / dx) : '\\left(' + fr(dy, dx) + '\\right)') + '(' + x1 + ') = ' + fr(y1 * dx - dy * x1, dx)) + '.', 'So ' + a + '.'] };
+}
 function point(seed, d, x, y, k) {
   const r = rng(seed), X = solveFor(r, 'x', x, d), Y = solveFor(r, 'y', y, d), a = M(pt(x, y));
   const alts = r.shuffle([pt(y, x), pt(x + 1, y), pt(x, y - 1), pt(x, y + 2), pt(x - 2, y)].map(M).filter(s => s !== a)).slice(0, 3);
@@ -2406,7 +2435,7 @@ function worksheet(ids, n, d, code, mixed, ver) {
 const SELFIE_ICON = { id: 'selfie', name: 'Student’s photo', pal: { '.': '#dfe8f2', S: '#c98f6a', H: '#3b2a20', K: '#1a1a1a', C: '#3d7be0' }, rows: [
   '................', '.....HHHHHH.....', '....HHHHHHHH....', '....HSSSSSSH....', '....SSKSSKSS....', '....SSSSSSSS....', '....SSSKKSSS....', '.....SSSSSS.....',
   '......SSSS......', '...CCCCCCCCCC...', '..CCCCCCCCCCCC..', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.'] };
-G.MathGen = { CURRICULA, COURSES: FCPS, SOL, GENS, PICTURES, SELFIE_ICON, ART, RIDDLES, make, choices, region, point, worksheet, rng, strHash };
+G.MathGen = { CURRICULA, COURSES: FCPS, SOL, GENS, PICTURES, SELFIE_ICON, ART, RIDDLES, make, choices, region, point, hole, worksheet, rng, strHash };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2695,13 +2724,53 @@ const PICS = G.PICTURES, ICON = G.SELFIE_ICON, ART = G.ART;
 const FORMATS = [
   ['mystery', 'Mystery picture', 'Right answers light up a hidden picture'], ['lock', 'Code lock', 'Right answers set the dials of a lock'],
   ['riddle', 'Riddle decoder', 'Right answers fill in a punchline'], ['maze', 'Path maze', 'The right door leads on; wrong ones are dead ends'],
-  ['portrait', 'Picture portrait', 'Right answers shade a picture on a grid'], ['art', 'Coordinate art', 'Every answer is a point that draws a picture']];
-const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art' };
+  ['portrait', 'Picture portrait', 'Right answers shade a picture on a grid'], ['art', 'Coordinate art', 'Every answer is a point that draws a picture'],
+  ['escape', 'Escape room', 'Each right answer unlocks the next door'], ['golf', 'Line golf', 'Pick the line that sinks the ball']];
+const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape' };
 const ownProbs = () => (S.ptype === 'portrait' || S.ptype === 'art') && S.psrc === 'own';
 /* Coordinate art from worksheet problems: each problem plots a run of points, at most one problem per point. */
 const artUse = (n, pts) => Math.min(n, pts);
 const artOwner = (j, m, pts) => Math.floor(j * m / pts);
-const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Picture portrait', art: 'Coordinate art' };
+const TITLE = { mystery: 'Mystery picture puzzle', lock: 'Code lock puzzle', riddle: 'Riddle decoder', maze: 'Path maze', portrait: 'Picture portrait', art: 'Coordinate art', escape: 'Escape room', golf: 'Line golf' };
+/* Newer puzzle formats keep their own text and board code here. */
+const ESC_WORDS = ['WIN', 'OPEN', 'FREE', 'EXITS', 'EUREKA', 'GENIUS', 'FREEDOM', 'VICTORY', 'UNLOCKED', 'TRIUMPH', 'MATHLETE', 'CHAMPION', 'BRILLIANT', 'MASTERMIND', 'UNSTOPPABLE', 'BREAKTHROUGHS', 'EXTRAORDINARY', 'PROBLEMSOLVERS', 'MATHEMATICIANS'];
+function lineFn(a) { // «y = 2x - 3» -> x => y, for drawing a line choice; null if it is not a plain line
+  let t = String(a).replace(/[«»]/g, '').replace(/^y = /, '').replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '($1/$2)').replace(/([\d)])x/g, '$1*x').replace(/\s+/g, '');
+  if (!/^[\d+\-*/().x]+$/.test(t)) return null;
+  try { const f = new Function('x', 'return ' + t); return isFinite(f(1)) ? f : null; } catch (e) { return null; }
+}
+const XK = {
+  escape: {
+    sub: 'Solve each room’s problem to unlock its door and collect a letter of the escape code.',
+    desc: uses => 'Students move through a row of locked doors. Each right answer unlocks the next door and reveals a letter of a secret code word, which they show you at the end.' + uses,
+    label: (i, n) => 'Room ' + (i + 1) + ' of ' + n, prog: 'doors unlocked', html: true, seq: true,
+    build() { const n = P.items.length, fit = ESC_WORDS.filter(w => w.length <= n && w.length >= n - 3); P.word = fit.length ? fit[P.code % fit.length] : n < 3 ? 'WIN' : ESC_WORDS[ESC_WORDS.length - 1]; P.owner = [...P.word].map((_, k) => k % n); },
+    update() {
+      $('#pboard').innerHTML = '<div class="escape"><div class="doors">' + P.items.map((_, i) => '<div class="door' + (P.solved.has(i) ? ' open' : '') + (i === P.cur && !P.solved.has(i) ? ' cur' : '') + '"><span>' + (P.solved.has(i) ? '' : i + 1) + '</span></div>').join('') + '</div>' +
+        '<p class="ecap">Escape code</p><div class="slots">' + [...P.word].map((ch, k) => '<span class="slot' + (P.solved.has(P.owner[k]) ? ' on' : '') + '"><b>' + (P.solved.has(P.owner[k]) ? ch : '') + '</b><small>' + (P.owner[k] + 1) + '</small></span>').join('') + '</div></div>';
+    },
+    note: i => 'Door ' + (i + 1) + ' is unlocked.', doneTitle: 'You escaped!', doneMsg: () => 'The escape code is <b>' + P.word + '</b>.'
+  },
+  golf: {
+    own: true, sub: 'Pick the line that goes through the ball and the cup on each hole.',
+    desc: () => 'Nine holes on a coordinate grid. On each one, students pick the equation of the line through the ball and the cup. A right answer sinks the ball; a wrong one draws a line that misses. It makes its own problems; the Difficulty setting picks the level: Easy has whole-number slopes, Standard has fraction slopes, Challenge can have fraction intercepts.',
+    spec: () => ['play', 'f1', S.d, S.code.toString(36)].join('-'),
+    label: (i, n) => 'Hole ' + (i + 1) + ' of ' + n, prog: 'holes played', seq: true,
+    draw(g) { g.setAttribute('viewBox', '-10.8 -10.8 21.6 21.6'); let o = '<rect class="plane" x="-10" y="-10" width="20" height="20"/>';
+      for (let k = -10; k <= 10; k++) o += '<line class="gl' + (k % 5 ? '' : ' st') + '" x1="' + k + '" y1="-10" x2="' + k + '" y2="10"/><line class="gl' + (k % 5 ? '' : ' st') + '" x1="-10" y1="' + k + '" x2="10" y2="' + k + '"/>';
+      o += '<line class="gax" x1="-10" y1="0" x2="10" y2="0"/><line class="gax" x1="0" y1="-10" x2="0" y2="10"/>';
+      for (const k of [-10, -5, 5, 10]) o += '<text class="lb" x="' + k + '" y="0.75" style="font-size:.7px">' + k + '</text><text class="lb" x="-0.8" y="' + (-k) + '" style="font-size:.7px">' + k + '</text>';
+      g.innerHTML = '<defs><clipPath id="gclip"><rect x="-10" y="-10" width="20" height="20"/></clipPath></defs>' + o + '<g id="glines" clip-path="url(#gclip)"></g><g id="gpts"></g>'; },
+    update() {
+      const i = P.cur < 0 ? P.items.length - 1 : P.cur, h = P.items[i], [bx, by] = h.ball, [cx, cy] = h.cup, sunk = P.solved.has(i), L = (f, cls) => f ? '<line class="' + cls + '" x1="-10" y1="' + (-f(-10)) + '" x2="10" y2="' + (-f(10)) + '"/>' : '';
+      const rv = P.review && P.review.i === i ? P.review : null;
+      $('#glines').innerHTML = (rv ? L(lineFn(P.choices[i].opts[rv.k]), 'gmiss') : '') + (sunk ? L(lineFn(h.a), 'ghit') : '');
+      $('#gpts').innerHTML = '<line class="gpole" x1="' + cx + '" y1="' + (-cy) + '" x2="' + cx + '" y2="' + (-cy - 2.2) + '"/><polygon class="gflag" points="' + cx + ',' + (-cy - 2.2) + ' ' + (cx + 1.4) + ',' + (-cy - 1.8) + ' ' + cx + ',' + (-cy - 1.4) + '"/><circle class="gcup" cx="' + cx + '" cy="' + (-cy) + '" r=".45"/>' +
+        '<circle class="gball' + (sunk ? ' in' : '') + '" cx="' + (sunk ? cx : bx) + '" cy="' + (sunk ? -cy : -by) + '" r=".38"/><text class="gtag" x="-9.6" y="-9.1">Hole ' + (i + 1) + '</text>';
+    },
+    note: i => 'The ball drops in on hole ' + (i + 1) + '.', doneTitle: 'All 9 holes done!', doneMsg: () => 'Each right answer on the first try is a hole in one.'
+  }
+};
 function picSVG(pic) { let o = ''; pic.rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) o += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + pic.pal[row[x]] + '"/>'; }); return o; }
 function tilesFor(n, size) {
   const r = Math.max(1, Math.round(Math.sqrt(n))), c = Math.ceil(n / r);
@@ -2736,6 +2805,7 @@ function decompose(pic, n) {
 function specFor(v) {
   const pic = S.pic === 's' ? 's' : String(S.pic);
   if (S.ptype === 'portrait' && ownProbs()) return ['play', 'q1', S.d, S.pn.toString(36), S.code.toString(36), pic].join('-');
+  if (XK[S.ptype] && XK[S.ptype].own) return XK[S.ptype].spec();
   if (S.ptype === 'art' && ownProbs()) return ['play', 'g1', S.d, S.code.toString(36), S.art].join('-');
   let mask = 0; topicIds().forEach((id, i) => { if (sel().includes(id)) mask += 2 ** i; });
   const base = G.worksheet(selected(), S.n, S.d, S.code, S.mixed, v);
@@ -2755,6 +2825,11 @@ function parseSpec(h) {
     const d = +p[2], code = parseInt(p[3], 36), art = ART[+p[4]] || ART[0];
     if (!(d >= 1 && d <= 3) || !(code >= 0)) return null;
     return { key: p.join('-'), kind: 'art', d, code, art, n: art.pts.length, about: 'Equations · plot ' + art.pts.length + ' points to draw a picture' };
+  }
+  if (p[1] === 'f1' && p.length >= 4) {
+    const d = +p[2], code = parseInt(p[3], 36);
+    if (!(d >= 1 && d <= 3) || !(code >= 0)) return null;
+    return { key: p.join('-'), kind: 'golf', d, code, n: 9, about: 'Linear equations · 9 holes' };
   }
   if (!KIND[p[1]] || p.length < 10) return null;
   const [, , dist, crs, mask36, n36, dm, code36, ver, pic, sw] = p;
@@ -2779,7 +2854,7 @@ const linkFor = spec => HOST ? HOST.url + '?p=' + encodeURIComponent(spec) : (fr
 /* ---- teacher side ---- */
 function renderPuzzlePanel() {
   const panel = $('#ppanel'); if (panel.hidden) return;
-  const t = S.ptype, own = ownProbs(), shape = t === 'portrait' || t === 'art';
+  const t = S.ptype, own = ownProbs() || !!(XK[t] && XK[t].own), shape = t === 'portrait' || t === 'art';
   $('#fmts').innerHTML = FORMATS.map(f => '<button type="button" data-pt="' + f[0] + '" aria-pressed="' + (f[0] === t) + '"><b>' + esc(f[1]) + '</b><span>' + esc(f[2]) + '</span></button>').join('');
   document.querySelectorAll('[data-pn]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.pn === S.pn)));
   $('#pnrow').hidden = !(t === 'portrait' && own);
@@ -2795,7 +2870,7 @@ function renderPuzzlePanel() {
   const artUses = !n ? ' Pick at least one topic first.' : n > nPts ? ' The ' + ART[S.art].name.toLowerCase() + ' has ' + nPts + ' points, so it uses the first ' + pl(nPts) + where + ', one per point.'
     : ' It uses the ' + pl(n) + where + (m === nPts ? ', one per point.' : ', and each right answer plots the next ' + (nPts % m ? 'few' : nPts / m) + ' points.');
   const portUses = !n ? ' Pick at least one topic first.' : ' It uses the ' + (n > 30 ? 'first 30' : pl(n)) + (n > 30 ? ' problems' : '') + where + ', one region per problem.';
-  $('#pdesc').textContent = {
+  $('#pdesc').textContent = XK[t] ? XK[t].desc(uses) : {
     mystery: 'Students click a numbered square and choose an answer. Each right answer lights up part of a hidden picture.' + uses,
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
@@ -2872,6 +2947,8 @@ function buildItems() {
   } else if (P.kind === 'portrait') {
     P.regions = decompose(P.pic, P.n);
     P.items = P.regions.map((g, i) => G.region(P.seeds[i] || baseSeed(i), P.d, g.x1, g.x2, g.y1, g.y2));
+  } else if (P.kind === 'golf') {
+    P.items = Array.from({ length: P.n }, (_, i) => G.hole(P.seeds[i] || baseSeed(i), P.d, i + 1));
   } else if (P.kind === 'art') {
     P.items = P.art.pts.map((q, i) => G.point(P.seeds[i] || baseSeed(i), P.d, q[0], q[1], i + 1));
   } else {
@@ -2883,6 +2960,7 @@ function buildItems() {
     P.riddle = fit.length ? G.RIDDLES[fit[P.code % fit.length][0]] : G.RIDDLES.reduce((m, x) => x.a.length > m.a.length ? x : m);
     let li = 0; P.owner = [...P.riddle.a].map(ch => /[A-Za-z]/.test(ch) ? li++ % n : -1);
   }
+  if (XK[P.kind] && XK[P.kind].build) XK[P.kind].build();
   P.choices = P.items.map(p => G.choices(p));
   P.labels = P.items.map(p => P.kind === 'lock' ? G.rng((p.seed ^ 0x2545f491) >>> 0).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4) : ['A', 'B', 'C', 'D']);
 }
@@ -2892,7 +2970,7 @@ function enterPlay(spec) {
   if (P.selfie) { try { const j = JSON.parse(localStorage.getItem(picKey())); if (j && j.rows) P.pic = { id: 'selfie', name: 'your picture', pal: j.pal, rows: j.rows }; } catch (e) {} }
   $('#teacher').hidden = true; $('#play').hidden = false;
   $('#htitle').textContent = P.kind === 'portrait' && !P.probs ? 'Inequality portrait' : TITLE[P.kind];
-  $('#hsub').textContent = P.about + '. ' + { mystery: 'Solve each square to reveal the hidden picture.', lock: 'Solve each problem to set a dial and open every lock.', riddle: 'Solve each clue to fill in the punchline.', maze: 'Pick the right door in every room to find the exit.', portrait: 'Solve each one to shade a piece of the hidden picture.', art: 'Solve each one to plot the next point of a hidden drawing.' }[P.kind];
+  $('#hsub').textContent = P.about + '. ' + (XK[P.kind] ? XK[P.kind].sub : { mystery: 'Solve each square to reveal the hidden picture.', lock: 'Solve each problem to set a dial and open every lock.', riddle: 'Solve each clue to fill in the punchline.', maze: 'Pick the right door in every room to find the exit.', portrait: 'Solve each one to shade a piece of the hidden picture.', art: 'Solve each one to plot the next point of a hidden drawing.' }[P.kind]);
   $('#pback').hidden = !previewing; $('#sname').value = P.name;
   if (P.pic || !(P.kind === 'mystery' || P.kind === 'portrait')) afterPic(); else showPicker();
   window.scrollTo(0, 0);
@@ -2923,7 +3001,7 @@ function mazeLayout(n) { // n rooms then the exit, on a snaking path with dead-e
   return { pts, stubs, W: C * 3, H };
 }
 function drawBoard() {
-  const g = $('#pgrid'), n = P.items.length, html = P.kind === 'lock' || P.kind === 'riddle';
+  const g = $('#pgrid'), n = P.items.length, html = P.kind === 'lock' || P.kind === 'riddle' || !!(XK[P.kind] && XK[P.kind].html);
   $('#pboard').hidden = !html; g.style.display = html ? 'none' : '';
   if (P.kind === 'mystery') {
     const pic = P.pic, Hh = pic.rows.length;
@@ -2941,7 +3019,7 @@ function drawBoard() {
     P.maze = mazeLayout(n); const m = P.maze;
     g.setAttribute('viewBox', '0 0 ' + m.W + ' ' + m.H);
     g.innerHTML = '<rect class="mz-bg" width="' + m.W + '" height="' + m.H + '"/><g id="pmaze"></g>';
-  }
+  } else if (XK[P.kind] && XK[P.kind].draw) XK[P.kind].draw(g);
   updateBoard();
 }
 function updateBoard() {
@@ -2972,23 +3050,25 @@ function updateBoard() {
     let idx = 0;
     $('#pboard').innerHTML = '<div class="riddle"><p class="rq">' + esc(P.riddle.q) + '</p><div class="slots">' + P.riddle.a.split(' ').map(w => { const out = '<span class="word">' + [...w].map(ch => { const o = P.owner[idx++]; return o < 0 ? '<span class="punct">' + esc(ch) + '</span>' : '<span class="slot' + (P.solved.has(o) ? ' on' : '') + '"><b>' + (P.solved.has(o) ? esc(ch.toUpperCase()) : '') + '</b><small>' + (o + 1) + '</small></span>'; }).join('') + '</span>'; idx++; return out; }).join('') + '</div></div>';
   }
+  if (XK[P.kind]) XK[P.kind].update();
   $('#pfill').style.width = (100 * P.solved.size / n) + '%';
-  $('#pprog').textContent = P.solved.size + ' of ' + n + ' ' + { mystery: 'squares solved', lock: 'dials set', riddle: 'clues solved', maze: 'rooms cleared', portrait: 'regions shaded', art: P.probs ? 'problems solved' : 'points plotted' }[P.kind];
+  $('#pprog').textContent = P.solved.size + ' of ' + n + ' ' + ({ mystery: 'squares solved', lock: 'dials set', riddle: 'clues solved', maze: 'rooms cleared', portrait: 'regions shaded', art: P.probs ? 'problems solved' : 'points plotted' }[P.kind] || XK[P.kind].prog);
 }
 function renderQ() {
   const n = P.items.length, done = P.solved.size === n;
   $('#pdone').hidden = !done; $('#pq').hidden = done;
   if (done) { renderDone(); return; }
   const i = P.cur, p = P.items[i], c = P.choices[i], rv = P.review && P.review.i === i ? P.review : null;
-  const label = { mystery: 'Square ' + (i + 1), lock: 'Lock ' + (Math.floor(i / 4) + 1) + ', dial ' + (i % 4 + 1), riddle: 'Clue ' + (i + 1) + ' of ' + n, maze: 'Room ' + (i + 1) + ' of ' + n, portrait: 'Region ' + (i + 1) + ' of ' + n, art: (P.probs ? 'Problem ' : 'Point ') + (i + 1) + ' of ' + n }[P.kind];
+  if (XK[P.kind] && XK[P.kind].draw) updateBoard();
+  const label = XK[P.kind] ? XK[P.kind].label(i, n) : { mystery: 'Square ' + (i + 1), lock: 'Lock ' + (Math.floor(i / 4) + 1) + ', dial ' + (i % 4 + 1), riddle: 'Clue ' + (i + 1) + ' of ' + n, maze: 'Room ' + (i + 1) + ' of ' + n, portrait: 'Region ' + (i + 1) + ' of ' + n, art: (P.probs ? 'Problem ' : 'Point ') + (i + 1) + ' of ' + n }[P.kind];
   $('#pq').innerHTML = '<p class="qhead">' + label + '</p><div class="qtext">' + rich(p.q) + '</div>' + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') +
     '<div class="opts" role="group" aria-label="Answer choices">' + c.opts.map((o, k) => '<button type="button" class="opt' + (rv ? (k === c.correct ? ' right' : k === rv.k ? ' wrong' : ' dim') : '') + '" data-opt="' + k + '"' + (rv ? ' disabled' : '') + '><b>' + P.labels[i][k] + '</b><span>' + rich(o) + '</span></button>').join('') + '</div>' +
     (rv ? '<div class="workbox" role="status"><p class="fb no">' + (P.kind === 'maze' ? 'Dead end! The right door was ' : 'Not quite. The answer is ') + rich(p.a) + '.</p><p><b>Here’s the work:</b></p><ol>' + (p.w || []).map(s => '<li>' + rich(s) + '</li>').join('') + '</ol><button type="button" class="btn primary" id="pnext">Try a new question</button></div>' : '<p class="fb" role="status"></p>');
 }
 function renderDone() {
   const n = P.items.length, nm = $('#sname').value.trim();
-  const msg = { mystery: () => 'You revealed ' + (P.pic.id === 'selfie' ? 'your picture' : 'the ' + esc(P.pic.name.toLowerCase())) + '.', portrait: () => 'You shaded ' + (P.pic.id === 'selfie' ? 'your picture' : 'the ' + esc(P.pic.name.toLowerCase())) + '.', lock: () => 'Every lock is open.', riddle: () => esc(P.riddle.q) + ' <b>' + esc(P.riddle.a) + '!</b>', maze: () => 'You found the exit.', art: () => 'You drew the ' + esc(P.art.name.toLowerCase()) + '.' }[P.kind]();
-  $('#pdone').innerHTML = '<div class="done"><h3>' + { mystery: 'Picture complete!', portrait: 'Portrait complete!', lock: 'All locks open!', riddle: 'Riddle solved!', maze: 'You made it out!', art: 'Drawing complete!' }[P.kind] + '</h3><p>' + msg + ' Right on the first try: <b>' + P.first.size + ' of ' + n + '</b>.</p>' +
+  const msg = ({ mystery: () => 'You revealed ' + (P.pic.id === 'selfie' ? 'your picture' : 'the ' + esc(P.pic.name.toLowerCase())) + '.', portrait: () => 'You shaded ' + (P.pic.id === 'selfie' ? 'your picture' : 'the ' + esc(P.pic.name.toLowerCase())) + '.', lock: () => 'Every lock is open.', riddle: () => esc(P.riddle.q) + ' <b>' + esc(P.riddle.a) + '!</b>', maze: () => 'You found the exit.', art: () => 'You drew the ' + esc(P.art.name.toLowerCase()) + '.' }[P.kind] || XK[P.kind].doneMsg)();
+  $('#pdone').innerHTML = '<div class="done"><h3>' + ({ mystery: 'Picture complete!', portrait: 'Portrait complete!', lock: 'All locks open!', riddle: 'Riddle solved!', maze: 'You made it out!', art: 'Drawing complete!' }[P.kind] || XK[P.kind].doneTitle) + '</h3><p>' + msg + ' Right on the first try: <b>' + P.first.size + ' of ' + n + '</b>.</p>' +
     (nm ? '<p>Completion code for ' + esc(nm) + ':</p><p class="code">' + doneCode(P.key, nm) + '</p><p>Take a screenshot of this page and turn it in.</p>' : '<p><b>Type your name above</b> to get your completion code.</p>') +
     '<button type="button" class="btn" id="preset">Start over</button></div>';
 }
@@ -2999,6 +3079,7 @@ function correctNote(i) {
     return js.length === 1 ? 'Point ' + js[0] + ' is plotted.' : 'Points ' + js[0] + '–' + js[js.length - 1] + ' are plotted.';
   }
   if (P.kind === 'mystery') return 'Square ' + (i + 1) + ' is lit.';
+  if (XK[P.kind]) return XK[P.kind].note(i);
   return '';
 }
 function choose(k) {
@@ -3023,7 +3104,7 @@ function choose(k) {
 function newQuestion() {
   const i = P.review.i; P.review = null;
   const old = P.items[i];
-  P.items[i] = old.id === 'region' ? G.region(P.seeds[i], P.d, old.rect[0], old.rect[1], old.rect[2], old.rect[3]) : old.id === 'point' ? G.point(P.seeds[i], P.d, old.pt[0], old.pt[1], old.k) : G.make(old.id, P.seeds[i], old.d);
+  P.items[i] = old.id === 'region' ? G.region(P.seeds[i], P.d, old.rect[0], old.rect[1], old.rect[2], old.rect[3]) : old.id === 'point' ? G.point(P.seeds[i], P.d, old.pt[0], old.pt[1], old.k) : old.id === 'hole' ? G.hole(P.seeds[i], P.d, old.k) : G.make(old.id, P.seeds[i], old.d);
   P.choices[i] = G.choices(P.items[i]);
   if (P.kind === 'lock') P.labels[i] = G.rng((P.items[i].seed ^ 0x2545f491) >>> 0).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
   updateBoard();
