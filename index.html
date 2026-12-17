@@ -178,6 +178,14 @@ select.field option{color:#161616;background:#fff}
       <div class="codeRow"><input class="field" id="cname" type="text" placeholder="Name as the student typed it" autocomplete="off"><button type="button" class="btn" id="ccheck">Check</button></div>
       <p class="note" id="cres" role="status"></p>
     </details>
+    <details class="pcheck" id="packbox"><summary>Offline game pack (to sell or share as a download)</summary>
+      <p>Collect puzzles into one game file that opens by double-clicking, with no internet and no website. It downloads as a .zip, the format Teachers Pay Teachers sells. Each puzzle you add keeps its current topics, difficulty and picture.</p>
+      <label class="row" for="packname"><span>Pack name</span><input class="field" id="packname" type="text" maxlength="80" placeholder="Solving Equations Game Pack" autocomplete="off"></label>
+      <div class="tools"><button type="button" class="btn" id="padd">Add this puzzle to the pack</button><button type="button" class="btn primary" id="pzip" disabled>Download pack (.zip)</button></div>
+      <p id="fullrow">Or <button type="button" class="link" id="pfull">download the whole app as an offline file (.zip)</button>, so a buyer can make any worksheet or puzzle on their own computer.</p>
+      <ol class="plist" id="plist"></ol>
+      <p class="note" id="pmsg" role="status"></p>
+    </details>
   </section>
   <div class="vtabs" id="vtabs" role="tablist" aria-label="Versions" hidden></div>
   <article class="paper" id="sheet" data-space="medium">
@@ -307,6 +315,22 @@ select.field option{color:#161616;background:#fff}
     <div id="pdone" hidden></div>
     <button type="button" class="btn" id="pback" hidden style="margin-top:16px">Back to the worksheet builder</button>
   </div>
+</div></main>
+
+<style>
+.plist{margin:0 0 10px;padding-left:1.4em}.plist li{padding:4px 0}.plist li span{color:var(--muted);font-size:14px}
+.plist .link{min-height:0;padding:0 0 0 8px;font-size:14px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin:0 0 24px}
+.games .panel{display:flex;flex-direction:column;gap:10px}.games h2{font-size:22px;margin:0}.games p{margin:0;color:var(--muted)}
+.games .btn{align-self:flex-start;margin-top:auto;text-decoration:none}
+</style>
+<main class="band work" id="offmenu" hidden><div class="wrap">
+  <div class="games" id="games"></div>
+  <details class="pcheck panel"><summary>Check a student’s completion code</summary>
+    <div class="row"><span>Game</span><select class="field" id="ogame"></select></div>
+    <div class="codeRow"><input class="field" id="oname" type="text" placeholder="Name as the student typed it" autocomplete="off"><button type="button" class="btn" id="ocheck">Check</button></div>
+    <p class="note" id="ores" role="status"></p>
+  </details>
 </div></main>
 
 <style>
@@ -2681,7 +2705,8 @@ function sheetCSS(scope) {
 }
 function printDoc() {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title()) + '</title>' +
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">' +
+    (document.querySelector('style[data-off]') ? '<style>' + [...document.querySelectorAll('style[data-off]')].map(x => x.textContent).join('') + '</style>' :
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">') +
     '<style>@page{margin:.6in' + (S.footer ? ';@bottom-center{content:' + JSON.stringify(copyright()) + ';font:9pt Arial,sans-serif;color:#444}' : '') + '}body{margin:0}' + sheetCSS('body') + '.bar{position:sticky;top:0;background:#f7c600;padding:10px 16px;display:flex;gap:12px;align-items:center;font:600 15px system-ui}.bar button{font:700 15px system-ui;padding:8px 18px;border:2px solid #000;border-radius:6px;background:#000;color:#fff;cursor:pointer}.sheet{max-width:7.3in;margin:0 auto;padding:24px 16px}.pb{break-before:page}@media print{.bar{display:none}.sheet{padding:0;max-width:none}}</style></head><body>' +
     '<div class="bar"><button onclick="print()">Print</button><span>' + (S.versions > 1 ? S.versions + ' versions' : 'The worksheet') + (S.keyPage ? ', then the answer keys on their own pages' : '') + '.</span></div>' +
     sheetsHTML() + '<script>addEventListener("load",function(){setTimeout(function(){print()},400)})<\/script></body></html>';
@@ -3076,7 +3101,8 @@ function renderPuzzlePanel() {
   $('#pselfie').hidden = !(S.pic === 's' && (t === 'mystery' || t === 'portrait'));
   $('#pplay').disabled = !ok; $('#pcopy').disabled = !ok;
   $('#plink').value = ok ? linkFor(specFor(S.view)) : '';
-  $('#pnote').textContent = location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
+  $('#pnote').textContent = window.TP_OFFLINE ? 'Press “Preview as a student” to play this on your projector. To give students a copy they can open on their own devices, add it to an offline game pack below.' :
+    location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
     framed ? 'Students can open this link once you share this page publicly from Claude (Share, then anyone with the link). Some school networks block claude.ai, so for class use, put the file on your own website and copy links from there.' :
     HOST ? 'Students can open this link on any computer or Chromebook. It runs through Google, so school laptops that block other sites usually allow it.' :
     'Students can open this link on any computer or Chromebook.';
@@ -3099,6 +3125,163 @@ $('#ccheck').addEventListener('click', () => {
   const nm = $('#cname').value; if (!nm.trim()) { $('#cres').textContent = 'Type the name the student entered.'; return; }
   $('#cres').textContent = 'For “' + nm.trim() + '” on this puzzle, the code should be ' + doneCode(specFor(S.view), nm) + '.';
 });
+
+/* ---- offline game pack: one HTML file (math display and fonts built in) inside a .zip, for TpT or any download ---- */
+const SRC_URL = 'https://raw.githubusercontent.com/sliggz311/math-puzzles/main/index.html';
+const PACK_KEY = 'tp.pack';
+function loadPack() { try { const j = JSON.parse(localStorage.getItem(PACK_KEY)); if (j && Array.isArray(j.games)) return j; } catch (e) {} return { name: '', games: [] }; }
+function savePack(k) { try { localStorage.setItem(PACK_KEY, JSON.stringify(k)); } catch (e) {} }
+function renderPack() {
+  const k = loadPack();
+  if (document.activeElement !== $('#packname')) $('#packname').value = k.name || '';
+  $('#plist').innerHTML = k.games.map((g, i) => '<li><b>' + esc(g.title) + '</b> <span>' + esc(g.about) + '</span><button type="button" class="link" data-prm="' + i + '">Remove</button></li>').join('');
+  $('#pzip').disabled = !k.games.length;
+  $('#pzip').textContent = 'Download pack (.zip)' + (k.games.length ? ', ' + k.games.length + ' game' + (k.games.length === 1 ? '' : 's') : '');
+}
+$('#packbox').addEventListener('toggle', () => { if ($('#packbox').open) renderPack(); });
+$('#packname').addEventListener('input', e => { const k = loadPack(); k.name = e.target.value; savePack(k); });
+$('#padd').addEventListener('click', () => {
+  if ($('#padd').disabled || $('#pcopy').disabled) { $('#pmsg').textContent = 'Pick some topics first, so the puzzle has problems.'; return; }
+  const spec = specFor(S.view), info = parseSpec(spec); if (!info) { $('#pmsg').textContent = 'That puzzle couldn’t be added.'; return; }
+  const k = loadPack();
+  if (k.games.some(g => g.spec === spec)) { $('#pmsg').textContent = 'That puzzle is already in the pack.'; return; }
+  k.games.push({ spec, title: TITLE[info.kind] || 'Puzzle', about: info.about + ' · ' + DIFF[info.d - 1] }); savePack(k); renderPack();
+  $('#pmsg').textContent = 'Added. Change the puzzle type, topics or difficulty above to add another.';
+});
+$('#plist').addEventListener('click', e => { const b = e.target.closest('[data-prm]'); if (!b) return; const k = loadPack(); k.games.splice(+b.dataset.prm, 1); savePack(k); renderPack(); $('#pmsg').textContent = ''; });
+async function getText(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }
+const toDataURL = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(blob); });
+async function inlineFonts(css, base) {
+  const urls = [...new Set([...css.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/g)].map(m => m[1]))], map = {};
+  await Promise.all(urls.map(async u => { const r = await fetch(new URL(u, base).href); if (!r.ok) throw new Error(u + ' ' + r.status); map[u] = (await toDataURL(await r.blob())).replace(/^data:[^;]*;/, 'data:font/woff2;'); }));
+  return css.replace(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/g, (m, u) => 'url(' + map[u] + ')');
+}
+async function appSource() {
+  if (!HOST && !framed && /^https?:$/.test(location.protocol)) { try { const t = await getText(location.href.split('#')[0].split('?')[0]); if (/MathGen/.test(t)) return t; } catch (e) {} }
+  return getText(SRC_URL);
+}
+async function offlineHTML(pack, withPdf) {
+  const full = await appSource(), cut = full.indexOf('</head>');
+  if (cut < 0 || !/MathGen/.test(full)) throw new Error('app source');
+  /* Only the page's own <head> links are swapped: the print window's HTML, inside the script, keeps its links. */
+  let head = full.slice(0, cut), src = full.slice(cut);
+  const linkRe = /<link rel="stylesheet" href="(https:\/\/[^"]+)">/g, sheets = [...new Set([...head.matchAll(linkRe)].map(m => m[1]))], css = {};
+  await Promise.all(sheets.map(async u => {
+    let t = await getText(u);
+    if (/fonts\.googleapis/.test(u)) t = t.split(/(?=\/\* [\w-]+ \*\/)/).filter(b => /^\/\* latin(-ext)? \*\//.test(b)).join('');
+    else t = t.replace(/,\s*url\([^)]*\.(woff|ttf)\)\s*format\(["'](woff|truetype)["']\)/g, '');
+    css[u] = await inlineFonts(t, u);
+  }));
+  const scRe = /<script src="(https:\/\/cdnjs[^"]+katex[^"]+)"><\/script>/, km = src.match(scRe);
+  const kjs = km ? await getText(km[1]) : '';
+  const pdf = withPdf ? await getText(PDF_LIB) : '';
+  const data = JSON.stringify(pack.games ? { name: pack.name, games: pack.games } : { name: pack.name, app: true }).replace(/</g, '\\u003c');
+  head = head.replace(/<link rel="preconnect"[^>]*>/g, '')
+    .replace(linkRe, (m, u) => '<style data-off>' + css[u] + '</style>')
+    .replace('<meta charset="utf-8">', () => '<meta charset="utf-8">\n<script>window.TP_OFFLINE = ' + data + ';<\/script>')
+    .replace(/<title>[^<]*<\/title>/, () => '<title>' + esc(pack.name) + '</title>');
+  src = src.replace(scRe, () => '<script>' + kjs.replace(/<\/script/gi, '<\\/script') + '<\/script>' + (pdf ? '\n<script>' + pdf.replace(/<\/script/gi, '<\\/script') + '<\/script>' : ''));
+  return head + src;
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function makeZip(files) { // stored (no compression), UTF-8 names
+  const enc = new TextEncoder(), parts = [], cen = [], d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    const c = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    parts.push(h, name, data); cen.push(c, name); off += 30 + name.length + data.length;
+  }
+  const size = cen.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4]].forEach(([o, v, n]) => n === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true));
+  return new Blob([...parts, ...cen, e], { type: 'application/zip' });
+}
+function packReadme(pack) {
+  const list = pack.games.map((g, i) => '  ' + (i + 1) + '. ' + g.title + ': ' + g.about).join('\r\n');
+  return [pack.name, '', 'What is inside', list, '',
+    'How to open it',
+    '  1. Unzip this folder (on Windows: right-click, Extract All. On a Mac: double-click).',
+    '  2. Double-click "Play the games.html". It opens in your web browser.',
+    '  3. Pick a game. No internet, account or website is needed.', '',
+    'Tips',
+    '  - Chrome or Microsoft Edge work best. Firefox and Safari work too.',
+    '  - The games are made for playing together on a projector or smartboard. Tug-of-war is built for two teams.',
+    '  - Progress is saved in the browser on that computer. Each game has a button to start over.',
+    '  - When a student finishes, they get a completion code. Check it from "Check a student\u2019s completion code" at the bottom of the game menu.',
+    '  - If the page opens blank, the school\u2019s security settings may block files opened from the computer. Try another browser or a home computer.', '',
+    'Terms of use',
+    '  Licensed for one teacher\u2019s own classroom. Please don\u2019t share or post the file; send colleagues to the store instead.', '',
+    'Made with Teacher\u2019s Pet.', ''].join('\r\n');
+}
+$('#pzip').addEventListener('click', async () => {
+  const k = loadPack(); if (!k.games.length) return;
+  k.name = (k.name || '').trim() || 'Math Game Pack';
+  const btn = $('#pzip'); btn.disabled = true; $('#pmsg').textContent = 'Building the pack. This takes a few seconds…';
+  try {
+    const html = await offlineHTML(k), folder = k.name.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'Math Game Pack';
+    const zip = makeZip([{ name: folder + '/Play the games.html', data: html }, { name: folder + '/Read me first.txt', data: packReadme(k) }]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = folder + '.zip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('#pmsg').textContent = 'Downloaded ' + folder + '.zip (' + Math.round(zip.size / 1024) + ' KB). Unzip it and double-click “Play the games.html” to try it.';
+  } catch (e) { $('#pmsg').textContent = 'The pack couldn’t be built, because a file it needs didn’t download. Check the internet connection and try again.'; }
+  btn.disabled = false;
+});
+
+function appReadme() {
+  return ['Teacher\u2019s Pet (offline)', '',
+    'How to open it',
+    '  1. Unzip this folder (on Windows: right-click, Extract All. On a Mac: double-click).',
+    '  2. Double-click "Teacher\u2019s Pet.html". It opens in your web browser, with no account or website.', '',
+    'What you can do',
+    '  - Make practice sets and tests with answer keys for any course and topic, then print them or save PDFs.',
+    '  - Turn any worksheet into a puzzle (escape room, battleship, tug-of-war, memory match and more) and play it on the projector with "Preview as a student".',
+    '  - Build offline game packs to share with students (this step needs an internet connection).', '',
+    'Good to know',
+    '  - Chrome or Microsoft Edge work best.',
+    '  - Student links only open on the computer that has this file. For students\u2019 own devices, print the worksheet or make a game pack.',
+    '  - Your settings are saved in the browser on this computer.', '',
+    'Terms of use',
+    '  Licensed for one teacher\u2019s own classroom. Please don\u2019t share or post the file; send colleagues to the store instead.', '',
+    '\u00a9 Teacher\u2019s Pet.', ''].join('\r\n');
+}
+$('#pfull').addEventListener('click', async () => {
+  const btn = $('#pfull'); if (btn.disabled) return; btn.disabled = true; $('#pmsg').textContent = 'Building the offline app. This takes a few seconds…';
+  try {
+    const html = await offlineHTML({ name: 'Teacher\u2019s Pet' }, true), folder = 'Teacher\u2019s Pet';
+    const zip = makeZip([{ name: folder + '/Teacher\u2019s Pet.html', data: html }, { name: folder + '/Read me first.txt', data: appReadme() }]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = 'Teachers Pet offline.zip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('#pmsg').textContent = 'Downloaded Teachers Pet offline.zip (' + Math.round(zip.size / 1024) + ' KB). Unzip it and double-click “Teacher’s Pet.html” to try it.';
+  } catch (e) { $('#pmsg').textContent = 'The app couldn’t be built, because a file it needs didn’t download. Check the internet connection and try again.'; }
+  btn.disabled = false;
+});
+/* The whole app as a downloaded file: everything works, but student links only open on this computer. */
+const OFFAPP = !!(window.TP_OFFLINE && window.TP_OFFLINE.app);
+if (OFFAPP) { $('#fullrow').hidden = true; $('#pcopy').hidden = true; $('label[for="plink"]').hidden = true; }
+
+/* In a downloaded pack, the page is a game menu instead of the worksheet builder. */
+const OFF = window.TP_OFFLINE && Array.isArray(window.TP_OFFLINE.games) && window.TP_OFFLINE.games.length ? window.TP_OFFLINE : null;
+function showHome() {
+  $('#teacher').hidden = true; $('#play').hidden = true; $('#offmenu').hidden = false;
+  $('#htitle').textContent = OFF.name || 'Math games';
+  $('#hsub').textContent = OFF.games.length + ' game' + (OFF.games.length === 1 ? '' : 's') + ' to play together on the board. Pick one to start. No internet needed.';
+}
+function offStart() {
+  document.querySelectorAll('.foot').forEach(f => { f.hidden = true; });
+  $('#games').innerHTML = OFF.games.map((g, i) => '<div class="panel"><h2>' + esc(g.title) + '</h2><p>' + esc(g.about) + '</p><a class="btn primary" href="#' + esc(g.spec) + '">Play</a></div>').join('');
+  $('#ogame').innerHTML = OFF.games.map((g, i) => '<option value="' + i + '">' + (i + 1) + '. ' + esc(g.title) + '</option>').join('');
+  $('#pback').textContent = 'Back to the game menu';
+  $('#ocheck').addEventListener('click', () => {
+    const nm = $('#oname').value, g = OFF.games[+$('#ogame').value]; if (!nm.trim()) { $('#ores').textContent = 'Type the name the student entered.'; return; }
+    $('#ores').textContent = 'For “' + nm.trim() + '” on this game, the code should be ' + doneCode(g.spec, nm) + '.';
+  });
+  if (!location.hash && OFF.games.length === 1) history.replaceState(null, '', '#' + OFF.games[0].spec);
+}
 
 /* ---- student photo: shrunk to a 24 x 24 picture in six colors, only in this browser ---- */
 async function photoToPic(file, size) {
@@ -3164,13 +3347,13 @@ function enterPlay(spec) {
   $('#teacher').hidden = true; $('#play').hidden = false;
   $('#htitle').textContent = P.kind === 'portrait' && !P.probs ? 'Inequality portrait' : TITLE[P.kind];
   $('#hsub').textContent = P.about + '. ' + (XK[P.kind] ? XK[P.kind].sub : { mystery: 'Solve each square to reveal the hidden picture.', lock: 'Solve each problem to set a dial and open every lock.', riddle: 'Solve each clue to fill in the punchline.', maze: 'Pick the right door in every room to find the exit.', portrait: 'Solve each one to shade a piece of the hidden picture.', art: 'Solve each one to plot the next point of a hidden drawing.' }[P.kind]);
-  $('#pback').hidden = !previewing; $('#sname').value = P.name;
+  $('#pback').hidden = !(previewing || (OFF && OFF.games.length > 1)); $('#offmenu').hidden = true; $('#sname').value = P.name;
   if (P.pic || !(P.kind === 'mystery' || P.kind === 'portrait')) afterPic(); else showPicker();
   window.scrollTo(0, 0);
 }
 function afterPic() { buildItems(); P.cur = nextOpen(-1); $('#pphoto').hidden = true; $('#pchange').hidden = !P.selfie; drawBoard(); renderQ(); }
 function showPicker() { $('#pboard').hidden = true; $('#pgrid').style.display = ''; $('#pphoto').hidden = false; $('#pq').hidden = true; $('#pdone').hidden = true; $('#pchange').hidden = true; $('#pgrid').setAttribute('viewBox', '0 0 16 16'); $('#pgrid').innerHTML = '<g opacity=".35">' + picSVG(ICON) + '</g>'; $('#pfill').style.width = '0'; $('#pprog').textContent = ''; }
-function exitPlay() { P = null; clearTimeout(advanceT); $('#play').hidden = true; $('#teacher').hidden = false; $('#htitle').textContent = HEAD.t; $('#hsub').textContent = HEAD.s; previewing = false; }
+function exitPlay() { P = null; clearTimeout(advanceT); previewing = false; if (OFF) { showHome(); return; } $('#play').hidden = true; $('#teacher').hidden = false; $('#htitle').textContent = HEAD.t; $('#hsub').textContent = HEAD.s; }
 function nextOpen(from) { const n = P.items.length; for (let k = 1; k <= n; k++) { const i = (from + k + n) % n; if (!P.solved.has(i)) return i; } return -1; }
 function planeSVG(Sz) {
   const step = Sz > 16 ? 4 : 2, fs = Sz > 16 ? 0.95 : 0.75; let lines = '', labels = '';
@@ -3349,7 +3532,7 @@ function hostStart() {
   /* An old-style link pasted onto the Google address (…/exec#play-…) works too. */
   else if (!HOST.p) { try { google.script.url.getLocation(loc => { if (okSpec(loc.hash)) location.hash = '#' + loc.hash.replace(/^#/, ''); }); } catch (e) {} }
 }
-function boot(data) { hostStart(); start(data); route(); }
+function boot(data) { hostStart(); start(data); if (OFF) { offStart(); if (!parseSpec(location.hash)) showHome(); } route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 
 (async () => {
