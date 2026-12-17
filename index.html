@@ -160,6 +160,7 @@ select.field option{color:#161616;background:#fff}
     <button type="button" class="btn" id="pdf" hidden>Download PDF</button>
     <button type="button" class="btn" id="copy">Copy as text</button>
     <button type="button" class="btn gform" id="gformbtn" aria-expanded="false" aria-controls="gpanel">Google Form</button>
+    <button type="button" class="btn gslides" id="gslidesbtn" aria-expanded="false" aria-controls="spanel">Google Slides</button>
     <a class="btn jump" href="#settings">Topics and settings</a>
   </div>
   <p class="hint" id="hint" hidden>To print from here, copy the worksheet into Google Docs or Word.</p>
@@ -199,6 +200,24 @@ select.field option{color:#161616;background:#fff}
     <div class="tools"><button type="button" class="btn primary" id="gmake">Make the Google Form</button></div>
     <p class="note" id="gnote" role="status"></p>
   </section>
+  <section class="ppanel spanel" id="spanel" hidden aria-labelledby="stitle2">
+    <h3 id="stitle2">Make a Google Slides activity</h3>
+    <p>Turns this worksheet into a slide deck that students work in on their own laptops through Google Slides. It downloads as a PowerPoint file (.pptx) that you open with Google Slides, with no setup. Math is written as plain text, like x² and 3/4.</p>
+    <div class="row"><span>Style</span><div class="seg" role="group" aria-label="Slides style"><button type="button" data-smode="drag">Drag and drop</button><button type="button" data-smode="click">Escape room</button></div></div>
+    <p id="sdesc"></p>
+    <p class="note" id="sver" hidden></p>
+    <div class="tools"><button type="button" class="btn primary" id="smake">Download for Google Slides (.pptx)</button></div>
+    <details class="pcheck"><summary>How to open it in Google Slides and give it to students</summary>
+      <ol class="ssteps">
+        <li>In Google Drive, click <b>New</b>, then <b>File upload</b>, and pick the file you downloaded.</li>
+        <li>Double-click it in Drive, then choose <b>File</b>, <b>Save as Google Slides</b>. Use that new copy from here on.</li>
+        <li>The answer key is the last slide. Copy the answers down, then delete it before you share the deck.</li>
+        <li id="sassign"></li>
+      </ol>
+      <p class="note">It also opens in PowerPoint. To sell it, share a “make a copy” link to your Google Slides version.</p>
+    </details>
+    <p class="note" id="snote" role="status"></p>
+  </section>
   <div class="vtabs" id="vtabs" role="tablist" aria-label="Versions" hidden></div>
   <article class="paper" id="sheet" data-space="medium">
     <div class="shead"><span>Name<span class="blank"></span></span><span>Date<span class="blank"></span></span><span>Period<span class="blank s"></span></span></div>
@@ -218,6 +237,8 @@ select.field option{color:#161616;background:#fff}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
 .btn.gform{border-color:#5b2fa6;color:#5b2fa6}.btn.gform[aria-expanded=true]{background:#5b2fa6;color:#fff}
 .gpanel{border-color:#5b2fa6}.gpanel .seg{max-width:420px}.gpanel .note{margin:0 0 12px}
+.btn.gslides{border-color:#b06000;color:#b06000}.btn.gslides[aria-expanded=true]{background:#b06000;color:#fff}
+.spanel{border-color:#b06000}.spanel .seg{max-width:460px}.spanel .note{margin:0 0 12px}.ssteps{margin:8px 0 10px;padding-left:22px}.ssteps li{margin:4px 0}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .pics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid var(--grid);border-radius:8px;background:var(--paper);cursor:pointer;font-weight:700;font-size:14px;min-width:92px}
 .pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -2707,6 +2728,7 @@ function render() {
   save();
   if (typeof renderPuzzlePanel === 'function') renderPuzzlePanel();
   if (typeof renderFormPanel === 'function') renderFormPanel();
+  if (typeof renderSlidesPanel === 'function') renderSlidesPanel();
 }
 
 /* ---- printable markup, shared by Print and PDF ---- */
@@ -2935,6 +2957,227 @@ $('#gmake').addEventListener('click', () => {
   inp.type = 'hidden'; inp.name = 'data'; inp.value = JSON.stringify(formData());
   f.appendChild(inp); document.body.appendChild(f); f.submit(); f.remove();
   $('#gnote').textContent = 'Making your form in a new tab. It takes about 10 seconds, then the tab shows the form’s links.';
+});
+
+/* ================= Google Slides =================
+   Builds a PowerPoint file (.pptx) right in the browser, with no library and no setup. The teacher uploads it to
+   Google Drive and saves it as Google Slides. Each slide's fixed parts sit in that slide's own layout, so students
+   can't drag or type over them by mistake; only the answer tiles and the name box are on the slide itself. */
+const SMODES = {
+  drag: 'Drag and drop. Each slide has up to four problems with an empty box beside each one, and answer tiles to drag into the boxes, plus one extra tile that fits nowhere. The problems and boxes are locked in place, so only the tiles move.',
+  click: 'A self-checking escape room. Students open it in Slideshow mode and click an answer for each lock. A right answer opens the next lock and adds a letter to the escape code. A wrong one says try again and sends them back. Students tell you the code at the end.'
+};
+const SASSIGN = {
+  drag: 'In Google Classroom, attach the Google Slides version and pick <b>Make a copy for each student</b>. Students drag the tiles in their own copy, and you see their work there.',
+  click: 'In Google Classroom, attach the Google Slides version and pick <b>Students can view file</b>. Tell students to click <b>Slideshow</b> at the top right and use only the buttons on the slides, not the arrow keys.'
+};
+const smode = () => S.gslides === 'click' ? 'click' : 'drag';
+function renderSlidesPanel() {
+  const panel = $('#spanel'); if (panel.hidden) return;
+  for (const b of panel.querySelectorAll('[data-smode]')) b.setAttribute('aria-pressed', String(b.dataset.smode === smode()));
+  $('#sdesc').textContent = SMODES[smode()];
+  $('#sassign').innerHTML = SASSIGN[smode()];
+  $('#sver').hidden = S.versions < 2;
+  $('#sver').textContent = 'This makes slides from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
+}
+
+/* ---- a small .pptx writer. Sizes are in inches on Google Slides' 10 x 5.625 page. ---- */
+const PX_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const PX_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/', PX_CT = 'application/vnd.openxmlformats-officedocument.presentationml.';
+const PX_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const xesc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const emu = v => Math.round(v * 914400);
+const pxColor = (c, a) => '<a:srgbClr val="' + c + '">' + (a != null ? '<a:alpha val="' + a + '"/>' : '') + '</a:srgbClr>';
+function pxShape(o, id, rid) {
+  const sz = Math.round((o.size || 18) * 100), lines = [].concat(o.text == null ? '' : o.text).flatMap(t => String(t).split('\n'));
+  const rpr = (tag, face) => '<a:' + tag + ' lang="en-US" sz="' + sz + '"' + (o.bold ? ' b="1"' : '') + (o.italic ? ' i="1"' : '') + ' dirty="0"><a:solidFill>' + pxColor(o.color || '1A1A1A') + '</a:solidFill><a:latin typeface="' + face + '"/><a:cs typeface="' + face + '"/></a:' + tag + '>';
+  const paras = lines.map(t => { const mono = t[0] === '\u0001', face = mono ? 'Courier New' : 'Arial'; t = t.replace(/^\u0001/, '');
+    return '<a:p><a:pPr algn="' + (o.align || 'ctr') + '"/>' + (t ? '<a:r>' + rpr('rPr', face) + '<a:t>' + xesc(t) + '</a:t></a:r>' : '') + rpr('endParaRPr', face) + '</a:p>'; }).join('');
+  const fill = o.fill ? '<a:solidFill>' + pxColor(o.fill, o.alpha) + '</a:solidFill>' : '<a:noFill/>';
+  const ln = o.line ? '<a:ln w="' + Math.round((o.lw || 1.5) * 12700) + '"><a:solidFill>' + pxColor(o.line) + '</a:solidFill>' + (o.dash ? '<a:prstDash val="dash"/>' : '') + '</a:ln>' : '<a:ln><a:noFill/></a:ln>';
+  return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="' + xesc(o.name || 'Shape ' + id) + '">' + (rid ? '<a:hlinkClick r:id="' + rid + '" action="ppaction://hlinksldjump"/>' : '') + '</p:cNvPr><p:cNvSpPr' + (o.box ? ' txBox="1"' : '') + '/><p:nvPr/></p:nvSpPr>' +
+    '<p:spPr><a:xfrm><a:off x="' + emu(o.x) + '" y="' + emu(o.y) + '"/><a:ext cx="' + emu(o.w) + '" cy="' + emu(o.h) + '"/></a:xfrm><a:prstGeom prst="' + (o.geom || 'rect') + '"><a:avLst/></a:prstGeom>' + fill + ln + '</p:spPr>' +
+    '<p:txBody><a:bodyPr wrap="square" ' + (o.tight ? 'lIns="0" tIns="0" rIns="0" bIns="0"' : 'lIns="91440" tIns="45720" rIns="91440" bIns="45720"') + ' anchor="' + (o.anchor || 'ctr') + '" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>' + paras + '</p:txBody></p:sp>';
+}
+function pxTree(shapes, rids, bg) {
+  return '<p:cSld>' + (bg ? '<p:bg><p:bgPr><a:solidFill>' + pxColor(bg) + '</a:solidFill><a:effectLst/></p:bgPr></p:bg>' : '') +
+    '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+    shapes.map((o, i) => pxShape(o, i + 2, rids && rids[i])).join('') + '</p:spTree></p:cSld>';
+}
+const pxRels = list => PX_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + list.map(([id, type, target]) => '<Relationship Id="' + id + '" Type="' + (type.includes('/') ? type : PX_R + type) + '" Target="' + target + '"/>').join('') + '</Relationships>';
+const PX_THEME = PX_HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Teacher’s Pet"><a:themeElements><a:clrScheme name="Teacher’s Pet">' +
+  [['dk1', '1A1A1A'], ['lt1', 'FFFFFF'], ['dk2', '24529E'], ['lt2', 'FDF8EF'], ['accent1', '24529E'], ['accent2', 'B06000'], ['accent3', '1F8A4C'], ['accent4', 'CF2418'], ['accent5', '5B2FA6'], ['accent6', 'F7C600'], ['hlink', '0B5FD0'], ['folHlink', '5B2FA6']].map(([k, c]) => '<a:' + k + '><a:srgbClr val="' + c + '"/></a:' + k + '>').join('') +
+  '</a:clrScheme><a:fontScheme name="Teacher’s Pet">' + ['majorFont', 'minorFont'].map(f => '<a:' + f + '><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/></a:' + f + '>').join('') + '</a:fontScheme>' +
+  '<a:fmtScheme name="Teacher’s Pet"><a:fillStyleLst>' + '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3) + '</a:fillStyleLst><a:lnStyleLst>' + '<a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>'.repeat(3) +
+  '</a:lnStyleLst><a:effectStyleLst>' + '<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3) + '</a:effectStyleLst><a:bgFillStyleLst>' + '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3) + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+/* slides: [{ bg, fixed: [shape] (locked, in the layout), shapes: [shape] (on the slide; shape.go = index of a slide it jumps to) }] */
+function makePptx(slides, title) {
+  const n = slides.length, files = [];
+  const ov = (part, type) => '<Override PartName="/' + part + '" ContentType="' + type + '"/>';
+  files.push({ name: '[Content_Types].xml', data: PX_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    ov('ppt/presentation.xml', PX_CT + 'presentation.main+xml') + ov('ppt/presProps.xml', PX_CT + 'presProps+xml') + ov('ppt/tableStyles.xml', PX_CT + 'tableStyles+xml') +
+    ov('ppt/slideMasters/slideMaster1.xml', PX_CT + 'slideMaster+xml') + ov('ppt/theme/theme1.xml', 'application/vnd.openxmlformats-officedocument.theme+xml') +
+    slides.map((_, i) => ov('ppt/slideLayouts/slideLayout' + (i + 1) + '.xml', PX_CT + 'slideLayout+xml') + ov('ppt/slides/slide' + (i + 1) + '.xml', PX_CT + 'slide+xml')).join('') +
+    ov('docProps/core.xml', 'application/vnd.openxmlformats-package.core-properties+xml') + ov('docProps/app.xml', 'application/vnd.openxmlformats-officedocument.extended-properties+xml') + '</Types>' });
+  files.push({ name: '_rels/.rels', data: pxRels([['rId1', 'officeDocument', 'ppt/presentation.xml'], ['rId2', 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties', 'docProps/core.xml'], ['rId3', 'extended-properties', 'docProps/app.xml']]) });
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  files.push({ name: 'docProps/core.xml', data: PX_HEAD + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + xesc(title) + '</dc:title><dc:creator>Teacher’s Pet</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + now + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + now + '</dcterms:modified></cp:coreProperties>' });
+  files.push({ name: 'docProps/app.xml', data: PX_HEAD + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Teacher’s Pet</Application><Slides>' + n + '</Slides></Properties>' });
+  files.push({ name: 'ppt/presentation.xml', data: PX_HEAD + '<p:presentation ' + PX_NS + ' saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>' +
+    slides.map((_, i) => '<p:sldId id="' + (256 + i) + '" r:id="rId' + (10 + i) + '"/>').join('') + '</p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>' });
+  files.push({ name: 'ppt/_rels/presentation.xml.rels', data: pxRels([['rId1', 'slideMaster', 'slideMasters/slideMaster1.xml'], ['rId2', 'theme', 'theme/theme1.xml'], ['rId3', 'presProps', 'presProps.xml'], ['rId4', 'tableStyles', 'tableStyles.xml']]
+    .concat(slides.map((_, i) => ['rId' + (10 + i), 'slide', 'slides/slide' + (i + 1) + '.xml']))) });
+  files.push({ name: 'ppt/presProps.xml', data: PX_HEAD + '<p:presentationPr ' + PX_NS + '/>' });
+  files.push({ name: 'ppt/tableStyles.xml', data: PX_HEAD + '<a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>' });
+  files.push({ name: 'ppt/theme/theme1.xml', data: PX_THEME });
+  const lvl = sz => '<a:lvl1pPr><a:defRPr sz="' + sz + '"><a:latin typeface="Arial"/></a:defRPr></a:lvl1pPr>';
+  files.push({ name: 'ppt/slideMasters/slideMaster1.xml', data: PX_HEAD + '<p:sldMaster ' + PX_NS + '>' + pxTree([], null, 'FFFFFF') +
+    '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst>' +
+    slides.map((_, i) => '<p:sldLayoutId id="' + (2147483649 + i) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</p:sldLayoutIdLst><p:txStyles><p:titleStyle>' + lvl(3200) + '</p:titleStyle><p:bodyStyle>' + lvl(1800) + '</p:bodyStyle><p:otherStyle>' + lvl(1800) + '</p:otherStyle></p:txStyles></p:sldMaster>' });
+  files.push({ name: 'ppt/slideMasters/_rels/slideMaster1.xml.rels', data: pxRels(slides.map((_, i) => ['rId' + (i + 1), 'slideLayout', '../slideLayouts/slideLayout' + (i + 1) + '.xml']).concat([['rId' + (n + 1), 'theme', '../theme/theme1.xml']])) });
+  slides.forEach((s, i) => {
+    files.push({ name: 'ppt/slideLayouts/slideLayout' + (i + 1) + '.xml', data: PX_HEAD + '<p:sldLayout ' + PX_NS + ' preserve="1" userDrawn="1">' + pxTree(s.fixed || [], null, s.bg || 'FFFFFF').replace('<p:cSld>', '<p:cSld name="' + xesc(s.name || 'Slide ' + (i + 1)) + '">') + '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>' });
+    files.push({ name: 'ppt/slideLayouts/_rels/slideLayout' + (i + 1) + '.xml.rels', data: pxRels([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']]) });
+    const shapes = s.shapes || [], rels = [['rId1', 'slideLayout', '../slideLayouts/slideLayout' + (i + 1) + '.xml']], byTarget = {};
+    const rids = shapes.map(o => {
+      if (o.go == null) return null;
+      if (!byTarget[o.go]) { byTarget[o.go] = 'rId' + (rels.length + 1); rels.push([byTarget[o.go], 'slide', 'slide' + (o.go + 1) + '.xml']); }
+      return byTarget[o.go];
+    });
+    files.push({ name: 'ppt/slides/slide' + (i + 1) + '.xml', data: PX_HEAD + '<p:sld ' + PX_NS + '>' + pxTree(shapes, rids) + '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>' });
+    files.push({ name: 'ppt/slides/_rels/slide' + (i + 1) + '.xml.rels', data: pxRels(rels) });
+  });
+  const zip = makeZip(files);
+  return new Blob([zip], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+}
+
+/* ---- the two activities ---- */
+const SL = { bg: 'FDF8EF', blue: '24529E', ink: '1A1A1A', muted: '575757', tile: 'FFE48A', tileLine: 'C99700', box: 'FFFFFF', boxLine: '8A96A3', good: '1F8A4C', red: 'CF2418' };
+function fitSize(text, w, h, max, min) { // largest font (pt) whose wrapped lines fit the box, by an average Arial letter width
+  const paras = String(text).split('\n');
+  for (let sz = max; sz > min; sz--) {
+    const per = Math.max(4, Math.floor((w - 0.2) * 72 / (sz * 0.52))), mono = Math.floor((w - 0.5) * 72 / (sz * 0.6)); // rounded boxes keep their text away from the corners
+    if (paras.some(p => p[0] === '\u0001' && [...p].length - 1 > mono)) continue; // table rows must not wrap
+    const lines = paras.reduce((a, p) => a + Math.max(1, Math.ceil([...p].length / per)), 0);
+    if (lines * sz * 1.2 / 72 + 0.12 <= h) return sz;
+  }
+  return min;
+}
+function seededShuffle(a, seed) { let x = (seed >>> 0) || 1; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function slideTables(text) { // plain() writes table rows as «   label | a   b»: pad the columns and mark the rows (\u0001) for a fixed-width font
+  const lines = text.split('\n'), out = [];
+  for (let i = 0; i < lines.length;) {
+    if (!/^ {3}.*\|/.test(lines[i])) { out.push(lines[i++]); continue; }
+    const rows = [];
+    while (i < lines.length && /^ {3}.*\|/.test(lines[i])) { const [a, b] = lines[i++].split(/\s*\|\s*/); rows.push([a.trim()].concat((b || '').trim().split(/\s{2,}/))); }
+    const wid = []; rows.forEach(r => r.forEach((c, k) => { wid[k] = Math.max(wid[k] || 0, [...c].length); }));
+    rows.forEach(r => out.push('\u0001' + r.map((c, k) => k ? ' '.repeat(wid[k] - [...c].length) + c : c + ' '.repeat(wid[0] - [...c].length) + ' |').join('  ')));
+  }
+  return out.join('\n');
+}
+function slidesData() {
+  const v = S.view, one = s => plainText(s).replace(/[ \t]+\n/g, '\n').trim();
+  return probs(v).map(p => {
+    const c = G.choices(p), opts = [...new Set(c.opts.map(one))], right = one(c.opts[c.correct]);
+    return { q: slideTables(one(p.q) + (p.m ? '\n' + plain(p.m).replace(/^\n+/, '') : '')), a: right, opts, correct: opts.indexOf(right) };
+  });
+}
+function slideHeader(left, right) {
+  return [{ x: 0, y: 0, w: 10, h: 0.62, fill: SL.blue, text: '' },
+    { x: 0.25, y: 0.06, w: 6.3, h: 0.5, text: left, size: fitSize(left, 6.3, 0.5, 20, 11), bold: true, color: 'FFFFFF', align: 'l', box: true },
+    { x: 6.6, y: 0.06, w: 3.15, h: 0.5, text: right, size: 12, color: 'FFFFFF', align: 'r', box: true }];
+}
+function slideFooter() { return S.footer ? [{ x: 0.25, y: 5.33, w: 9.5, h: 0.26, text: copyright(), size: 9, color: SL.muted, align: 'r', box: true }] : []; }
+function keySlides(items, name) {
+  const out = [];
+  for (let s = 0; s < items.length; s += 20) {
+    const part = items.slice(s, s + 20), cols = [part.slice(0, 10), part.slice(10)];
+    out.push({ name: 'Answer key', bg: 'FFFFFF', fixed: slideHeader('Answer key: ' + name, 'Teacher only').concat(
+      [{ x: 0.3, y: 0.72, w: 9.4, h: 0.4, text: 'Delete this slide before you share the deck with students.', size: 14, bold: true, color: SL.red, align: 'l', box: true }],
+      cols.filter(c => c.length).map((c, k) => { const t = c.map((it, j) => (s + k * 10 + j + 1) + '.  ' + it.a.replace(/\n/g, '  ')).join('\n'); return { x: 0.3 + k * 4.75, y: 1.15, w: 4.6, h: 4.1, text: t, size: fitSize(t, 4.6, 4.1, 16, 8), align: 'l', anchor: 't', box: true }; }), slideFooter()) });
+  }
+  return out;
+}
+function dragDeck(items, name) {
+  const slides = [];
+  const weight = it => it.q.length + 45 * (it.q.split('\n').length - 1), cap = w => w > 220 ? 2 : w > 130 ? 3 : 4, groups = []; // up to four problems a slide, fewer when they are long
+  for (const it of items) { const g = groups[groups.length - 1]; if (g && g.length < Math.min(...g.concat(it).map(x => cap(weight(x))))) g.push(it); else groups.push([it]); }
+  const pages = groups.length;
+  slides.push({ name: 'Start', bg: SL.bg, fixed: [{ x: 0, y: 0, w: 10, h: 0.25, fill: SL.blue },
+    { x: 0.6, y: 0.6, w: 8.8, h: 1.1, text: name, size: fitSize(name, 8.8, 1.1, 36, 18), bold: true, color: SL.blue, box: true },
+    { x: 0.6, y: 1.7, w: 8.8, h: 0.45, text: subLine(S.view), size: 14, color: SL.muted, box: true },
+    { x: 1.4, y: 2.35, w: 7.2, h: 1.6, fill: 'FFFFFF', line: SL.boxLine, geom: 'roundRect', anchor: 't', align: 'l', size: 16,
+      text: ['Directions', '1. Type your name in the box below.', '2. On each slide, solve every problem.', '3. Drag the right answer tile into the box next to it.', 'One tile on every slide is extra and fits nowhere.'] },
+    { x: 1.4, y: 4.15, w: 1.3, h: 0.6, text: 'Name', size: 18, bold: true, align: 'r', box: true }].concat(slideFooter()),
+    shapes: [{ x: 2.8, y: 4.15, w: 5.8, h: 0.6, fill: 'FFFFFF', line: SL.boxLine, text: '', size: 18, align: 'l', name: 'Name box' }] });
+  for (let pg = 0; pg < pages; pg++) {
+    const part = groups[pg], per = Math.max(part.length, 2), top = 0.8, avail = 4.45, rowH = avail / per - 0.12, fixed = slideHeader(name, 'Slide ' + (pg + 1) + ' of ' + pages);
+    const qfit = part.map(it => fitSize(it.q, 4.25, rowH, 18, 8)), qmin = Math.min(...qfit);
+    fixed.push({ x: 7.35, y: top - 0.08, w: 2.45, h: avail + 0.12, fill: 'F1E9D8', geom: 'roundRect', text: '' });
+    part.forEach((it, k) => {
+      const y = top + k * (avail / per), num = items.indexOf(it) + 1;
+      fixed.push({ x: 0.16, y: y + rowH / 2 - 0.24, w: 0.48, h: 0.48, geom: 'ellipse', fill: SL.blue, text: String(num), size: num > 9 ? 12 : 14, bold: true, color: 'FFFFFF', tight: true },
+        { x: 0.72, y, w: 4.25, h: rowH, fill: 'FFFFFF', line: 'D9D2C3', lw: 1, geom: 'roundRect', text: it.q, size: Math.min(qfit[k], qmin + 3), align: 'l' },
+        { x: 5.05, y, w: 2.15, h: rowH, fill: SL.box, line: SL.boxLine, dash: true, text: '' });
+    });
+    const answers = part.map(it => it.a), wrong = [];
+    for (const it of part) for (const o of it.opts) if (!answers.includes(o) && !wrong.includes(o)) wrong.push(o);
+    const tiles = seededShuffle(answers.concat(wrong.length ? [wrong[(S.code + pg) % wrong.length]] : []), S.code * 31 + pg + 1);
+    const gap = 0.1, tileH = Math.min(rowH, (avail - gap * (tiles.length - 1)) / tiles.length);
+    const tfit = tiles.map(t => fitSize(t, 2.15, tileH, 18, 8)), tmin = Math.min(...tfit);
+    const shapes = tiles.map((t, k) => ({ x: 7.5, y: top + k * (tileH + gap), w: 2.15, h: tileH, fill: SL.tile, line: SL.tileLine, geom: 'roundRect', text: t, size: Math.min(tfit[k], tmin + 4), bold: true, name: 'Answer tile' }));
+    slides.push({ name: 'Slide ' + (pg + 1), bg: SL.bg, fixed: fixed.concat(slideFooter()), shapes });
+  }
+  return slides.concat(keySlides(items, name));
+}
+function clickDeck(items, name) {
+  const n = items.length, fit = ESC_WORDS.filter(w => w.length <= n && w.length >= n - 3);
+  const word = fit.length ? fit[S.code % fit.length] : n < 3 ? 'WIN' : ESC_WORDS[ESC_WORDS.length - 1];
+  const owner = [...word].map((_, k) => Math.floor((k + 1) * n / word.length) - 1); // the last letter comes with the last lock
+  const Q = i => 1 + 2 * i, TRY = i => 2 + 2 * i, WIN = 1 + 2 * n;
+  const stay = i => ({ x: 0, y: 0, w: 10, h: 5.625, fill: 'FFFFFF', alpha: 0, text: '', go: i, name: 'Background (stays on this slide)' }); // a click that misses every button stays here
+  const slots = solved => { const w = Math.min(0.55, 8.6 / word.length), x0 = 5 - w * word.length / 2; return [...word].map((ch, k) => ({ x: x0 + k * w + 0.04, y: 4.62, w: w - 0.08, h: 0.55, geom: 'roundRect', fill: owner[k] < solved ? SL.tile : 'FFFFFF', line: owner[k] < solved ? SL.tileLine : SL.boxLine, text: owner[k] < solved ? ch : '', size: 20, bold: true })); };
+  const btn = (x, y, w, h, text, go, fill, size) => ({ x, y, w, h, geom: 'roundRect', fill: fill || SL.blue, text, size: size || fitSize(text, w, h, 24, 9), bold: true, color: 'FFFFFF', go, name: 'Button' });
+  const slides = [{ name: 'Start', bg: SL.bg, shapes: [stay(0), { x: 0, y: 0, w: 10, h: 0.25, fill: SL.blue },
+    { x: 0.6, y: 0.55, w: 8.8, h: 1.1, text: name + ': Escape Room', size: fitSize(name + ': Escape Room', 8.8, 1.1, 36, 18), bold: true, color: SL.blue, box: true },
+    { x: 0.6, y: 1.65, w: 8.8, h: 0.45, text: subLine(S.view), size: 14, color: SL.muted, box: true },
+    { x: 1.4, y: 2.25, w: 7.2, h: 1.55, fill: 'FFFFFF', line: SL.boxLine, geom: 'roundRect', anchor: 't', align: 'l', size: 16,
+      text: ['How to escape', 'You are locked in! There are ' + n + ' locks between you and the exit.', 'Solve each problem and click your answer. A right answer opens the lock and gives you a letter of the escape code.', 'Use the buttons, not the arrow keys.'] },
+    btn(3.75, 4.05, 2.5, 0.75, 'Start', Q(0), SL.good)].concat(slideFooter()) }];
+  items.forEach((it, i) => {
+    const bw = 4.35, bh = it.q.length > 150 || it.q.includes('\n') ? 0.62 : 0.78, qh = 4.55 - 0.78 - 2 * bh - 0.15 - 0.6, lab = k => String.fromCharCode(65 + k) + '.  ' + it.opts[k];
+    const bsz = Math.min(...it.opts.map((o, k) => fitSize(lab(k), bw, bh, 24, 9)));
+    const q = [stay(Q(i))].concat(slideHeader(name, 'Lock ' + (i + 1) + ' of ' + n),
+      [{ x: 0.4, y: 0.78, w: 9.2, h: qh, fill: 'FFFFFF', line: 'D9D2C3', lw: 1, geom: 'roundRect', text: it.q, size: fitSize(it.q, 9.2, qh, 24, 9) }],
+      it.opts.map((o, k) => btn(0.4 + (k % 2) * (bw + 0.5), 0.9 + qh + Math.floor(k / 2) * (bh + 0.15), bw, bh, lab(k), k === it.correct ? (i + 1 < n ? Q(i + 1) : WIN) : TRY(i), null, bsz)),
+      [{ x: 0.4, y: 4.3, w: 9.2, h: 0.3, text: 'Escape code', size: 11, color: SL.muted, box: true }], slots(i), slideFooter());
+    const t = [stay(TRY(i))].concat(slideHeader(name, 'Lock ' + (i + 1) + ' of ' + n),
+      [{ x: 1, y: 1.2, w: 8, h: 1, text: 'Not quite!', size: 40, bold: true, color: SL.red, box: true },
+        { x: 1, y: 2.2, w: 8, h: 0.8, text: 'The lock didn’t open. Check your work and try again.', size: 20, box: true },
+        btn(3.5, 3.2, 3, 0.8, 'Try again', Q(i))], slideFooter());
+    slides.push({ name: 'Lock ' + (i + 1), bg: SL.bg, shapes: q }, { name: 'Try again ' + (i + 1), bg: 'FBE9E7', shapes: t });
+  });
+  slides.push({ name: 'Escaped', bg: SL.bg, shapes: [stay(WIN), { x: 0, y: 0, w: 10, h: 0.25, fill: SL.good },
+    { x: 1, y: 0.9, w: 8, h: 1.1, text: 'You escaped!', size: 48, bold: true, color: SL.good, box: true },
+    { x: 1, y: 2.1, w: 8, h: 0.7, text: 'Every lock is open. Show your teacher the escape code:', size: 20, box: true }].concat(slots(n).map(s => Object.assign(s, { y: 3.1, h: 0.8, size: 28 })), slideFooter()) });
+  return slides.concat(keySlides(items, name + ' (escape code ' + word + ')'));
+}
+function slidesFile() {
+  const items = slidesData(), name = title() + (S.versions > 1 ? ' (Version ' + LET[S.view] + ')' : '');
+  const slides = smode() === 'click' ? clickDeck(items, name) : dragDeck(items, name);
+  return { blob: makePptx(slides, name), filename: name.replace(/:\s*/g, ' - ').replace(/[\\/*?"<>|]+/g, '-').slice(0, 80) + (smode() === 'click' ? ' - Escape Room' : ' - Drag and Drop') + '.pptx', count: slides.length };
+}
+$('#gslidesbtn').addEventListener('click', () => { const p = $('#spanel'); p.hidden = !p.hidden; $('#gslidesbtn').setAttribute('aria-expanded', String(!p.hidden)); renderSlidesPanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
+$('#spanel').addEventListener('click', e => {
+  const m = e.target.closest('[data-smode]'); if (!m) return;
+  S.gslides = m.dataset.smode; save(); renderSlidesPanel(); m.focus();
+});
+$('#smake').addEventListener('click', () => {
+  if (!probs().length) { $('#snote').textContent = 'Pick some topics first, so the worksheet has questions.'; return; }
+  const f = slidesFile(), url = URL.createObjectURL(f.blob), a = document.createElement('a');
+  a.href = url; a.download = f.filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $('#snote').textContent = 'Saved “' + f.filename + '” (' + f.count + ' slides) to your downloads. Open the steps below to put it in Google Slides.';
 });
 
 /* ================= puzzles ================= */
