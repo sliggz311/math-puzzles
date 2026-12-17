@@ -182,6 +182,7 @@ select.field option{color:#161616;background:#fff}
       <p>Collect puzzles into one game file that opens by double-clicking, with no internet and no website. It downloads as a .zip, the format Teachers Pay Teachers sells. Each puzzle you add keeps its current topics, difficulty and picture.</p>
       <label class="row" for="packname"><span>Pack name</span><input class="field" id="packname" type="text" maxlength="80" placeholder="Solving Equations Game Pack" autocomplete="off"></label>
       <div class="tools"><button type="button" class="btn" id="padd">Add this puzzle to the pack</button><button type="button" class="btn primary" id="pzip" disabled>Download pack (.zip)</button></div>
+      <p id="fullrow">Or <button type="button" class="link" id="pfull">download the whole app as an offline file (.zip)</button>, so a buyer can make any worksheet or puzzle on their own computer.</p>
       <ol class="plist" id="plist"></ol>
       <p class="note" id="pmsg" role="status"></p>
     </details>
@@ -2704,7 +2705,8 @@ function sheetCSS(scope) {
 }
 function printDoc() {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title()) + '</title>' +
-    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">' +
+    (document.querySelector('style[data-off]') ? '<style>' + [...document.querySelectorAll('style[data-off]')].map(x => x.textContent).join('') + '</style>' :
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">') +
     '<style>@page{margin:.6in' + (S.footer ? ';@bottom-center{content:' + JSON.stringify(copyright()) + ';font:9pt Arial,sans-serif;color:#444}' : '') + '}body{margin:0}' + sheetCSS('body') + '.bar{position:sticky;top:0;background:#f7c600;padding:10px 16px;display:flex;gap:12px;align-items:center;font:600 15px system-ui}.bar button{font:700 15px system-ui;padding:8px 18px;border:2px solid #000;border-radius:6px;background:#000;color:#fff;cursor:pointer}.sheet{max-width:7.3in;margin:0 auto;padding:24px 16px}.pb{break-before:page}@media print{.bar{display:none}.sheet{padding:0;max-width:none}}</style></head><body>' +
     '<div class="bar"><button onclick="print()">Print</button><span>' + (S.versions > 1 ? S.versions + ' versions' : 'The worksheet') + (S.keyPage ? ', then the answer keys on their own pages' : '') + '.</span></div>' +
     sheetsHTML() + '<script>addEventListener("load",function(){setTimeout(function(){print()},400)})<\/script></body></html>';
@@ -3099,7 +3101,8 @@ function renderPuzzlePanel() {
   $('#pselfie').hidden = !(S.pic === 's' && (t === 'mystery' || t === 'portrait'));
   $('#pplay').disabled = !ok; $('#pcopy').disabled = !ok;
   $('#plink').value = ok ? linkFor(specFor(S.view)) : '';
-  $('#pnote').textContent = location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
+  $('#pnote').textContent = window.TP_OFFLINE ? 'Press “Preview as a student” to play this on your projector. To give students a copy they can open on their own devices, add it to an offline game pack below.' :
+    location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
     framed ? 'Students can open this link once you share this page publicly from Claude (Share, then anyone with the link). Some school networks block claude.ai, so for class use, put the file on your own website and copy links from there.' :
     HOST ? 'Students can open this link on any computer or Chromebook. It runs through Google, so school laptops that block other sites usually allow it.' :
     'Students can open this link on any computer or Chromebook.';
@@ -3157,7 +3160,7 @@ async function appSource() {
   if (!HOST && !framed && /^https?:$/.test(location.protocol)) { try { const t = await getText(location.href.split('#')[0].split('?')[0]); if (/MathGen/.test(t)) return t; } catch (e) {} }
   return getText(SRC_URL);
 }
-async function offlineHTML(pack) {
+async function offlineHTML(pack, withPdf) {
   const full = await appSource(), cut = full.indexOf('</head>');
   if (cut < 0 || !/MathGen/.test(full)) throw new Error('app source');
   /* Only the page's own <head> links are swapped: the print window's HTML, inside the script, keeps its links. */
@@ -3171,12 +3174,13 @@ async function offlineHTML(pack) {
   }));
   const scRe = /<script src="(https:\/\/cdnjs[^"]+katex[^"]+)"><\/script>/, km = src.match(scRe);
   const kjs = km ? await getText(km[1]) : '';
-  const data = JSON.stringify({ name: pack.name, games: pack.games }).replace(/</g, '\\u003c');
+  const pdf = withPdf ? await getText(PDF_LIB) : '';
+  const data = JSON.stringify(pack.games ? { name: pack.name, games: pack.games } : { name: pack.name, app: true }).replace(/</g, '\\u003c');
   head = head.replace(/<link rel="preconnect"[^>]*>/g, '')
-    .replace(linkRe, (m, u) => '<style>' + css[u] + '</style>')
+    .replace(linkRe, (m, u) => '<style data-off>' + css[u] + '</style>')
     .replace('<meta charset="utf-8">', () => '<meta charset="utf-8">\n<script>window.TP_OFFLINE = ' + data + ';<\/script>')
     .replace(/<title>[^<]*<\/title>/, () => '<title>' + esc(pack.name) + '</title>');
-  src = src.replace(scRe, () => '<script>' + kjs.replace(/<\/script/gi, '<\\/script') + '<\/script>');
+  src = src.replace(scRe, () => '<script>' + kjs.replace(/<\/script/gi, '<\\/script') + '<\/script>' + (pdf ? '\n<script>' + pdf.replace(/<\/script/gi, '<\\/script') + '<\/script>' : ''));
   return head + src;
 }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -3227,6 +3231,38 @@ $('#pzip').addEventListener('click', async () => {
   } catch (e) { $('#pmsg').textContent = 'The pack couldn’t be built, because a file it needs didn’t download. Check the internet connection and try again.'; }
   btn.disabled = false;
 });
+
+function appReadme() {
+  return ['Teacher\u2019s Pet (offline)', '',
+    'How to open it',
+    '  1. Unzip this folder (on Windows: right-click, Extract All. On a Mac: double-click).',
+    '  2. Double-click "Teacher\u2019s Pet.html". It opens in your web browser, with no account or website.', '',
+    'What you can do',
+    '  - Make practice sets and tests with answer keys for any course and topic, then print them or save PDFs.',
+    '  - Turn any worksheet into a puzzle (escape room, battleship, tug-of-war, memory match and more) and play it on the projector with "Preview as a student".',
+    '  - Build offline game packs to share with students (this step needs an internet connection).', '',
+    'Good to know',
+    '  - Chrome or Microsoft Edge work best.',
+    '  - Student links only open on the computer that has this file. For students\u2019 own devices, print the worksheet or make a game pack.',
+    '  - Your settings are saved in the browser on this computer.', '',
+    'Terms of use',
+    '  Licensed for one teacher\u2019s own classroom. Please don\u2019t share or post the file; send colleagues to the store instead.', '',
+    '\u00a9 Teacher\u2019s Pet.', ''].join('\r\n');
+}
+$('#pfull').addEventListener('click', async () => {
+  const btn = $('#pfull'); if (btn.disabled) return; btn.disabled = true; $('#pmsg').textContent = 'Building the offline app. This takes a few seconds…';
+  try {
+    const html = await offlineHTML({ name: 'Teacher\u2019s Pet' }, true), folder = 'Teacher\u2019s Pet';
+    const zip = makeZip([{ name: folder + '/Teacher\u2019s Pet.html', data: html }, { name: folder + '/Read me first.txt', data: appReadme() }]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = 'Teachers Pet offline.zip'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('#pmsg').textContent = 'Downloaded Teachers Pet offline.zip (' + Math.round(zip.size / 1024) + ' KB). Unzip it and double-click “Teacher’s Pet.html” to try it.';
+  } catch (e) { $('#pmsg').textContent = 'The app couldn’t be built, because a file it needs didn’t download. Check the internet connection and try again.'; }
+  btn.disabled = false;
+});
+/* The whole app as a downloaded file: everything works, but student links only open on this computer. */
+const OFFAPP = !!(window.TP_OFFLINE && window.TP_OFFLINE.app);
+if (OFFAPP) { $('#fullrow').hidden = true; $('#pcopy').hidden = true; $('label[for="plink"]').hidden = true; }
 
 /* In a downloaded pack, the page is a game menu instead of the worksheet builder. */
 const OFF = window.TP_OFFLINE && Array.isArray(window.TP_OFFLINE.games) && window.TP_OFFLINE.games.length ? window.TP_OFFLINE : null;
