@@ -159,6 +159,7 @@ select.field option{color:#161616;background:#fff}
     <button type="button" class="btn" id="print" hidden>Print</button>
     <button type="button" class="btn" id="pdf" hidden>Download PDF</button>
     <button type="button" class="btn" id="copy">Copy as text</button>
+    <button type="button" class="btn gform" id="gformbtn" aria-expanded="false" aria-controls="gpanel">Google Form</button>
     <a class="btn jump" href="#settings">Topics and settings</a>
   </div>
   <p class="hint" id="hint" hidden>To print from here, copy the worksheet into Google Docs or Word.</p>
@@ -179,6 +180,17 @@ select.field option{color:#161616;background:#fff}
       <p class="note" id="cres" role="status"></p>
     </details>
   </section>
+  <section class="ppanel gpanel" id="gpanel" hidden aria-labelledby="gtitle">
+    <h3 id="gtitle">Make a Google Form</h3>
+    <p>Turns this worksheet into a Google Form in your own Google Drive. Students answer on any laptop that opens Google Forms. Each question becomes multiple choice with four options, and math is written as plain text, like x² and 3/4.</p>
+    <div class="row"><span>Style</span><div class="seg" role="group" aria-label="Form style"><button type="button" data-gmode="quiz">Quiz (graded)</button><button type="button" data-gmode="escape">Escape room</button></div></div>
+    <p id="gdesc"></p>
+    <p class="note" id="gver" hidden></p>
+    <label class="row" for="gurl"><span>Your Form Maker address</span><input class="field" id="gurl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+    <p class="note">You set up the Form Maker once, in about 10 minutes. <a href="https://github.com/sliggz311/math-puzzles/blob/main/apps-script/FORMS-SETUP.md" target="_blank" rel="noopener">How to set it up</a></p>
+    <div class="tools"><button type="button" class="btn primary" id="gmake">Make the Google Form</button></div>
+    <p class="note" id="gnote" role="status"></p>
+  </section>
   <div class="vtabs" id="vtabs" role="tablist" aria-label="Versions" hidden></div>
   <article class="paper" id="sheet" data-space="medium">
     <div class="shead"><span>Name<span class="blank"></span></span><span>Date<span class="blank"></span></span><span>Period<span class="blank s"></span></span></div>
@@ -196,6 +208,8 @@ select.field option{color:#161616;background:#fff}
 .btn.puz[aria-expanded=true]{background:var(--red);color:#fff}
 .ppanel{background:var(--paper);border:2px solid var(--red);border-radius:10px;padding:18px;margin:0 0 18px;max-width:900px}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
+.btn.gform{border-color:#5b2fa6;color:#5b2fa6}.btn.gform[aria-expanded=true]{background:#5b2fa6;color:#fff}
+.gpanel{border-color:#5b2fa6}.gpanel .seg{max-width:420px}.gpanel .note{margin:0 0 12px}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .pics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid var(--grid);border-radius:8px;background:var(--paper);cursor:pointer;font-weight:700;font-size:14px;min-width:92px}
 .pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -2571,22 +2585,35 @@ function fixChoices() {
 
 /* ---- math rendering ---- */
 function grab(s, i) { let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}') { d--; if (!d) break; } } return [s.slice(i + 1, j), j + 1]; }
-const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', 'x': 'ˣ', 'n': 'ⁿ' };
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', 'x': 'ˣ', 'n': 'ⁿ', 't': 'ᵗ' };
+const SUB = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', 'n': 'ₙ', 'k': 'ₖ', 'x': 'ₓ', 'i': 'ᵢ', '-': '₋', '+': '₊' };
+const SYM = { cdot: '·', times: '×', div: '÷', pi: 'π', le: '≤', ge: '≥', ne: '≠', neq: '≠', leq: '≤', geq: '≥', pm: '±', approx: '≈', rightarrow: '→', Rightarrow: '⇒', to: '→', infty: '∞', cup: '∪', cap: '∩',
+  langle: '⟨', rangle: '⟩', mu: 'μ', sigma: 'σ', theta: 'θ', alpha: 'α', beta: 'β', Delta: 'Δ', circ: '°', lt: '<', gt: '>', quad: '  ', displaystyle: '' };
 function plain(t) {
-  t = t.replace(/\\left|\\right/g, '').replace(/\^\{\\circ\}/g, '°');
+  t = t.replace(/\\left|\\right/g, '').replace(/\^\{\\circ\}/g, '°').replace(/\{,\}/g, ',').replace(/\{\}/g, '');
   t = t.replace(/\\begin\{array\}\{[^}]*\}([\s\S]*?)\\end\{array\}/g, (m, body) => '\n' + body.split('\\\\').map(r => r.replace('\\hline', '').split('&').map(c => plain(c.trim()))).map(r => '   ' + r[0] + ' | ' + r.slice(1).join('   ')).join('\n'));
   t = t.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (m, body) => '\n' + body.split('\\\\').map(r => '   ' + plain(r.trim())).join('\n'));
   let out = '', i = 0;
   const wrap = x => /^[\w.√∛π]+$/.test(x) ? x : '(' + x + ')';
+  const arg = j => t[j] === '{' ? grab(t, j) : [t[j] || '', j + 1]; // a {group} or a single character
   while (i < t.length) {
-    if (t.startsWith('\\frac', i)) { const [a, j] = grab(t, i + 5), [b, k] = grab(t, j); out += wrap(plain(a)) + '/' + wrap(plain(b)); i = k; }
+    if (t.startsWith('\\frac', i)) { const [a, j] = grab(t, i + 5), [b, k] = grab(t, j); out += wrap(plain(a)) + '/' + wrap(plain(b)); i = k; if (/[A-Za-z\\]/.test(t[i] || '')) out += ' '; }
     else if (t.startsWith('\\sqrt[3]', i)) { const [a, j] = grab(t, i + 8); out += '∛' + wrap(plain(a)); i = j; }
     else if (t.startsWith('\\sqrt', i)) { const [a, j] = grab(t, i + 5); out += '√' + wrap(plain(a)); i = j; }
     else if (t.startsWith('\\overline', i)) { const [a, j] = grab(t, i + 9); out += [...plain(a)].map(c => c + '̅').join(''); i = j; }
+    else if (/^\\(text|mathrm|mathbf|textbf|operatorname)\{/.test(t.slice(i, i + 14))) { const [a, j] = grab(t, t.indexOf('{', i)); out += plain(a); i = j; }
+    else if (t.startsWith('\\hat{', i) || t.startsWith('\\bar{', i)) { const [a, j] = grab(t, i + 4); out += plain(a) + (t[i + 1] === 'h' ? '̂' : '̄'); i = j; }
+    else if (t.startsWith('\\lim_{', i)) { const [a, j] = grab(t, i + 5); out += 'lim(' + plain(a).replace(/\s*→\s*/, '→') + ')'; i = j; }
+    else if (t.startsWith('\\int_', i)) { const [a, j] = arg(i + 5); let b = '', k = j; if (t[j] === '^') [b, k] = arg(j + 1); out += '∫ from ' + plain(a) + ' to ' + plain(b) + ' of'; i = k; }
+    else if (t.startsWith('\\int', i)) { out += '∫'; i += 4; }
     else if (t.startsWith('^{', i)) { const [a, j] = grab(t, i + 1); const p = plain(a); out += [...p].every(c => SUP[c]) ? [...p].map(c => SUP[c]).join('') : '^(' + p + ')'; i = j; }
-    else { out += t[i]; i++; }
+    else if (t.startsWith('_{', i)) { const [a, j] = grab(t, i + 1); const p = plain(a); out += [...p].every(c => SUB[c]) ? [...p].map(c => SUB[c]).join('') : '_(' + p + ')'; i = j; }
+    else if (t[i] === '_' && SUB[t[i + 1]]) { out += SUB[t[i + 1]]; i += 2; }
+    else if (t[i] === '\\' && /[{}$%,; ]/.test(t[i + 1] || '')) { out += t[i + 1] === ',' || t[i + 1] === ';' ? ' ' : t[i + 1]; i += 2; }
+    else if (t[i] === '\\' && /[A-Za-z]/.test(t[i + 1] || '')) { const w = t.slice(i + 1).match(/^[A-Za-z]+/)[0]; out += w in SYM ? SYM[w] : w; i += 1 + w.length; }
+    else { if (t[i] !== '{' && t[i] !== '}') out += t[i]; i++; } // bare braces only group things
   }
-  return out.replace(/\\cdot/g, '·').replace(/\\pi/g, 'π').replace(/\\le\b/g, '≤').replace(/\\ge\b/g, '≥').replace(/\\ne\b/g, '≠').replace(/\\pm/g, '±').replace(/\\approx/g, '≈').replace(/\\rightarrow/g, '→').replace(/\\%/g, '%').replace(/\\\{/g, '{').replace(/\\\}/g, '}').replace(/_1/g, '₁').replace(/_2/g, '₂').replace(/\\,/g, ' ');
+  return out;
 }
 const hasK = () => typeof katex !== 'undefined';
 function tex(t, display) { if (hasK()) { try { return katex.renderToString((display ? '' : '\\displaystyle ') + t, { throwOnError: false, displayMode: !!display }); } catch (e) {} } return '<span class="plainmath">' + esc(plain(t)).replace(/\n/g, '<br>') + '</span>'; }
@@ -2655,6 +2682,7 @@ function render() {
   $('#keybtn').setAttribute('aria-pressed', String(S.key)); $('#keybtn').textContent = S.key ? 'Hide answers' : 'Show answers';
   save();
   if (typeof renderPuzzlePanel === 'function') renderPuzzlePanel();
+  if (typeof renderFormPanel === 'function') renderFormPanel();
 }
 
 /* ---- printable markup, shared by Print and PDF ---- */
@@ -2828,6 +2856,61 @@ $('#pdf').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(url), 60000); status('PDF saved to your downloads.');
 });
 
+
+/* ================= Google Form =================
+   The teacher's own Form Maker (apps-script/FormMaker.gs, a web app in their Google account) builds the form.
+   The worksheet goes to it as a normal form post in a new tab, so the teacher's Google sign-in comes along. */
+const FM_KEY = 'tp.formMaker';
+const FM_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+const GMODES = {
+  quiz: 'A graded quiz. Google Forms scores it for you, and after they submit, students see the right answer and the work for each one they missed.',
+  escape: 'A self-checking escape room. One question per page, and a wrong answer sends the student back to try again, so they can only finish by getting every lock right. Forms doesn’t score this style.'
+};
+const gmode = () => S.gform === 'escape' ? 'escape' : 'quiz';
+function fmUrl() { try { return localStorage.getItem(FM_KEY) || ''; } catch (e) { return ''; } }
+function renderFormPanel() {
+  const panel = $('#gpanel'); if (panel.hidden) return;
+  for (const b of panel.querySelectorAll('[data-gmode]')) b.setAttribute('aria-pressed', String(b.dataset.gmode === gmode()));
+  $('#gdesc').textContent = GMODES[gmode()];
+  $('#gver').hidden = S.versions < 2;
+  $('#gver').textContent = 'This makes a form from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
+  if (document.activeElement !== $('#gurl')) $('#gurl').value = fmUrl();
+}
+function formData() {
+  const v = S.view, escape = gmode() === 'escape', one = s => plainText(s).replace(/\s*\n\s*/g, '; ').trim();
+  return {
+    v: 1, mode: gmode(), showWork: true, askName: true,
+    title: title() + (S.versions > 1 ? ' (Version ' + LET[v] + ')' : '') + (escape ? ': Escape Room' : ''),
+    description: subLine(v) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? '\n' + copyright() : ''),
+    items: probs(v).map(p => {
+      const c = G.choices(p), right = one(c.opts[c.correct]), opts = [...new Set(c.opts.map(one))]; // Forms refuses repeated choices
+      return { q: one(p.q), help: p.m ? plain(p.m).replace(/^\n+/, '') : '', choices: opts, correct: opts.indexOf(right),
+        work: (p.w || []).map(one).join('\n') };
+    })
+  };
+}
+$('#gformbtn').addEventListener('click', () => { const p = $('#gpanel'); p.hidden = !p.hidden; $('#gformbtn').setAttribute('aria-expanded', String(!p.hidden)); renderFormPanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
+$('#gpanel').addEventListener('click', e => {
+  const m = e.target.closest('[data-gmode]'); if (!m) return;
+  S.gform = m.dataset.gmode; save(); renderFormPanel(); m.focus();
+});
+$('#gurl').addEventListener('change', () => {
+  const u = $('#gurl').value.trim().replace(/\/dev$/, '/exec');
+  $('#gurl').value = u;
+  try { if (u) localStorage.setItem(FM_KEY, u); else localStorage.removeItem(FM_KEY); } catch (e) {}
+  $('#gnote').textContent = !u || FM_RE.test(u) ? '' : 'That doesn’t look like a Form Maker address. It starts with https://script.google.com/ and ends in /exec.';
+});
+$('#gmake').addEventListener('click', () => {
+  const u = $('#gurl').value.trim().replace(/\/dev$/, '/exec');
+  if (!FM_RE.test(u)) { $('#gnote').textContent = u ? 'That doesn’t look like a Form Maker address. It starts with https://script.google.com/ and ends in /exec.' : 'Paste your Form Maker address first. The link above shows how to set it up.'; $('#gurl').focus(); return; }
+  if (!probs().length) { $('#gnote').textContent = 'Pick some topics first, so the worksheet has questions.'; return; }
+  try { localStorage.setItem(FM_KEY, u); } catch (e) {}
+  const f = document.createElement('form'), inp = document.createElement('input');
+  f.method = 'post'; f.action = u; f.target = '_blank'; f.acceptCharset = 'UTF-8'; f.hidden = true;
+  inp.type = 'hidden'; inp.name = 'data'; inp.value = JSON.stringify(formData());
+  f.appendChild(inp); document.body.appendChild(f); f.submit(); f.remove();
+  $('#gnote').textContent = 'Making your form in a new tab. It takes about 10 seconds, then the tab shows the form’s links.';
+});
 
 /* ================= puzzles ================= */
 const ARTIFACT_URL = 'https://claude.ai/artifact/KWX9PYWxofbKJ1qUFZTJge';
