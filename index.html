@@ -45,6 +45,7 @@ button,input{font:inherit;color:inherit}
 .seg{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
 .seg button{flex:1;min-height:44px;padding:6px 8px;background:transparent;border:0;border-left:2px solid var(--ink);font-weight:700;cursor:pointer;line-height:1.15}
 .seg button:first-child{border-left:0}
+.seg.fit button{flex:1 1 auto;padding:6px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #courses{flex-wrap:wrap}#courses button{flex:1 1 45%;border:0;box-shadow:inset 0 0 0 1px var(--ink)}
 details{border-top:1px solid var(--grid)}details:last-child{border-bottom:1px solid var(--grid)}
@@ -70,7 +71,7 @@ select.field{appearance:none;background:var(--paper) url("data:image/svg+xml,%3C
 select.field option{color:#161616;background:#fff}
 .note{margin:-8px 0 6px;color:var(--muted);font-size:14px}
 .sol{color:var(--muted);font-size:13px;white-space:nowrap;margin-left:6px}
-.check{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--ink)}
+.check{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}.check input{width:20px;height:20px;flex:none;accent-color:var(--ink)}
 .btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--ink);color:var(--paper)}
@@ -93,7 +94,7 @@ select.field option{color:#161616;background:#fff}
     <div class="stepper"><button type="button" id="minus" data-step="-1" aria-label="Fewer problems">−</button><input id="n" type="number" min="1" max="40" value="12" inputmode="numeric" aria-label="Number of problems"><button type="button" id="plus" data-step="1" aria-label="More problems">+</button></div>
   </div>
   <div class="row"><span>Difficulty</span>
-    <div class="seg" role="group" aria-label="Difficulty"><button type="button" id="d1" data-set="d:1">Easy</button><button type="button" id="d2" data-set="d:2" aria-pressed="true">Standard</button><button type="button" id="d3" data-set="d:3">Challenge</button></div>
+    <div class="seg fit" role="group" aria-label="Difficulty"><button type="button" id="d1" data-set="d:1">Foundations</button><button type="button" id="d2" data-set="d:2" aria-pressed="true">Standard</button><button type="button" id="d3" data-set="d:3">Challenge</button></div>
   </div>
   <div class="row"><span>Versions</span>
     <div class="seg" role="group" aria-label="Versions"><button type="button" id="v1" data-set="versions:1" aria-pressed="true">1</button><button type="button" id="v2" data-set="versions:2">2</button><button type="button" id="v3" data-set="versions:3">3</button><button type="button" id="v4" data-set="versions:4">4</button></div>
@@ -109,6 +110,8 @@ select.field option{color:#161616;background:#fff}
   </div>
   <label class="row" for="title"><span>Worksheet title</span><input class="field" id="title" type="text" autocomplete="off"></label>
   <label class="check" for="keypage"><input type="checkbox" id="keypage" checked> Add answer key pages when printing</label>
+  <label class="check" for="autonew"><input type="checkbox" id="autonew" checked> New numbers when I change the difficulty</label>
+  <label class="check" for="footer"><input type="checkbox" id="footer"> Add a © Teacher’s Pet footer (for worksheets to sell)</label>
   <div class="row" style="margin-top:12px"><span>Worksheet code</span>
     <div class="codeRow"><input class="field" id="code" type="text" inputmode="numeric" aria-label="Worksheet code"><button type="button" class="btn" id="loadcode">Load</button></div>
     <small style="color:var(--muted)">Same code and settings bring back the same worksheet.</small>
@@ -141,6 +144,7 @@ select.field option{color:#161616;background:#fff}
 .probs li:hover .swap,.swap:focus-visible{opacity:1;color:var(--ink)}
 .swap svg{width:20px;height:20px}
 .empty{color:var(--muted);grid-column:1/-1}
+.cfoot{margin:10px 0 0;text-align:center;font-size:13px;color:var(--muted)}.cfoot[hidden]{display:none}
 .sfoot{margin-top:24px;padding-top:12px;border-top:1px solid var(--grid);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .katex{font-size:1.08em}
 .plainmath{font-family:"Times New Roman",serif;font-style:italic}
@@ -182,6 +186,7 @@ select.field option{color:#161616;background:#fff}
     <p class="ssub" id="ssub"></p>
     <ol class="probs" id="probs"></ol>
     <div class="sfoot"><span id="scode"></span><span>Hover a problem and press ↻ to swap it.</span></div>
+    <p class="cfoot" id="cfoot" hidden></p>
   </article>
 </section>
 </div></main>
@@ -328,7 +333,9 @@ function rng(seed) {
     nz: (lo, hi) => { let v; do { v = lo + Math.floor(f() * (hi - lo + 1)); } while (v === 0); return v; },
     pick: a => a[Math.floor(f() * a.length)],
     chance: p => f() < p,
-    shuffle: a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    shuffle: a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+    // problem type: random on old worksheets; on newer ones (r.gv) a worksheet cycles through the list so every type shows up
+    kind: a => { const v = a[Math.floor(f() * a.length)]; return r.gv && r.slot != null ? a[r.slot % a.length] : v; }
   };
   return r;
 }
@@ -508,7 +515,7 @@ function orderReals(r, d) {
 function percents(r, d) {
   const nm = r.pick(NAMES);
   const item = r.pick(['jacket', 'backpack', 'video game', 'skateboard', 'lamp', 'pair of headphones', 'bike helmet', 'board game']);
-  const t = r.pick(d === 1 ? ['discount', 'tax', 'tip'] : d === 2 ? ['discount', 'tax', 'tip', 'markup', 'change'] : ['change', 'combo', 'interest', 'markup', 'reverse']);
+  const t = r.kind(d === 1 ? ['discount', 'tax', 'tip'] : d === 2 ? ['discount', 'tax', 'tip', 'markup', 'change'] : ['change', 'combo', 'interest', 'markup', 'reverse']);
   const an = /^[aeiou]/.test(item) ? 'An ' : 'A ';
   if (t === 'discount') { const p = r.pick([10, 15, 20, 25, 30, 40, 50]), x = r.int(4, 30) * 5; return { q: an + item + ' costs ' + usd(x) + '. It is on sale for ' + p + '% off. What is the sale price?', a: cents(x * (100 - p) / 100), w: ['Discount: ' + p + '% of ' + usd(x) + ' is ' + cents(x * p / 100) + '.', 'Sale price: ' + usd(x) + ' − ' + cents(x * p / 100) + ' = ' + cents(x * (100 - p) / 100) + '.'] }; }
   if (t === 'tax') { const p = r.pick([5, 6, 7, 8]), c = r.int(1200, 9000); return { q: nm + ' buys a' + (an === 'An ' ? 'n ' : ' ') + item + ' for ' + cents(c / 100) + '. The sales tax is ' + p + '%. What is the total cost?', a: cents((c + Math.round(c * p / 100)) / 100), w: ['Tax: ' + p + '% of ' + cents(c / 100) + ' is ' + cents(Math.round(c * p / 100) / 100) + ' (rounded to the nearest cent).', 'Total: ' + cents(c / 100) + ' + ' + cents(Math.round(c * p / 100) / 100) + ' = ' + cents((c + Math.round(c * p / 100)) / 100) + '.'] }; }
@@ -551,7 +558,7 @@ function distribute(r, d) {
 }
 
 function intExponents(r, d) {
-  const t = r.pick(d === 1 ? ['neg', 'zero', 'sq'] : ['neg', 'zero', 'sq', 'frac', 'prod']);
+  const t = r.kind(d === 1 ? ['neg', 'zero', 'sq'] : ['neg', 'zero', 'sq', 'frac', 'prod']);
   if (t === 'neg') { const b = r.int(2, 5), n = r.int(1, b > 3 ? 2 : 3); return { q: 'Evaluate ' + M(b + '^{-' + n + '}') + '.', a: M('\\frac{1}{' + b ** n + '}'), w: ['A negative exponent means one over the positive power: ' + M(b + '^{-' + n + '} = \\frac{1}{' + b + '^{' + n + '}} = \\frac{1}{' + b ** n + '}') + '.'] }; }
   if (t === 'zero') { const b = r.int(2, 12), f = r.pick(d === 1 ? ['p', 'n'] : ['p', 'n', 'm']); const z = ['Any nonzero number raised to the zero power is 1.']; return f === 'p' ? { q: 'Evaluate ' + M(b + '^{0}') + '.', a: M('1'), w: z } : f === 'n' ? { q: 'Evaluate ' + M('(-' + b + ')^{0}') + '.', a: M('1'), w: ['The base is ' + M(-b) + '. ' + z[0]] } : { q: 'Evaluate ' + M('-' + b + '^{0}') + '.', a: M('-1'), w: ['The exponent belongs to ' + M(b) + ' only: ' + M(b + '^{0} = 1') + '.', 'The negative sign stays: ' + M('-1') + '.'] }; }
   if (t === 'sq') { const b = r.int(2, 6), n = r.pick([2, 3]), paren = r.chance(0.5); return { q: 'Evaluate ' + M(paren ? '(-' + b + ')^{' + n + '}' : '-' + b + '^{' + n + '}') + '.', a: M(String(paren ? (-b) ** n : -(b ** n))), w: [paren ? 'The parentheses make ' + M(-b) + ' the base: ' + M('(-' + b + ')^{' + n + '} = ' + (-b) ** n) + '.' : 'The exponent belongs to ' + M(b) + ' only: ' + M(b + '^{' + n + '} = ' + b ** n) + ', then apply the negative: ' + M(-(b ** n)) + '.'] }; }
@@ -599,7 +606,7 @@ function inequalities(r, d) {
 
 function wordEq(r, d) {
   const nm = r.pick(NAMES);
-  const t = r.pick(d === 1 ? ['gym', 'taxi', 'save'] : d === 2 ? ['gym', 'taxi', 'save', 'rect', 'plans'] : ['plans', 'rect', 'consec', 'earn', 'plans']);
+  const t = r.kind(d === 1 ? ['gym', 'taxi', 'save'] : d === 2 ? ['gym', 'taxi', 'save', 'rect', 'plans'] : ['plans', 'rect', 'consec', 'earn', 'plans']);
   if (t === 'gym') { const F = r.int(2, 10) * 5, m = r.int(10, 40), x = r.int(2, 12); return { q: 'A gym charges a ' + usd(F) + ' sign-up fee plus ' + usd(m) + ' per month. ' + nm + ' has paid ' + usd(F + m * x) + ' in all. Write and solve an equation to find how many months ' + nm + ' has been a member.', a: M(lin([[m, 'x'], [F, '']]) + ' = ' + (F + m * x)) + '; ' + x + ' months', w: ['Let ' + M('x') + ' be the number of months. Monthly cost plus the fee equals the total: ' + M(lin([[m, 'x'], [F, '']]) + ' = ' + (F + m * x)) + '.'].concat(linSteps('x', m, F, 0, F + m * x)) }; }
   if (t === 'taxi') { const b = r.pick([2.5, 3, 3.5, 4]), p = r.pick([1.5, 2, 2.25, 2.5, 3]), x = r.int(3, 15), T = b + p * x; return { q: 'A taxi charges ' + cents(b) + ' to start plus ' + cents(p) + ' per mile. ' + nm + '’s ride cost ' + cents(T) + '. Write and solve an equation to find how many miles the ride was.', a: M(dec(p) + 'x + ' + dec(b) + ' = ' + dec(T)) + '; ' + x + ' miles', w: ['Let ' + M('x') + ' be the miles. Cost per mile times miles, plus the starting charge, equals the total.'].concat(linSteps('x', p, b, 0, T)) }; }
   if (t === 'save') { const s = r.int(2, 20) * 5, w = r.int(5, 25), x = r.int(3, 20), G = s + w * x; return { q: nm + ' has ' + usd(s) + ' and saves ' + usd(w) + ' each week. Write and solve an equation to find how many weeks it will take to have ' + usd(G) + '.', a: M(lin([[w, 'x'], [s, '']]) + ' = ' + G) + '; ' + x + ' weeks', w: ['Let ' + M('x') + ' be the weeks. Savings plus the weekly amount times weeks equals the goal.'].concat(linSteps('x', w, s, 0, G)) }; }
@@ -611,7 +618,7 @@ function wordEq(r, d) {
 }
 
 function relations(r, d) {
-  const n = d === 1 ? 4 : 5, isF = r.chance(0.55);
+  const n = d === 1 ? 4 : 5, isF = r.gv ? r.kind([true, false]) : r.chance(0.55);
   const pool = r.shuffle(Array.from({ length: 16 }, (_, i) => i - 6));
   let xs = pool.slice(0, n), ys = xs.map(() => r.int(-8, 9)), dup = null;
   if (!isF) { dup = xs[0]; xs[n - 1] = dup; while (ys[n - 1] === ys[0]) ys[n - 1] = r.int(-8, 9); }
@@ -626,7 +633,7 @@ function relations(r, d) {
 }
 
 function slopeInt(r, d) {
-  const t = d === 1 ? r.pick(['read', 'shift', 'read']) : d === 2 ? r.pick(['table', 'read', 'table', 'shift']) : r.pick(['table', 'points', 'points']);
+  const t = d === 1 ? r.kind(['read', 'shift', 'read']) : d === 2 ? r.kind(['table', 'read', 'table', 'shift']) : r.kind(['table', 'points', 'points']);
   if (t === 'read') { const mn = r.nz(-6, 6), md = d === 1 ? 1 : r.pick([1, 1, 2, 3, 4]), b = r.int(-9, 9); return { q: 'Identify the slope and y-intercept of ' + M('y = ' + lineRHS(mn, md, b)) + '.', a: 'Slope ' + M(fr(mn, md)) + '; y-intercept ' + M(String(b)), w: ['In ' + M('y = mx + b') + ', the coefficient of x is the slope and the constant is the y-intercept.', 'Slope ' + M(fr(mn, md)) + ', y-intercept ' + M(b) + '.'] }; }
   if (t === 'shift') { const m = r.nz(-5, 5), b = r.nz(-9, 9); return { q: 'How does the graph of ' + M('y = ' + lineRHS(m, 1, b)) + ' compare to the graph of ' + M('y = ' + lineRHS(m, 1, 0)) + '?', a: 'Same slope; shifted ' + (b > 0 ? 'up ' : 'down ') + Math.abs(b) + ' units', w: ['Both lines have slope ' + M(m) + ', so they are parallel.', 'Adding ' + M(b) + ' to every y-value moves the line ' + (b > 0 ? 'up ' : 'down ') + Math.abs(b) + ' units.'] }; }
   if (t === 'table') { const m = r.nz(-5, 5), b = r.int(-9, 9), x0 = r.int(-3, 1), step = d === 3 ? 2 : 1; const xs = [0, 1, 2, 3].map(i => x0 + i * step); return { q: 'Write an equation in slope-intercept form for the linear function in the table.', m: htbl(xs, xs.map(x => m * x + b)), a: M('y = ' + lineRHS(m, 1, b)), w: ['Slope: y changes by ' + M(m * step) + ' each time x goes up ' + step + ', so ' + M('m = \\frac{' + m * step + '}{' + step + '} = ' + m) + '.', 'y-intercept: use the first row, ' + M('b = y - mx = ' + (m * x0 + b) + ' - (' + m + ')(' + x0 + ') = ' + b) + '.', 'Equation: ' + M('y = ' + lineRHS(m, 1, b)) + '.'] }; }
@@ -636,7 +643,7 @@ function slopeInt(r, d) {
 }
 
 function linContext(r, d) {
-  const t = r.pick(['plumber', 'plant', 'tank', 'bowling', 'taxi']);
+  const t = r.kind(['plumber', 'plant', 'tank', 'bowling', 'taxi']);
   let b, m, x, unitX, txt, ylab, slopeMeans, intMeans, money = true;
   if (t === 'plumber') { b = r.int(4, 12) * 5; m = r.int(5, 16) * 5; x = r.int(2, 6); unitX = 'hours'; txt = 'A plumber charges a ' + usd(b) + ' service fee plus ' + usd(m) + ' per hour.'; ylab = 'the total cost y for x hours'; slopeMeans = usd(m) + ' per hour'; intMeans = usd(b) + ' service fee'; }
   else if (t === 'plant') { b = r.int(2, 15); m = r.int(2, 6); x = r.int(3, 10); unitX = 'weeks'; money = false; txt = 'A plant is ' + b + ' cm tall and grows ' + m + ' cm each week.'; ylab = 'the height y after x weeks'; slopeMeans = 'grows ' + m + ' cm per week'; intMeans = 'starting height ' + b + ' cm'; }
@@ -680,7 +687,7 @@ function isRight(r, d) {
 }
 
 function pythWord(r, d) {
-  const t = r.pick(['ladder', 'tv', 'walk', 'ramp', 'field']);
+  const t = r.kind(['ladder', 'tv', 'walk', 'ramp', 'field']);
   let a, b, c, exact = true;
   if (d < 3) { const k = r.pick([1, 2, 3]); [a, b, c] = r.pick(d === 1 ? TRIPLES.slice(0, 3).concat([[6, 8, 10]]) : TRIPLES).map(v => v * k); }
   else { exact = false; do { a = r.int(3, 20); b = r.int(3, 20); } while (Number.isInteger(Math.hypot(a, b))); c = Math.hypot(a, b); }
@@ -711,7 +718,7 @@ function angles(r, d) {
 
 function solids(r, d) {
   const u = r.pick(UNITS);
-  const t = r.pick(d === 1 ? ['cone', 'pyr', 'cyl'] : d === 2 ? ['cone', 'pyr', 'pyrsa', 'cone'] : ['compare', 'pyrsa', 'coneh', 'pyr']);
+  const t = r.kind(d === 1 ? ['cone', 'pyr', 'cyl'] : d === 2 ? ['cone', 'pyr', 'pyrsa', 'cone'] : ['compare', 'pyrsa', 'coneh', 'pyr']);
   const piAns = (n, dd) => { const c = fr(n, dd); const v = n / dd * Math.PI; return M((c === '1' ? '' : c) + '\\pi \\approx ' + v.toFixed(1)); };
   if (t === 'cone') { const rr = r.int(2, 9), h = d === 1 ? 3 * r.int(1, 5) : r.int(3, 15); return { q: 'Find the volume of a cone with radius ' + rr + ' ' + u + ' and height ' + h + ' ' + u + '. Give the answer in terms of ' + M('\\pi') + ' and rounded to the nearest tenth.', a: piAns(rr * rr * h, 3) + ' cubic ' + u, w: ['Use ' + M('V = \\frac{1}{3}\\pi r^{2}h') + '.', M('V = \\frac{1}{3}\\pi(' + rr + ')^{2}(' + h + ') = ' + (fr(rr * rr * h, 3) === '1' ? '' : fr(rr * rr * h, 3)) + '\\pi \\approx ' + (rr * rr * h / 3 * Math.PI).toFixed(1)) + '.'] }; }
   if (t === 'cyl') { const rr = r.int(2, 8), h = r.int(2, 12); return { q: 'Find the volume of a cylinder with radius ' + rr + ' ' + u + ' and height ' + h + ' ' + u + '. Give the answer in terms of ' + M('\\pi') + ' and rounded to the nearest tenth.', a: piAns(rr * rr * h, 1) + ' cubic ' + u, w: ['Use ' + M('V = \\pi r^{2}h') + '.', M('V = \\pi(' + rr + ')^{2}(' + h + ') = ' + rr * rr * h + '\\pi \\approx ' + (rr * rr * h * Math.PI).toFixed(1)) + '.'] }; }
@@ -739,7 +746,7 @@ function transform(r, d) {
 }
 
 function probability(r, d) {
-  const t = r.pick(d === 1 ? ['coin', 'bag-r'] : d === 2 ? ['bag-r', 'bag-n', 'coin', 'cards'] : ['bag-n', 'bag-n3', 'bag-same', 'cards']);
+  const t = r.kind(d === 1 ? (r.gv ? ['coin', 'bag-n', 'bag-r'] : ['coin', 'bag-r']) : d === 2 ? ['bag-r', 'bag-n', 'coin', 'cards'] : ['bag-n', 'bag-n3', 'bag-same', 'cards']);
   const cols = ['red', 'blue', 'green'], cnt = cols.map(() => r.int(3, 8)), N = cnt.reduce((s, v) => s + v, 0);
   const bag = 'A bag has ' + cnt[0] + ' red, ' + cnt[1] + ' blue, and ' + cnt[2] + ' green marbles. ';
   if (t === 'coin') {
@@ -817,13 +824,15 @@ function compound(r, d) {
 
 function slope2(r, d) {
   const x1 = r.int(-9, 9), y1 = r.int(-9, 9);
-  if (d === 3 && r.chance(0.3)) {
-    const vert = r.chance(0.5), o = r.nz(-8, 8);
+  const k = r.gv && d === 3 ? r.kind(['pos', 'zero', 'neg', 'undef']) : null; // newer sheets: every kind of slope shows up
+  if (k ? k === 'zero' || k === 'undef' : d === 3 && r.chance(0.3)) {
+    const vert = k ? k === 'undef' : r.chance(0.5), o = r.nz(-8, 8);
     const P2 = vert ? [x1, y1 + o] : [x1 + o, y1];
     return { q: 'Find the slope of the line through ' + M(pt(x1, y1)) + ' and ' + M(pt(P2[0], P2[1])) + '. Is it positive, negative, zero, or undefined?', a: vert ? 'Undefined (vertical line)' : M('0') + ' (horizontal line)', w: [vert ? 'The x-values are the same, so the change in x is 0. Dividing by zero is undefined, so the line is vertical.' : 'The y-values are the same, so the change in y is 0, and ' + M('m = \\frac{0}{' + (P2[0] - x1) + '} = 0') + '.'] };
   }
   let dx, dy;
   if (d === 1) { const m = r.nz(-5, 5); dx = r.nz(-4, 4); dy = m * dx; } else { dx = r.nz(-9, 9); dy = r.nz(-9, 9); }
+  if (k && (dx * dy > 0) !== (k === 'pos')) dy = -dy;
   const x2 = x1 + dx, y2 = y1 + dy, m = fr(dy, dx);
   return { q: 'Find the slope of the line through ' + M(pt(x1, y1)) + ' and ' + M(pt(x2, y2)) + (d === 3 ? '. Is it positive, negative, zero, or undefined?' : '.'), a: M('m = ' + m) + (d === 3 ? (dy * dx > 0 ? ' (positive)' : ' (negative)') : ''), w: ['Use ' + M('m = \\frac{y_2 - y_1}{x_2 - x_1}') + '.', M('m = \\frac{' + y2 + ' - (' + y1 + ')}{' + x2 + ' - (' + x1 + ')} = \\frac{' + dy + '}{' + dx + '}' + (fr(dy, dx) !== '\\frac{' + dy + '}{' + dx + '}' ? ' = ' + fr(dy, dx) : '')) + '.'] };
 }
@@ -918,7 +927,7 @@ function systems(r, d) {
 }
 
 function sysWord(r, d) {
-  const t = r.pick(d === 1 ? ['numbers', 'tickets'] : ['tickets', 'coins', 'fruit', 'numbers']);
+  const t = r.kind(d === 1 ? ['numbers', 'tickets'] : ['tickets', 'coins', 'fruit', 'numbers']);
   if (t === 'numbers') { const y0 = r.int(2, 30), x0 = y0 + r.int(1, 25); return { q: 'The sum of two numbers is ' + (x0 + y0) + ' and their difference is ' + (x0 - y0) + '. Write a system and find the numbers.', a: M(sys('x + y = ' + (x0 + y0), 'x - y = ' + (x0 - y0))) + '; ' + x0 + ' and ' + y0, w: ['Add the equations: ' + M('2x = ' + 2 * x0) + ', so ' + M('x = ' + x0) + '.', 'Then ' + M('y = ' + (x0 + y0) + ' - ' + x0 + ' = ' + y0) + '.'] }; }
   if (t === 'tickets') { const A = r.int(8, 15), S = r.int(3, A - 2), a0 = r.int(20, 120), s0 = r.int(20, 150); return { q: 'A school sold ' + (a0 + s0) + ' tickets to its play for a total of ' + usd(A * a0 + S * s0) + '. Adult tickets cost ' + usd(A) + ' and student tickets cost ' + usd(S) + '. How many of each kind were sold?', a: M(sys('a + s = ' + (a0 + s0), A + 'a + ' + S + 's = ' + (A * a0 + S * s0))) + '; ' + a0 + ' adult, ' + s0 + ' student', w: ['Let ' + M('a') + ' be adult tickets and ' + M('s') + ' student tickets. From the first equation, ' + M('s = ' + (a0 + s0) + ' - a') + '.', 'Substitute: ' + M(A + 'a + ' + S + '(' + (a0 + s0) + ' - a) = ' + (A * a0 + S * s0)) + ', so ' + M((A - S) + 'a = ' + (A * a0 + S * s0 - S * (a0 + s0))) + ' and ' + M('a = ' + a0) + '.', 'Then ' + M('s = ' + (a0 + s0) + ' - ' + a0 + ' = ' + s0) + '.'] }; }
   if (t === 'coins') { const qn = r.int(3, 30), dn = r.int(3, 30), V = 25 * qn + 10 * dn; return { q: r.pick(NAMES) + ' has ' + (qn + dn) + ' coins, all quarters and dimes, worth ' + cents(V / 100) + '. How many of each coin are there?', a: M(sys('q + d = ' + (qn + dn), '0.25q + 0.10d = ' + (V / 100).toFixed(2))) + '; ' + qn + ' quarters, ' + dn + ' dimes', w: ['Work in cents: ' + M('25q + 10d = ' + V) + ' and ' + M('d = ' + (qn + dn) + ' - q') + '.', 'Substitute: ' + M('25q + 10(' + (qn + dn) + ' - q) = ' + V) + ', so ' + M('15q = ' + (V - 10 * (qn + dn))) + ' and ' + M('q = ' + qn) + '.', 'Then ' + M('d = ' + dn) + '.'] }; }
@@ -951,7 +960,7 @@ function monoRaw(c, e) {
 function exponents(r, d) {
   const vs = d === 1 ? ['x'] : r.pick([['x', 'y'], ['a', 'b'], ['m', 'n']]);
   const ex = () => { const o = {}; vs.forEach(v => { o[v] = d === 1 ? r.int(1, 6) : d === 2 ? r.nz(-4, 7) : r.nz(-5, 6); }); return o; };
-  const t = r.pick(d === 3 ? ['combo', 'combo', 'quot', 'pow'] : ['prod', 'quot', 'pow']);
+  const t = r.kind(d === 3 ? ['combo', 'combo', 'quot', 'pow'] : ['prod', 'quot', 'pow']);
   const ask = ' Write the answer with positive exponents.';
   if (t === 'prod') { const c1 = r.nz(-6, 6), c2 = r.nz(-6, 6), e1 = ex(), e2 = ex(), e = {}; vs.forEach(v => { e[v] = e1[v] + e2[v]; }); return { q: 'Simplify ' + M('(' + monoRaw(c1, e1) + ')(' + monoRaw(c2, e2) + ')') + '.' + (d > 1 ? ask : ''), a: M(monoTex(c1 * c2, 1, e)), w: ['Multiply the coefficients: ' + M(c1 + ' \\cdot ' + (c2 < 0 ? '(' + c2 + ')' : c2) + ' = ' + c1 * c2) + '.', 'Same base, so add the exponents: ' + vs.map(v => M(v + '^{' + e1[v] + ' + ' + (e2[v] < 0 ? '(' + e2[v] + ')' : e2[v]) + '} = ' + v + '^{' + e[v] + '}')).join(', ') + '.', 'Write negative exponents as positive ones in the denominator: ' + M(monoTex(c1 * c2, 1, e)) + '.'] }; }
   if (t === 'quot') { const c2 = r.int(1, 6), n1 = d === 3 ? r.nz(-12, 12) : c2 * r.nz(-6, 6), e1 = ex(), e2 = ex(), e = {}; vs.forEach(v => { e[v] = e1[v] - e2[v]; }); return { q: 'Simplify ' + M('\\frac{' + monoRaw(n1, e1) + '}{' + monoRaw(c2, e2) + '}') + '.' + (d > 1 ? ask : ''), a: M(monoTex(n1, c2, e)), w: ['Divide the coefficients: ' + M('\\frac{' + n1 + '}{' + c2 + '} = ' + fr(n1, c2)) + '.', 'Same base, so subtract the exponents: ' + vs.map(v => M(v + '^{' + e1[v] + ' - ' + (e2[v] < 0 ? '(' + e2[v] + ')' : e2[v]) + '} = ' + v + '^{' + e[v] + '}')).join(', ') + '.', 'Write with positive exponents: ' + M(monoTex(n1, c2, e)) + '.'] }; }
@@ -963,8 +972,10 @@ function exponents(r, d) {
 
 const SQF2 = [2, 3, 5, 6, 7, 10, 11, 13, 14, 15], SQF3 = [2, 3, 4, 5, 6, 7, 9, 10];
 function radicals(r, d) {
-  const cube = d >= 2 && r.chance(0.35);
-  if (d === 3 && r.chance(0.5)) {
+  // newer sheets: square and cube roots take turns at every level (Foundations used to have no cube roots)
+  const kk = r.gv ? r.kind(d === 3 ? ['sq', 'cubev', 'sqv', 'cube'] : ['sq', 'cube', 'sq']) : null;
+  const cube = kk ? kk[0] === 'c' : d >= 2 && r.chance(0.35);
+  if (kk ? kk.slice(-1) === 'v' : d === 3 && r.chance(0.5)) {
     const s = r.int(2, cube ? 3 : 6), t = r.pick(cube ? SQF3 : SQF2), k = r.int(cube ? 3 : 2, 9), j = r.int(1, 6), idx = cube ? 3 : 2, n = s ** idx * t;
     const ok = Math.floor(k / idx), ik = k % idx, oj = Math.floor(j / idx), ij = j % idx;
     const outV = (ok ? 'x' + (ok > 1 ? '^{' + ok + '}' : '') : '') + (oj ? 'y' + (oj > 1 ? '^{' + oj + '}' : '') : '');
@@ -972,14 +983,14 @@ function radicals(r, d) {
     const rt = x => idx === 3 ? '\\sqrt[3]{' + x + '}' : '\\sqrt{' + x + '}';
     return { q: 'Simplify ' + M(rt(n + 'x^{' + k + '}' + (j > 1 ? 'y^{' + j + '}' : 'y'))) + '. Assume all variables are positive.', a: M(s + outV + rt(t + inV)), w: ['Split into perfect ' + (idx === 3 ? 'cubes' : 'squares') + ' and what is left: ' + M(n + ' = ' + s ** idx + ' \\cdot ' + t) + '; for each variable, pull out groups of ' + idx + '.', 'Take the root of the perfect parts: ' + M(s + outV) + ' comes out, and ' + M(t + inV) + ' stays inside.'] };
   }
-  const idx = cube ? 3 : 2, s = r.int(2, cube ? 4 : d === 1 ? 6 : 9), t = r.pick(cube ? SQF3 : SQF2), n = s ** idx * t;
+  const idx = cube ? 3 : 2, s = r.int(2, cube ? (d === 1 ? 3 : 4) : d === 1 ? 6 : 9), t = r.pick(cube ? (d === 1 ? [2, 3, 4, 5] : SQF3) : SQF2), n = s ** idx * t;
   const c = d >= 2 && !cube && r.chance(0.4) ? r.int(2, 5) : 1, neg = cube && d === 3 && r.chance(0.5);
   const rt = idx === 3 ? '\\sqrt[3]{' + (neg ? '-' : '') + n + '}' : '\\sqrt{' + n + '}';
   return { q: 'Simplify ' + M((c > 1 ? c : '') + rt) + '.', a: M(rad((neg ? -1 : 1) * c * s, t, idx)), w: ['Find the largest perfect ' + (idx === 3 ? 'cube' : 'square') + ' factor: ' + M(n + ' = ' + s ** idx + ' \\cdot ' + t) + '.', M((idx === 3 ? '\\sqrt[3]{' + s ** idx + '}' : '\\sqrt{' + s ** idx + '}') + ' = ' + s) + ', so the root is ' + M(rad(s, t, idx)) + (c > 1 ? '; multiply by ' + c + ' to get ' + M(rad(c * s, t, idx)) : '') + '.'].concat(neg ? ['The cube root of a negative number is negative: ' + M(rad(-s, t, idx)) + '.'] : []) };
 }
 
 function radicalOps(r, d) {
-  const t = r.pick(d === 1 ? ['addlike', 'mul'] : d === 2 ? ['add', 'mul', 'mulc'] : ['add', 'dist', 'mulc', 'add3']);
+  const t = r.kind(d === 1 ? ['addlike', 'mul'] : d === 2 ? ['add', 'mul', 'mulc'] : ['add', 'dist', 'mulc', 'add3']);
   const R = () => r.pick([2, 3, 5, 6, 7]);
   if (t === 'addlike') { const k = R(), a = r.nz(-9, 9), b = r.nz(-9, 9), c = r.nz(-5, 5); return { q: 'Simplify ' + M(radSum([[a, k]]) + (b < 0 ? ' - ' : ' + ') + rad(Math.abs(b), k) + (c < 0 ? ' - ' : ' + ') + rad(Math.abs(c), k)) + '.', a: M(radSum([[a + b + c, k]])), w: ['Every term has ' + M('\\sqrt{' + k + '}') + ', so add the coefficients: ' + M(a + (b < 0 ? ' - ' + (-b) : ' + ' + b) + (c < 0 ? ' - ' + (-c) : ' + ' + c) + ' = ' + (a + b + c)) + '.'] }; }
   if (t === 'add' || t === 'add3') {
@@ -995,7 +1006,7 @@ function radicalOps(r, d) {
 }
 
 function ratExp(r, d) {
-  const t = r.pick(d === 1 ? ['toRad', 'toExp', 'eval'] : d === 2 ? ['eval', 'toRad', 'toExp', 'eval'] : ['eval2', 'evalNeg', 'varPow', 'eval']);
+  const t = r.kind(d === 1 ? ['toRad', 'toExp', 'eval'] : d === 2 ? ['eval', 'toRad', 'toExp', 'eval'] : ['eval2', 'evalNeg', 'varPow', 'eval']);
   const half = '\\frac{1}{2}', third = '\\frac{1}{3}';
   if (t === 'toRad') { const b = r.pick(['x', 'y', String(r.pick([5, 6, 7, 10, 11, 15]))]), three = r.chance(0.5); return { q: 'Write ' + M(b + '^{' + (three ? third : half) + '}') + ' in radical form.', a: M(three ? '\\sqrt[3]{' + b + '}' : '\\sqrt{' + b + '}'), w: ['A power of ' + M('\\frac{1}{2}') + ' is a square root, and a power of ' + M('\\frac{1}{3}') + ' is a cube root.'] }; }
   if (t === 'toExp') { const b = r.pick(['x', 'n', String(r.pick([3, 5, 7, 11]))]), three = r.chance(0.5); return { q: 'Write ' + M(three ? '\\sqrt[3]{' + b + '}' : '\\sqrt{' + b + '}') + ' using a rational exponent.', a: M(b + '^{' + (three ? third : half) + '}'), w: ['A square root is a power of ' + M('\\frac{1}{2}') + ', and a cube root is a power of ' + M('\\frac{1}{3}') + '.'] }; }
@@ -1007,7 +1018,8 @@ function ratExp(r, d) {
 }
 
 function evalExpr(r, d) {
-  const t = r.pick(d === 1 ? ['lin', 'abs'] : d === 2 ? ['cube', 'pyth', 'abs', 'frac'] : ['pyth', 'frac', 'absq', 'cube']);
+  const t = r.kind(d === 1 ? (r.gv ? ['root', 'abs', 'lin'] : ['lin', 'abs']) : d === 2 ? ['cube', 'pyth', 'abs', 'frac'] : ['pyth', 'frac', 'absq', 'cube']);
+  if (t === 'root') { const k = r.int(1, 10), x = k * k, y = r.int(-6, 6), a = r.int(2, 5); return { q: 'Evaluate ' + M(a + '\\sqrt{x} - y') + ' when ' + M('x = ' + x) + ' and ' + M('y = ' + y) + '.', a: M(String(a * k - y)), w: ['Square root first: ' + M('\\sqrt{' + x + '} = ' + k) + ', because ' + M(k + '^{2} = ' + x) + '.', 'Then ' + M(a + '(' + k + ') - (' + y + ') = ' + (a * k - y)) + '.'] }; }
   if (t === 'lin') { const x = r.int(-6, 6), y = r.int(-6, 6), a = r.nz(-5, 5), b = r.nz(-5, 5); return { q: 'Evaluate ' + M(lin([[a, 'x'], [b, 'y']]) + ' + x^{2}') + ' when ' + M('x = ' + x) + ' and ' + M('y = ' + y) + '.', a: M(String(a * x + b * y + x * x)), w: ['Substitute: ' + M(a + '(' + x + ')' + (b < 0 ? ' - ' + (-b) : ' + ' + b) + '(' + y + ') + (' + x + ')^{2}') + '.', 'Multiply and square: ' + M(a * x + ' + (' + b * y + ') + ' + x * x + ' = ' + (a * x + b * y + x * x)) + '.'] }; }
   if (t === 'abs') { const x = r.int(-6, 9), c = r.int(1, 9), a = r.int(2, 4); return { q: 'Evaluate ' + M(a + '|x - ' + c + '| - x') + ' when ' + M('x = ' + x) + '.', a: M(String(a * Math.abs(x - c) - x)), w: ['Inside the bars first: ' + M(x + ' - ' + c + ' = ' + (x - c)) + ', and ' + M('|' + (x - c) + '| = ' + Math.abs(x - c)) + '.', 'Then ' + M(a + '(' + Math.abs(x - c) + ') - (' + x + ') = ' + (a * Math.abs(x - c) - x)) + '.'] }; }
   if (t === 'cube') { const a = r.int(-6, 6), b = r.int(-3, 3), c = r.int(-10, 10); return { q: 'Evaluate ' + M('a^{2} - b^{3} + 8c') + ' when ' + M('a = ' + a) + ', ' + M('b = ' + b) + ', and ' + M('c = ' + c) + '.', a: M(String(a * a - b ** 3 + 8 * c)), w: ['Substitute: ' + M('(' + a + ')^{2} - (' + b + ')^{3} + 8(' + c + ')') + '.', 'Powers first: ' + M(a * a + ' - (' + b ** 3 + ') + ' + (8 * c < 0 ? '(' + 8 * c + ')' : 8 * c) + ' = ' + (a * a - b ** 3 + 8 * c)) + '.'] }; }
@@ -1027,7 +1039,7 @@ function addPoly(r, d) {
 
 const fac = (a, b) => '(' + lin([[a, 'x'], [b, '']]) + ')';
 function mulPoly(r, d) {
-  const t = r.pick(d === 1 ? ['mono', 'bb1', 'bb1'] : d === 2 ? ['bb', 'sq', 'bt', 'bb'] : ['bt', 'sq', 'bb', 'mt']);
+  const t = r.kind(d === 1 ? ['mono', 'bb1', 'bb1'] : d === 2 ? ['bb', 'sq', 'bt', 'bb'] : ['bt', 'sq', 'bb', 'mt']);
   if (t === 'mono') { const a = r.nz(-6, 6), k = r.int(1, 2), p = [r.nz(-6, 6), r.nz(-9, 9)], m = [a].concat(Array(k).fill(0)); return { q: 'Multiply ' + M(poly(m) + '(' + poly(p) + ')') + '.', a: M(poly(pmul(m, p))), w: ['Multiply ' + M(poly(m)) + ' by each term inside the parentheses: ' + M(poly(pmul(m, p))) + '.'] }; }
   if (t === 'bb1') { const p = r.nz(-9, 9), q = r.nz(-9, 9); return { q: 'Multiply ' + M(fac(1, p) + fac(1, q)) + '.', a: M(poly(pmul([1, p], [1, q]))), w: (() => { const F = 1 * 1, O = 1 * q, I = p * 1, L = p * q; return ['FOIL: first, outer, inner, last: ' + M(lin([[F, 'x^{2}'], [O, 'x'], [I, 'x'], [L, '']])) + '.', 'Combine the x-terms: ' + M(poly([F, O + I, L])) + '.']; })() }; }
   if (t === 'bb') { const a = r.nz(-5, 5), b = r.nz(-9, 9), c = r.nz(-5, 5), e = r.nz(-9, 9); return { q: 'Multiply ' + M(fac(a, b) + fac(c, e)) + '.', a: M(poly(pmul([a, b], [c, e]))), w: (() => { const F = a * c, O = a * e, I = b * c, L = b * e; return ['FOIL: first, outer, inner, last: ' + M(lin([[F, 'x^{2}'], [O, 'x'], [I, 'x'], [L, '']])) + '.', 'Combine the x-terms: ' + M(poly([F, O + I, L])) + '.']; })() }; }
@@ -1038,7 +1050,7 @@ function mulPoly(r, d) {
 }
 
 function factorPoly(r, d) {
-  const t = r.pick(d === 1 ? ['gcf', 'tri1', 'tri1'] : d === 2 ? ['tri1', 'tria', 'dos', 'gcf'] : ['tria', 'gcftri', 'dos', 'gcfdos', 'perfsq']);
+  const t = r.kind(d === 1 ? ['gcf', 'tri1', 'tri1'] : d === 2 ? ['tri1', 'tria', 'dos', 'gcf'] : ['tria', 'gcftri', 'dos', 'gcfdos', 'perfsq']);
   const pair = (p, q) => p === q ? fac(1, p) + '^{2}' : [fac(1, p), fac(1, q)].sort((u, v) => u.length - v.length || (u < v ? -1 : 1)).join('');
   if (t === 'gcf') {
     const g = r.int(2, 8), k = r.int(d === 1 ? 0 : 1, 2); let inner; do { inner = [r.nz(-6, 6), r.int(-9, 9), r.nz(-9, 9)].slice(r.int(0, 1)); } while (inner.reduce((s, v) => gcd(s, v), 0) !== 1 || inner[1] === 0);
@@ -1084,7 +1096,7 @@ function quadFeatures(r, d) {
 
 function solveFactor(r, d) {
   const fz = r0 => r0 === 0 ? 'x' : fac(1, -r0);
-  const t = r.pick(d === 1 ? ['mon'] : d === 2 ? ['mon', 'lead', 'move'] : ['lead', 'gcf', 'dos', 'prod']);
+  const t = r.kind(d === 1 ? ['mon'] : d === 2 ? ['mon', 'lead', 'move'] : ['lead', 'gcf', 'dos', 'prod']);
   if (t === 'mon' || t === 'move') {
     const p = r.int(-9, 9), q = r.int(-9, 9), cs = pmul([1, -p], [1, -q]);
     const eqn = t === 'move' && cs[2] !== 0 ? poly([1, cs[1], 0]) + ' = ' + (-cs[2]) : poly(cs) + ' = 0';
@@ -1108,7 +1120,10 @@ function qfRoots(a, b, c) {
 }
 function quadFormula(r, d) {
   let a, b, c, D;
-  do { a = d === 1 ? r.int(1, 3) : r.nz(-4, 5); b = r.int(-9, 9); c = r.nz(-9, 9); D = b * b - 4 * a * c; } while (D <= 0 || (d > 1 && Number.isInteger(Math.sqrt(D))) || (d === 1 && r.chance(0.5) && !Number.isInteger(Math.sqrt(D))));
+  // newer sheets: two of every three Foundations problems have a perfect-square discriminant
+  const want = r.gv && d === 1 ? r.kind(['rat', 'irr', 'rat']) : null;
+  if (want) do { a = r.int(1, 3); b = r.int(-9, 9); c = r.nz(-9, 9); D = b * b - 4 * a * c; } while (D <= 0 || Number.isInteger(Math.sqrt(D)) !== (want === 'rat'));
+  else do { a = d === 1 ? r.int(1, 3) : r.nz(-4, 5); b = r.int(-9, 9); c = r.nz(-9, 9); D = b * b - 4 * a * c; } while (D <= 0 || (d > 1 && Number.isInteger(Math.sqrt(D))) || (d === 1 && r.chance(0.5) && !Number.isInteger(Math.sqrt(D))));
   const x1 = (-b + Math.sqrt(D)) / (2 * a), x2 = (-b - Math.sqrt(D)) / (2 * a);
   const eqn = d === 3 && r.chance(0.6) ? poly([a, b, 0]) + ' = ' + (-c) : poly([a, b, c]) + ' = 0';
   const exact = Number.isInteger(Math.sqrt(D));
@@ -1116,7 +1131,8 @@ function quadFormula(r, d) {
 }
 
 function discriminant(r, d) {
-  const t = r.pick(['two', 'one', 'none']);
+  if (r.gv && d !== 2) return discriminant2(r, d);
+  const t = r.kind(['two', 'one', 'none']);
   let a, b, c;
   if (t === 'one') { const p = r.int(1, d === 1 ? 1 : 3), q = r.nz(-7, 7); [a, b, c] = pmul([p, q], [p, q]); if (r.chance(0.3)) { a = -a; b = -b; c = -c; } }
   else { do { a = r.nz(-4, 5); b = r.int(-9, 9); c = r.nz(-9, 9); } while ((b * b - 4 * a * c > 0) !== (t === 'two') || b * b - 4 * a * c === 0); }
@@ -1124,8 +1140,29 @@ function discriminant(r, d) {
   return { q: 'Use the discriminant to find how many real solutions ' + M(poly([a, b, c]) + ' = 0') + ' has.', a: M('b^{2} - 4ac = ' + D) + '; ' + (D > 0 ? 'two real solutions' : D === 0 ? 'one real solution' : 'no real solutions'), w: ['Here ' + M('a = ' + a + ',\\ b = ' + b + ',\\ c = ' + c) + '.', M('b^{2} - 4ac = ' + sq(b) + ' - 4(' + a + ')(' + c + ') = ' + D) + '.', D > 0 ? 'A positive discriminant means two real solutions.' : D === 0 ? 'A discriminant of zero means one real solution.' : 'A negative discriminant means no real solutions.'] };
 }
 
+/* Newer sheets: Foundations keeps a = 1 and small numbers; Challenge rearranges the equation first,
+   asks whether the solutions are rational or irrational, or asks for the k that gives one solution. */
+function discriminant2(r, d) {
+  const t = r.kind(d === 1 ? ['two', 'one', 'none'] : ['two', 'k', 'none', 'one']);
+  const say = D => D > 0 ? 'two real solutions' : D === 0 ? 'one real solution' : 'no real solutions';
+  if (t === 'k') {
+    const p = r.int(1, 3), q = r.int(1, 6), lead = p === 1 ? '' : p * p, k2 = 2 * p * q;
+    return { q: 'Find every value of ' + M('k') + ' that makes ' + M(lead + 'x^{2} + kx + ' + q * q + ' = 0') + ' have exactly one real solution.', a: M('k = ' + k2) + ' or ' + M('k = -' + k2), w: ['One real solution means the discriminant is zero: ' + M('k^{2} - 4(' + p * p + ')(' + q * q + ') = 0') + '.', M('k^{2} = ' + 4 * p * p * q * q) + ', so ' + M('k = \\pm ' + k2) + '.'] };
+  }
+  let a, b, c;
+  if (t === 'one') { const p = d === 1 ? 1 : r.int(1, 4), q = r.nz(-7, 7); [a, b, c] = pmul([p, q], [p, q]); if (d === 3 && r.chance(0.3)) { a = -a; b = -b; c = -c; } }
+  else if (d === 1) { a = 1; do { b = r.int(-8, 8); c = r.nz(-9, 9); } while ((b * b - 4 * c > 0) !== (t === 'two') || b * b - 4 * c === 0); }
+  else { do { a = r.nz(-6, 7); b = r.int(-12, 12); c = r.nz(-12, 12); } while ((b * b - 4 * a * c > 0) !== (t === 'two') || b * b - 4 * a * c === 0); }
+  const D = b * b - 4 * a * c;
+  if (d === 1) return { q: 'Use the discriminant to find how many real solutions ' + M(poly([a, b, c]) + ' = 0') + ' has.', a: M('b^{2} - 4ac = ' + D) + '; ' + say(D), w: ['Here ' + M('a = 1,\\ b = ' + b + ',\\ c = ' + c) + '.', M('b^{2} - 4ac = ' + sq(b) + ' - 4(1)(' + c + ') = ' + D) + '.', D > 0 ? 'A positive discriminant means two real solutions.' : D === 0 ? 'A discriminant of zero means one real solution.' : 'A negative discriminant means no real solutions.'] };
+  // Challenge: written with terms on both sides, and the kind of solution too
+  const form = r.int(0, 2), eqn = form === 0 ? poly([a, b, 0]) + ' = ' + (-c) : form === 1 ? poly([a, 0, 0]) + ' = ' + poly([-b, -c]) : poly([a, 0, c]) + ' = ' + poly([-b, 0]);
+  const rat = D >= 0 && Number.isInteger(Math.sqrt(D)), kind = D > 0 ? 'two ' + (rat ? 'rational' : 'irrational') + ' real solutions' : D === 0 ? 'one rational real solution' : 'no real solutions';
+  return { q: 'Use the discriminant to describe the solutions of ' + M(eqn) + ': how many real solutions are there, and are they rational or irrational?', a: M('b^{2} - 4ac = ' + D) + '; ' + kind, w: ['Move every term to one side: ' + M(poly([a, b, c]) + ' = 0') + ', so ' + M('a = ' + a + ',\\ b = ' + b + ',\\ c = ' + c) + '.', M('b^{2} - 4ac = ' + sq(b) + ' - 4(' + a + ')(' + c + ') = ' + D) + '.', D > 0 ? 'A positive discriminant means two real solutions. ' + (rat ? M(D) + ' is a perfect square, so they are rational.' : M(D) + ' is not a perfect square, so they are irrational.') : D === 0 ? 'A discriminant of zero means one real (rational) solution.' : 'A negative discriminant means no real solutions.'] };
+}
+
 function sqrtMethod(r, d) {
-  const t = r.pick(d === 1 ? ['plain', 'minus'] : d === 2 ? ['coef', 'shift', 'plain'] : ['shiftIrr', 'coefShift', 'shift']);
+  const t = r.kind(d === 1 ? ['plain', 'minus'] : d === 2 ? ['coef', 'shift', 'plain'] : ['shiftIrr', 'coefShift', 'shift']);
   const n = r.int(1, 12);
   if (t === 'plain') return { q: 'Solve ' + M('x^{2} = ' + n * n) + '.', a: M('x = \\pm ' + n), w: ['Take the square root of both sides, keeping both signs: ' + M('x = \\pm\\sqrt{' + n * n + '} = \\pm ' + n) + '.'] };
   if (t === 'minus') return { q: 'Solve ' + M('x^{2} - ' + n * n + ' = 0') + '.', a: M('x = \\pm ' + n), w: ['Add ' + M(n * n) + ' to both sides: ' + M('x^{2} = ' + n * n) + '.', 'Take both square roots: ' + M('x = \\pm ' + n) + '.'] };
@@ -1138,7 +1175,8 @@ function sqrtMethod(r, d) {
 }
 
 function funcType(r, d) {
-  const t = r.pick(['lin', 'quad', 'exp']), xs = [0, 1, 2, 3, 4];
+  if (r.gv && d === 3) return funcType3(r);
+  const t = r.kind(['lin', 'quad', 'exp']), xs = [0, 1, 2, 3, 4];
   let ys, why, eq = null;
   if (t === 'lin') { const m = r.nz(-5, 6), b = r.int(-9, 9); ys = xs.map(x => m * x + b); why = 'Linear: the y-values change by a constant ' + m + ' each time'; eq = 'y = ' + lineRHS(m, 1, b); }
   else if (t === 'quad') { const a = r.nz(-3, 3); let b = r.int(-5, 5); const c = r.int(-6, 6); ys = xs.map(x => a * x * x + b * x + c); const d1 = ys.slice(1).map((v, i) => v - ys[i]); why = 'Quadratic: first differences (' + d1.join(', ') + ') change, but second differences are all ' + 2 * a; }
@@ -1150,6 +1188,31 @@ function funcType(r, d) {
   }
   const want = d >= 2 && eq;
   return { q: 'Is the function in the table linear, quadratic, or exponential? Explain.' + (want ? ' Then write an equation for it.' : ''), m: htbl(xs, ys), a: why + (want ? '; ' + M(eq) : ''), w: (() => { const d1 = ys.slice(1).map((v, i) => +(v - ys[i]).toFixed(4)), d2 = d1.slice(1).map((v, i) => v - d1[i]); const w = ['First differences: ' + d1.join(', ') + '.']; if (t === 'lin') w.push('They are all the same, so the function is linear.'); else if (t === 'quad') w.push('Second differences: ' + d2.join(', ') + '. They are constant, so the function is quadratic.'); else w.push('Ratios: each y-value divided by the one before is ' + (ys[1] / ys[0] === 0.5 ? M('\\frac{1}{2}') : ys[1] / ys[0]) + '. A constant ratio means exponential.'); if (want) w.push('At ' + M('x = 0') + ' the value is ' + ys[0] + ', so ' + M(eq) + '.'); return w; })() };
+}
+
+/* Newer Challenge sheets: the table runs from x = -2 to 2, decay can use a base of one-third, and every
+   type (quadratic too) needs an equation, so it is clearly harder than Standard. */
+function funcType3(r) {
+  const t = r.kind(['quad', 'exp', 'lin']), xs = [-2, -1, 0, 1, 2];
+  let f, eq, why, steps;
+  if (t === 'lin') {
+    const m = r.nz(-6, 6), b = r.int(-9, 9); f = x => m * x + b; eq = 'y = ' + lineRHS(m, 1, b);
+    why = 'Linear: the y-values change by a constant ' + m + ' each time';
+    steps = ['First differences are all ' + m + ', so the function is linear with slope ' + M(m) + '.', 'At ' + M('x = 0') + ', ' + M('y = ' + b) + ', so ' + M(eq) + '.'];
+  } else if (t === 'quad') {
+    const a = r.nz(-3, 3), b = r.nz(-5, 5), c = r.int(-6, 6); f = x => a * x * x + b * x + c; eq = 'y = ' + poly([a, b, c]);
+    const ys = xs.map(f), d1 = ys.slice(1).map((v, i) => v - ys[i]);
+    why = 'Quadratic: first differences (' + d1.join(', ') + ') change, but second differences are all ' + 2 * a;
+    steps = ['First differences: ' + d1.join(', ') + '. Second differences: all ' + 2 * a + ', so the function is quadratic.', 'At ' + M('x = 0') + ', ' + M('c = ' + c) + '. The second difference is ' + M('2a') + ', so ' + M('a = ' + a) + '.', 'Use ' + M('x = 1') + ': ' + M(f(1) + ' = ' + a + ' + b + ' + (c < 0 ? '(' + c + ')' : c)) + ', so ' + M('b = ' + b) + '. The equation is ' + M(eq) + '.'];
+  } else {
+    const base = r.pick([2, 3, 2, 3, 0.5, 1 / 3]), big = base > 1 ? base : 1 / base, k = r.int(1, big === 3 ? 2 : 4), a = k * big * big;
+    // a > 0 always, and every value in the table is a whole number
+    f = x => Math.round(a * Math.pow(base, x)); const bt = base > 1 ? String(base) : '\\frac{1}{' + big + '}';
+    eq = 'y = ' + a + '\\left(' + bt + '\\right)^{x}';
+    why = 'Exponential: each y-value is ' + (base > 1 ? base + ' times' : 'one-' + (big === 2 ? 'half' : 'third') + ' of') + ' the one before';
+    steps = ['Ratios: each y-value divided by the one before is ' + M(bt) + '. A constant ratio means exponential.', 'At ' + M('x = 0') + ', ' + M('y = ' + a) + ', so ' + M(eq) + '.'];
+  }
+  return { q: 'Is the function in the table linear, quadratic, or exponential? Explain, then write an equation for it.', m: htbl(xs, xs.map(f)), a: why + '; ' + M(eq), w: steps };
 }
 
 /* =============== Math 6 =============== */
@@ -1166,8 +1229,8 @@ const isPrime = n => n > 1 && primeFactors(n).length === 1;
 function factorTex(n) { const f = primeFactors(n), m = new Map(); f.forEach(p => m.set(p, (m.get(p) || 0) + 1)); return [...m].map(([p, k]) => k > 1 ? p + '^{' + k + '}' : String(p)).join(' \\cdot '); }
 
 function primeComp(r, d) {
-  if (d > 1 && r.chance(0.5)) {
-    let n; do { n = r.int(12, d === 3 ? 360 : 120); } while (isPrime(n) || primeFactors(n).length < 3);
+  if (r.gv ? r.kind([true, false]) : d > 1 && r.chance(0.5)) { // newer sheets: prime factorization at every level
+    let n; do { n = r.int(12, d === 3 ? 360 : d === 1 ? 60 : 120); } while (isPrime(n) || primeFactors(n).length < 3);
     const f = primeFactors(n), w = []; let cur = n;
     for (const p of f) { if (cur === p) break; w.push(M(cur + ' = ' + p + ' \\cdot ' + cur / p) + '.'); cur /= p; }
     w.push('Every factor is now prime, so ' + M(n + ' = ' + factorTex(n)) + '.');
@@ -1201,7 +1264,7 @@ function ineq6(r, d) {
 
 function meanMedian(r, d) {
   const n = r.int(d === 1 ? 5 : 6, d === 3 ? 9 : 7), xs = Array.from({ length: n }, () => r.int(d === 1 ? 1 : 10, d === 1 ? 20 : 95));
-  const ask = r.pick(d === 1 ? ['mean', 'median', 'range'] : ['mean', 'median', 'range', 'mode']);
+  const ask = r.kind(d === 1 && !r.gv ? ['mean', 'median', 'range'] : ['mean', 'median', 'range', 'mode']);
   if (ask === 'mean') { const s = xs.reduce((a, b) => a + b, 0), fix = (n - (s % n)) % n; xs[n - 1] += fix; if (xs[n - 1] > 99) xs[n - 1] -= n; }
   if (ask === 'mode') { xs[r.int(0, n - 1)] = xs[0]; xs[r.int(1, n - 1)] = xs[0]; }
   const sorted = xs.slice().sort((a, b) => a - b), sum = xs.reduce((a, b) => a + b, 0), list = xs.join(', ');
@@ -1237,7 +1300,7 @@ function ratioEquiv(r, d) {
 }
 
 function quadrant(r, d) {
-  if (d > 1 && r.chance(0.6)) {
+  if (r.gv ? r.kind([true, false]) : d > 1 && r.chance(0.6)) {
     const horiz = r.chance(0.5), c = r.nz(-9, 9); let p, q; do { p = r.int(-9, 9); q = r.int(-9, 9); } while (p === q || (d === 3 && Math.sign(p) === Math.sign(q)));
     const A = horiz ? pt(p, c) : pt(c, p), B = horiz ? pt(q, c) : pt(c, q);
     return { q: 'Find the distance between ' + M(A) + ' and ' + M(B) + '.', a: M(Math.abs(p - q)) + ' units', w: ['The points share the same ' + (horiz ? 'y' : 'x') + '-coordinate, so the distance is the difference of the other coordinates.', M('|' + p + ' - ' + (q < 0 ? '(' + q + ')' : q) + '| = ' + Math.abs(p - q)) + ' units.'] };
@@ -1260,7 +1323,7 @@ function intOps(r, d) {
 }
 
 function exp6(r, d) {
-  const t = r.pick(d === 1 ? ['pow', 'sq'] : ['pow', 'sq', 'ten', 'expr']);
+  const t = r.kind(d === 1 ? (r.gv ? ['pow', 'ten', 'sq'] : ['pow', 'sq']) : ['pow', 'sq', 'ten', 'expr']);
   if (t === 'ten') { const k = r.int(2, 6); return { q: 'Write ' + M('10^{' + k + '}') + ' in standard form.', a: M('1' + '0'.repeat(k)), w: [M('10^{' + k + '}') + ' means ' + k + ' tens multiplied together.', 'That is 1 followed by ' + k + ' zeros: ' + M('1' + '0'.repeat(k)) + '.'] }; }
   if (t === 'sq') { const n = r.int(2, 20); return { q: 'Evaluate ' + M(n + '^{2}') + '.', a: M(n * n), w: [M(n + '^{2} = ' + n + ' \\cdot ' + n + ' = ' + n * n) + '.'] }; }
   if (t === 'expr') { const a = r.int(2, 5), k = r.int(2, 3), b = r.int(2, 9), c = r.int(1, 20);
@@ -1289,7 +1352,7 @@ function fracAddSub(r, d) {
 }
 
 function oneStep(r, d) {
-  const v = r.pick(['x', 'n', 'm', 'y', 'k']), s = d === 1 ? r.int(1, 20) : r.int(-15, 25), t = r.pick(['add', 'sub', 'mul', 'div']);
+  const v = r.pick(['x', 'n', 'm', 'y', 'k']), s = d === 1 ? r.int(1, 20) : r.int(-15, 25), t = r.kind(['add', 'sub', 'mul', 'div']);
   if (t === 'add') { const a = r.int(2, 30); return { q: 'Solve ' + M(v + ' + ' + a + ' = ' + (s + a)) + '.', a: M(v + ' = ' + s), w: linSteps(v, 1, a, 0, s + a) }; }
   if (t === 'sub') { const a = r.int(2, 30); return { q: 'Solve ' + M(v + ' - ' + a + ' = ' + (s - a)) + '.', a: M(v + ' = ' + s), w: linSteps(v, 1, -a, 0, s - a) }; }
   if (t === 'mul') { const a = r.int(2, 12) * (d === 3 && r.chance(0.5) ? -1 : 1); return { q: 'Solve ' + M(a + v + ' = ' + a * s) + '.', a: M(v + ' = ' + s), w: linSteps(v, a, 0, 0, a * s) }; }
@@ -1347,7 +1410,7 @@ function ratOps(r, d) {
 
 function evalOrder(r, d) {
   const a = r.nz(-6, 9), b = r.nz(-6, 9), c = r.int(2, 6), P = n => n < 0 ? '(' + n + ')' : n;
-  const t = r.pick(d === 1 ? [0, 1] : [0, 1, 2]);
+  const t = r.kind(d === 1 ? [0, 1] : [0, 1, 2]);
   if (t === 0) { const v = c * a - b; return { q: 'Evaluate ' + M(c + 'a - b') + ' when ' + M('a = ' + a) + ' and ' + M('b = ' + b) + '.', a: M(v), w: ['Substitute: ' + M(c + ' \\cdot ' + P(a) + ' - ' + P(b)) + '.', 'Multiply first: ' + M(c * a + ' - ' + P(b)) + '.', 'Then subtract: ' + M(v) + '.'] }; }
   if (t === 1) { const v = a * a + c * b; return { q: 'Evaluate ' + M('a^{2} + ' + c + 'b') + ' when ' + M('a = ' + a) + ' and ' + M('b = ' + b) + '.', a: M(v), w: ['Substitute: ' + M(P(a) + '^{2} + ' + c + ' \\cdot ' + P(b)) + '.', 'Exponent: ' + M(P(a) + '^{2} = ' + a * a) + '. Multiply: ' + M(c + ' \\cdot ' + P(b) + ' = ' + c * b) + '.', 'Add: ' + M(a * a + ' + ' + P(c * b) + ' = ' + v) + '.'] }; }
   const k = r.nz(-5, 5), e = r.int(1, 6), v = (a - k) * (a - k) / 1 - e * b; // (a - k)^2 - e b
@@ -1370,7 +1433,7 @@ function twoStepIneq(r, d) {
 }
 
 function proportion(r, d) {
-  if (r.chance(0.5)) { const conv = r.pick([['feet', 'inches', 12], ['yards', 'feet', 3], ['pounds', 'ounces', 16], ['kilometers', 'meters', 1000], ['meters', 'centimeters', 100], ['hours', 'minutes', 60], ['gallons', 'quarts', 4]]);
+  if (r.gv ? r.kind([true, false]) : r.chance(0.5)) { const conv = r.pick([['feet', 'inches', 12], ['yards', 'feet', 3], ['pounds', 'ounces', 16], ['kilometers', 'meters', 1000], ['meters', 'centimeters', 100], ['hours', 'minutes', 60], ['gallons', 'quarts', 4]]);
     const big = d === 1 ? r.int(2, 9) : r.int(2, 9) + r.pick([0, 0.5, 0.25]), toSmall = r.chance(0.6);
     return toSmall ? { q: 'Convert ' + big + ' ' + conv[0] + ' to ' + conv[1] + '.', a: M(dec(big * conv[2], 2)) + ' ' + conv[1], alts: [M(dec(big / conv[2], 3)) + ' ' + conv[1], M(dec(big + conv[2], 2)) + ' ' + conv[1]], w: ['There are ' + conv[2] + ' ' + conv[1] + ' in 1 ' + conv[0].replace(/s$/, '').replace(/fee$/, 'foot') + '.', 'Multiply: ' + M(big + ' \\cdot ' + conv[2] + ' = ' + dec(big * conv[2], 2)) + ' ' + conv[1] + '.'] }
       : { q: 'Convert ' + dec(big * conv[2], 2) + ' ' + conv[1] + ' to ' + conv[0] + '.', a: M(big) + ' ' + conv[0], alts: [M(dec(big * conv[2] * conv[2], 2)) + ' ' + conv[0], M(dec(big * 2, 2)) + ' ' + conv[0]], w: ['There are ' + conv[2] + ' ' + conv[1] + ' in 1 ' + conv[0].replace(/s$/, '').replace(/fee$/, 'foot') + '.', 'Divide: ' + M(dec(big * conv[2], 2) + ' \\div ' + conv[2] + ' = ' + big) + ' ' + conv[0] + '.'] }; }
@@ -1452,7 +1515,7 @@ const CONDS = [['two angles are vertical angles', 'they are congruent', 'two ang
   ['it is raining', 'the ground is wet', 'it is not raining', 'the ground is not wet'],
   ['a quadrilateral is a rectangle', 'its diagonals are congruent', 'a quadrilateral is not a rectangle', 'its diagonals are not congruent']];
 function converse(r, d) {
-  const c = r.pick(CONDS), kind = r.pick(d === 1 ? ['converse'] : d === 2 ? ['converse', 'inverse'] : ['converse', 'inverse', 'contrapositive']);
+  const c = r.pick(CONDS), kind = r.kind(d === 1 ? ['converse'] : d === 2 ? ['converse', 'inverse'] : ['converse', 'inverse', 'contrapositive']);
   const form = { converse: 'If ' + c[1] + ', then ' + c[0] + '.', inverse: 'If ' + c[2] + ', then ' + c[3] + '.', contrapositive: 'If ' + c[3] + ', then ' + c[2] + '.', original: 'If ' + c[0] + ', then ' + c[1] + '.' };
   const how = { converse: 'The converse switches the hypothesis and the conclusion.', inverse: 'The inverse negates both the hypothesis and the conclusion.', contrapositive: 'The contrapositive switches and negates both parts.' }[kind];
   return { q: 'Write the ' + kind + ' of: “If ' + c[0] + ', then ' + c[1] + '.”', a: form[kind], alts: ['converse', 'inverse', 'contrapositive', 'original'].filter(k => k !== kind).map(k => form[k]),
@@ -1472,7 +1535,7 @@ function transversal(r, d) {
 }
 
 function rotatePt(r, d) {
-  const x = r.nz(-9, 9), y = r.nz(-9, 9), t = r.pick(d === 1 ? ['rx', 'ry', 'r180'] : ['rx', 'ry', 'ryx', 'r90', 'r180', 'r270']);
+  const x = r.nz(-9, 9), y = r.nz(-9, 9), t = r.kind(d === 1 ? ['rx', 'ry', 'r180'] : ['rx', 'ry', 'ryx', 'r90', 'r180', 'r270']);
   const map = { rx: [x, -y, 'Reflect over the x-axis', '(x, y) \\rightarrow (x, -y)'], ry: [-x, y, 'Reflect over the y-axis', '(x, y) \\rightarrow (-x, y)'], ryx: [y, x, 'Reflect over the line y = x', '(x, y) \\rightarrow (y, x)'],
     r90: [-y, x, 'Rotate 90° counterclockwise about the origin', '(x, y) \\rightarrow (-y, x)'], r180: [-x, -y, 'Rotate 180° about the origin', '(x, y) \\rightarrow (-x, -y)'], r270: [y, -x, 'Rotate 270° counterclockwise about the origin', '(x, y) \\rightarrow (y, -x)'] }[t];
   if (d === 3 && r.chance(0.5)) { const dx = r.nz(-5, 5), dy = r.nz(-5, 5), X = map[0] + dx, Y = map[1] + dy;
@@ -1501,6 +1564,7 @@ function triIneq(r, d) {
 
 function triAngles(r, d) {
   if (d === 1) { const A = r.int(20, 100), B = r.int(20, 160 - A - 1), C = 180 - A - B;
+    if (r.gv && r.kind(['sum', 'ext']) === 'ext') return { q: 'Two interior angles of a triangle measure ' + deg(A) + ' and ' + deg(B) + '. Find the exterior angle at the third vertex.', a: M(deg(A + B)), w: ['An exterior angle equals the sum of the two remote interior angles.', M(A + '° + ' + B + '° = ' + (A + B) + '°') + '.'] };
     return { q: 'Two angles of a triangle measure ' + deg(A) + ' and ' + deg(B) + '. Find the third angle.', a: M(deg(C)), w: ['The angles of a triangle add to ' + deg(180) + '.', M('180° - ' + A + '° - ' + B + '° = ' + C + '°') + '.'] }; }
   const x = r.int(5, 20);
   if (r.chance(0.5)) { let a, b, c, e, A, B; do { a = r.int(1, 5); b = r.int(-10, 20); c = r.int(1, 5); e = r.int(-10, 20); A = a * x + b; B = c * x + e; } while (A < 15 || B < 15 || A + B >= 170);
@@ -1522,7 +1586,7 @@ function midsegment(r, d) {
 
 function polyAngles(r, d) {
   const names = { 3: 'triangle', 4: 'quadrilateral', 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon', 15: '15-gon', 18: '18-gon', 20: '20-gon' };
-  const n = +r.pick(Object.keys(names).filter(k => k > 4 || d === 1)), sum = (n - 2) * 180, t = r.pick(d === 1 ? ['sum'] : d === 2 ? ['sum', 'each', 'ext'] : ['each', 'ext', 'findN']);
+  const n = +r.pick(Object.keys(names).filter(k => k > 4 || d === 1)), sum = (n - 2) * 180, t = r.kind(d === 1 ? (r.gv ? ['sum', 'ext'] : ['sum']) : d === 2 ? ['sum', 'each', 'ext'] : ['each', 'ext', 'findN']);
   if (t === 'sum') return { q: 'Find the sum of the interior angles of a ' + names[n] + '.', a: M(deg(sum)), w: [M('S = (n - 2) \\cdot 180°') + '.', M('(' + n + ' - 2) \\cdot 180° = ' + sum + '°') + '.'] };
   if (t === 'each') return { q: 'Find the measure of each interior angle of a regular ' + names[n] + '.', a: M(deg(dec(sum / n, 1))), w: ['Sum: ' + M('(' + n + ' - 2) \\cdot 180° = ' + sum + '°') + '.', 'Divide by ' + n + ': ' + M(sum + '° \\div ' + n + ' = ' + dec(sum / n, 1) + '°') + '.'] };
   if (t === 'ext') return { q: 'Find the measure of each exterior angle of a regular ' + names[n] + '.', a: M(deg(dec(360 / n, 1))), w: ['The exterior angles of any polygon add to ' + deg(360) + '.', M('360° \\div ' + n + ' = ' + dec(360 / n, 1) + '°') + '.'] };
@@ -1563,7 +1627,7 @@ function specialRight(r, d) {
   if (r.chance(0.5)) { const fromHyp = d > 1 && r.chance(0.5);
     return fromHyp ? { q: 'A 45°-45°-90° triangle has a hypotenuse of ' + M(k + '\\sqrt{2}') + '. How long is each leg?', a: M(k), alts: [M(k + '\\sqrt{2}'), M(2 * k)], w: ['In a 45°-45°-90° triangle, the hypotenuse is ' + M('\\text{leg} \\cdot \\sqrt{2}') + '.', 'So each leg is ' + M(k) + '.'] }
       : { q: 'A 45°-45°-90° triangle has legs of length ' + k + '. Find the hypotenuse.', a: M(k + '\\sqrt{2}'), alts: [M(k + '\\sqrt{3}'), M(2 * k)], w: ['The hypotenuse is ' + M('\\text{leg} \\cdot \\sqrt{2}') + '.', M(k + ' \\cdot \\sqrt{2} = ' + k + '\\sqrt{2}') + '.'] }; }
-  const t = r.pick(d === 1 ? ['hyp', 'long'] : ['hyp', 'long', 'fromHyp']);
+  const t = r.kind(d === 1 ? ['hyp', 'long'] : ['hyp', 'long', 'fromHyp']);
   if (t === 'hyp') return { q: 'In a 30°-60°-90° triangle, the short leg is ' + k + '. Find the hypotenuse.', a: M(2 * k), alts: [M(k + '\\sqrt{3}'), M(k + '\\sqrt{2}')], w: ['The hypotenuse is twice the short leg.', M('2 \\cdot ' + k + ' = ' + 2 * k) + '.'] };
   if (t === 'long') return { q: 'In a 30°-60°-90° triangle, the short leg is ' + k + '. Find the long leg.', a: M(k + '\\sqrt{3}'), alts: [M(2 * k), M(k + '\\sqrt{2}')], w: ['The long leg is the short leg times ' + M('\\sqrt{3}') + '.', M(k + '\\sqrt{3}') + '.'] };
   return { q: 'In a 30°-60°-90° triangle, the hypotenuse is ' + 2 * k + '. Find the long leg.', a: M(k + '\\sqrt{3}'), alts: [M(k), M(2 * k + '\\sqrt{3}')], w: ['The short leg is half the hypotenuse: ' + M(k) + '.', 'The long leg is ' + M(k + '\\sqrt{3}') + '.'] };
@@ -1602,7 +1666,7 @@ function arcSector(r, d) {
 }
 
 function inscribedAng(r, d) {
-  const arc = r.int(10, 85) * 2, t = r.pick(d === 1 ? ['ins', 'cen'] : ['ins', 'arc', 'semi', 'alg']);
+  const arc = r.int(10, 85) * 2, t = r.kind(d === 1 ? ['ins', 'cen'] : ['ins', 'arc', 'semi', 'alg']);
   if (t === 'cen') return { q: 'A central angle intercepts an arc of ' + deg(arc) + '. What is the measure of the central angle?', a: M(deg(arc)), alts: [M(deg(arc / 2))], w: ['A central angle equals its intercepted arc: ' + M(deg(arc)) + '.'] };
   if (t === 'ins') return { q: 'An inscribed angle intercepts an arc of ' + deg(arc) + '. What is the measure of the inscribed angle?', a: M(deg(arc / 2)), alts: [M(deg(arc))], w: ['An inscribed angle is half its intercepted arc.', M(arc + '° \\div 2 = ' + arc / 2 + '°') + '.'] };
   if (t === 'arc') return { q: 'An inscribed angle measures ' + deg(arc / 2) + '. What is the measure of its intercepted arc?', a: M(deg(arc)), alts: [M(deg(arc / 4))], w: ['The intercepted arc is twice the inscribed angle.', M('2 \\cdot ' + arc / 2 + '° = ' + arc + '°') + '.'] };
@@ -1660,7 +1724,7 @@ function transformFn(r, d) {
 
 const cx = (a, b) => b === 0 ? String(a) : (a === 0 ? '' : a + (b < 0 ? ' - ' : ' + ')) + (Math.abs(b) === 1 ? '' : (a === 0 ? b : Math.abs(b))) + (a === 0 && b === -1 ? '-' : '') + 'i';
 function complexOps(r, d) {
-  const t = r.pick(d === 1 ? ['add', 'sub', 'ipow'] : ['add', 'sub', 'mul', 'ipow', 'sq']);
+  const t = r.kind(d === 1 ? ['add', 'sub', 'ipow'] : ['add', 'sub', 'mul', 'ipow', 'sq']);
   if (t === 'ipow') { const n = r.int(5, 60), m = n % 4, v = ['1', 'i', '-1', '-i'][m]; return { q: 'Simplify ' + M('i^{' + n + '}') + '.', a: M(v), alts: ['1', 'i', '-1', '-i'].filter(x => x !== v).map(M), w: ['Powers of ' + M('i') + ' repeat every 4: ' + M('i, -1, -i, 1') + '.', M(n + ' \\div 4') + ' has remainder ' + m + ', so ' + M('i^{' + n + '} = i^{' + m + '} = ' + v) + '.'] }; }
   const a = r.nz(-9, 9), b = r.nz(-9, 9), c = r.nz(-9, 9), e = r.nz(-9, 9), P = (x, y) => '(' + cx(x, y) + ')';
   if (t === 'add' || t === 'sub') { const s = t === 'add' ? 1 : -1, re = a + s * c, im = b + s * e; return { q: 'Simplify ' + M(P(a, b) + (s > 0 ? ' + ' : ' - ') + P(c, e)) + '.', a: M(cx(re, im)), w: ['Combine real parts: ' + M(a + (s > 0 ? ' + ' : ' - ') + (c < 0 ? '(' + c + ')' : c) + ' = ' + re) + '.', 'Combine imaginary parts: ' + M(b + (s > 0 ? ' + ' : ' - ') + (e < 0 ? '(' + e + ')' : e) + ' = ' + im) + '.', 'Answer: ' + M(cx(re, im)) + '.'] }; }
@@ -1756,7 +1820,7 @@ function compose(r, d) {
 
 function expLog(r, d) {
   const b = r.pick([2, 3, 4, 5, 10]), k = d === 1 ? r.int(1, 4) : r.int(-3, b === 10 ? 5 : 4), N = b ** k, Nt = k < 0 ? '\\frac{1}{' + b ** -k + '}' : String(N), L = b === 10 ? '\\log' : '\\log_{' + b + '}';
-  const t = r.pick(d === 1 ? ['toExp', 'toLog', 'eval'] : ['toExp', 'toLog', 'eval', 'solve']);
+  const t = r.kind(d === 1 ? ['toExp', 'toLog', 'eval'] : ['toExp', 'toLog', 'eval', 'solve']);
   if (t === 'toExp') return { q: 'Write ' + M(L + ' ' + Nt + ' = ' + k) + ' in exponential form.', a: M(b + '^{' + k + '} = ' + Nt), alts: [M(k + '^{' + b + '} = ' + Nt), M(Nt + '^{' + k + '} = ' + b)], w: [M('\\log_{b} N = k') + ' means ' + M('b^{k} = N') + '.', 'So ' + M(b + '^{' + k + '} = ' + Nt) + '.'] };
   if (t === 'toLog') return { q: 'Write ' + M(b + '^{' + k + '} = ' + Nt) + ' in logarithmic form.', a: M(L + ' ' + Nt + ' = ' + k), alts: [M('\\log_{' + k + '} ' + Nt + ' = ' + b), M(L + ' ' + k + ' = ' + Nt)], w: [M('b^{k} = N') + ' means ' + M('\\log_{b} N = k') + '.', 'So ' + M(L + ' ' + Nt + ' = ' + k) + '.'] };
   if (t === 'eval') return { q: 'Evaluate ' + M(L + ' ' + Nt) + '.', a: M(k), alts: [M(k + 1), M(-k || 2), M(b * k)], w: ['Ask: ' + b + ' to what power is ' + M(Nt) + '?', M(b + '^{' + k + '} = ' + Nt) + ', so the answer is ' + M(k) + '.'] };
@@ -1821,8 +1885,9 @@ function radDeg(r, d) {
 }
 
 function seqSeries(r, d) {
-  if (r.chance(0.5)) { const a1 = r.int(-10, 20), dd = r.nz(-6, 9), n = r.int(8, 40), an = a1 + (n - 1) * dd, sum = n * (a1 + an) / 2, terms = [0, 1, 2, 3].map(i => a1 + i * dd).join(', ');
-    if (d === 3 || (d === 2 && r.chance(0.5))) return { q: 'Find the sum of the first ' + n + ' terms of the arithmetic sequence ' + terms + ', …', a: M(sum), w: ['Common difference ' + M('d = ' + dd) + '. The ' + n + 'th term is ' + M(a1 + ' + ' + (n - 1) + '(' + dd + ') = ' + an) + '.', M('S_{n} = \\frac{n(a_1 + a_n)}{2} = \\frac{' + n + '(' + a1 + ' + ' + (an < 0 ? '(' + an + ')' : an) + ')}{2} = ' + sum) + '.'] };
+  const k1 = r.gv && d === 1 ? r.kind(['ar', 'geo', 'arsum']) : null; // newer Foundations sheets include a series too
+  if (k1 ? k1 !== 'geo' : r.chance(0.5)) { const a1 = r.int(-10, 20), dd = r.nz(-6, 9), n = r.int(8, 40), an = a1 + (n - 1) * dd, sum = n * (a1 + an) / 2, terms = [0, 1, 2, 3].map(i => a1 + i * dd).join(', ');
+    if (k1 === 'arsum' || d === 3 || (d === 2 && r.chance(0.5))) return { q: 'Find the sum of the first ' + n + ' terms of the arithmetic sequence ' + terms + ', …', a: M(sum), w: ['Common difference ' + M('d = ' + dd) + '. The ' + n + 'th term is ' + M(a1 + ' + ' + (n - 1) + '(' + dd + ') = ' + an) + '.', M('S_{n} = \\frac{n(a_1 + a_n)}{2} = \\frac{' + n + '(' + a1 + ' + ' + (an < 0 ? '(' + an + ')' : an) + ')}{2} = ' + sum) + '.'] };
     return { q: 'Find the ' + n + 'th term of the arithmetic sequence ' + terms + ', …', a: M(an), w: ['Common difference ' + M('d = ' + dd) + '.', M('a_{n} = a_1 + (n - 1)d = ' + a1 + ' + ' + (n - 1) + '(' + dd + ') = ' + an) + '.'] }; }
   const a1 = r.nz(-5, 6), q = r.pick([2, 3, -2, -3, 2, 3]), n = r.int(4, d === 1 ? 6 : 8), an = a1 * q ** (n - 1), terms = [0, 1, 2, 3].map(i => a1 * q ** i).join(', ');
   if (d > 1 && r.chance(0.5)) { const S = a1 * (q ** n - 1) / (q - 1); return { q: 'Find the sum of the first ' + n + ' terms of the geometric sequence ' + terms + ', …', a: M(S), w: ['Common ratio ' + M('r = ' + q) + '.', M('S_{n} = \\frac{a_1(r^{n} - 1)}{r - 1} = \\frac{' + a1 + '((' + q + ')^{' + n + '} - 1)}{' + q + ' - 1} = ' + S) + '.'] }; }
@@ -1831,7 +1896,7 @@ function seqSeries(r, d) {
 
 function logProps(r, d) {
   const b = r.pick([2, 3, 5]), m = r.int(1, 4), n = r.int(1, 3), L = '\\log_{' + b + '}', A = b ** (m + n), B = b ** n;
-  const t = r.pick(d === 1 ? ['prod', 'quot'] : ['prod', 'quot', 'pow', 'solve']);
+  const t = r.kind(d === 1 ? ['prod', 'quot'] : ['prod', 'quot', 'pow', 'solve']);
   if (t === 'prod') { const x = b ** m, y = b ** n; return { q: 'Evaluate ' + M(L + ' ' + x + ' + ' + L + ' ' + y) + '.', a: M(m + n), w: ['Product rule: ' + M(L + ' ' + x + ' + ' + L + ' ' + y + ' = ' + L + ' ' + x * y) + '.', M(b + '^{' + (m + n) + '} = ' + x * y) + ', so the answer is ' + M(m + n) + '.'] }; }
   if (t === 'quot') return { q: 'Evaluate ' + M(L + ' ' + A + ' - ' + L + ' ' + B) + '.', a: M(m), w: ['Quotient rule: ' + M(L + ' \\frac{' + A + '}{' + B + '} = ' + L + ' ' + A / B) + '.', M(b + '^{' + m + '} = ' + A / B) + ', so the answer is ' + M(m) + '.'] };
   if (t === 'pow') { const k = r.int(2, 4), x = b ** m; return { q: 'Evaluate ' + M(k + L + ' ' + x) + '.', a: M(k * m), w: ['Power rule: ' + M(k + L + ' ' + x + ' = ' + L + ' ' + x + '^{' + k + '}') + ', or just multiply: ' + M(L + ' ' + x + ' = ' + m) + '.', M(k + ' \\cdot ' + m + ' = ' + k * m) + '.'] }; }
@@ -1856,7 +1921,7 @@ function lawSinCos(r, d) {
 }
 
 function vectors(r, d) {
-  const a = r.nz(-8, 8), b = r.nz(-8, 8), c = r.nz(-8, 8), e = r.nz(-8, 8), V = (x, y) => '\\langle ' + x + ', ' + y + ' \\rangle', t = r.pick(d === 1 ? ['add', 'mag'] : ['add', 'combo', 'mag', 'dot']);
+  const a = r.nz(-8, 8), b = r.nz(-8, 8), c = r.nz(-8, 8), e = r.nz(-8, 8), V = (x, y) => '\\langle ' + x + ', ' + y + ' \\rangle', t = r.kind(d === 1 ? ['add', 'mag'] : ['add', 'combo', 'mag', 'dot']);
   if (t === 'add') return { q: 'Let ' + M('\\mathbf{u} = ' + V(a, b)) + ' and ' + M('\\mathbf{v} = ' + V(c, e)) + '. Find ' + M('\\mathbf{u} + \\mathbf{v}') + '.', a: M(V(a + c, b + e)), w: ['Add the components: ' + M(V(a + ' + ' + (c < 0 ? '(' + c + ')' : c), b + ' + ' + (e < 0 ? '(' + e + ')' : e)) + ' = ' + V(a + c, b + e)) + '.'] };
   if (t === 'combo') { const k = r.int(2, 4); return { q: 'Let ' + M('\\mathbf{u} = ' + V(a, b)) + ' and ' + M('\\mathbf{v} = ' + V(c, e)) + '. Find ' + M(k + '\\mathbf{u} - \\mathbf{v}') + '.', a: M(V(k * a - c, k * b - e)), w: [M(k + '\\mathbf{u} = ' + V(k * a, k * b)) + '.', 'Subtract: ' + M(V(k * a - c, k * b - e)) + '.'] }; }
   if (t === 'dot') return { q: 'Let ' + M('\\mathbf{u} = ' + V(a, b)) + ' and ' + M('\\mathbf{v} = ' + V(c, e)) + '. Find ' + M('\\mathbf{u} \\cdot \\mathbf{v}') + '.', a: M(a * c + b * e), w: ['Multiply matching components and add: ' + M('(' + a + ')(' + c + ') + (' + b + ')(' + e + ') = ' + (a * c + b * e)) + '.'] };
@@ -1976,7 +2041,7 @@ function testStat(r, d) {
 
 /* =============== AP Calculus AB =============== */
 function limitEval(r, d) {
-  const t = r.pick(d === 1 ? ['sub', 'fac'] : ['sub', 'fac', 'inf']);
+  const t = r.kind(d === 1 ? ['sub', 'fac'] : ['sub', 'fac', 'inf']);
   if (t === 'sub') { const a = r.int(-4, 4), c = [r.int(1, 3), r.int(-6, 6), r.int(-9, 9)], v = c[0] * a * a + c[1] * a + c[2];
     return { q: 'Evaluate ' + M('\\lim_{x \\to ' + a + '} (' + poly(c) + ')') + '.', a: M(v), w: ['The function is a polynomial, so it is continuous: substitute ' + M('x = ' + a) + '.', M(c[0] + '(' + a + ')^{2} + ' + c[1] + '(' + a + ') + ' + c[2] + ' = ' + v).replace(/\+ -/g, '- ') + '.'] }; }
   if (t === 'fac') { const a = r.nz(-6, 6), b = r.int(-6, 6); if (a === b) return limitEval(r, d);
@@ -2016,7 +2081,7 @@ function chainRule(r, d) {
 }
 
 function motion(r, d) {
-  const c = [r.nz(-2, 2), r.int(-9, 9), r.int(-12, 12), r.int(0, 20)], t = r.int(1, 5), v = dpoly(c), a = dpoly(v), ask = r.pick(d === 1 ? ['v'] : ['v', 'a', 'dir']);
+  const c = [r.nz(-2, 2), r.int(-9, 9), r.int(-12, 12), r.int(0, 20)], t = r.int(1, 5), v = dpoly(c), a = dpoly(v), ask = r.kind(d === 1 ? ['v'] : ['v', 'a', 'dir']);
   const s = M('s(t) = ' + poly(c, 't'));
   if (ask === 'v') return { q: 'A particle moves with position ' + s + '. Find its velocity at ' + M('t = ' + t) + '.', a: M(peval(v, t)), alts: [M(peval(c, t)), M(peval(a, t))], w: [M('v(t) = s\'(t) = ' + poly(v, 't')) + '.', M('v(' + t + ') = ' + peval(v, t)) + '.'] };
   if (ask === 'a') return { q: 'A particle moves with position ' + s + '. Find its acceleration at ' + M('t = ' + t) + '.', a: M(peval(a, t)), alts: [M(peval(v, t))], w: [M('v(t) = ' + poly(v, 't')) + ', so ' + M('a(t) = v\'(t) = ' + poly(a, 't')) + '.', M('a(' + t + ') = ' + peval(a, t)) + '.'] };
@@ -2269,7 +2334,10 @@ const CURRICULA = [
 ];
 
 function strHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function make(id, seed, d) { const p = GENS[id](rng(seed), d); p.id = id; p.seed = seed; p.d = d; return p; }
+/* Generator version: worksheet codes from 100000 up (made since Dec 2026) use the improved problem mixes;
+   older 5-digit codes keep the original draws, so printed keys and old student links still match. */
+const genVer = code => code >= 100000 ? 2 : 0;
+function make(id, seed, d, gv, slot) { const r = rng(seed); r.gv = gv || 0; r.slot = slot; const p = GENS[id](r, d); p.id = id; p.seed = seed; p.d = d; if (gv) p.gv = gv; return p; }
 
 /* ---------- multiple choice: three wrong answers for any problem ----------
    Built from the right answer so they look alike: one number nudged, one word flipped,
@@ -2314,7 +2382,7 @@ function choices(p) {
   // answers to other problems of the same type, with the variable renamed to match this one
   const lead = /^«([a-z]) (=|<|>|\\le|\\ge) /, mv = a.match(lead);
   const same = s => { const m = s.match(lead); return mv && m ? s.replace(lead, '«' + mv[1] + ' ' + m[2] + ' ') : s; };
-  if (GENS[p.id]) for (let t = 0; picked.length < 4 && t < 25; t++) add(same(make(p.id, (p.seed + 7919 * (t + 1)) >>> 0, p.d || 2).a));
+  if (GENS[p.id]) for (let t = 0; picked.length < 4 && t < 25; t++) add(same(make(p.id, (p.seed + 7919 * (t + 1)) >>> 0, p.d || 2, p.gv).a));
   for (const s of fl.slice(1).concat(nu)) { if (picked.length >= 4) break; add(s); }
   const opts = r.shuffle(picked.slice(0, 4));
   return { opts, correct: opts.indexOf(a) };
@@ -2434,12 +2502,14 @@ function worksheet(ids, n, d, code, mixed, ver) {
   for (let i = 0; i < n; i++) list.push(ids[i % ids.length]);
   if (mixed) list = rng(code ^ 0x9e3779b9).shuffle(list);
   else list.sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
-  const seen = new Set(), sigs = new Set(), out = [];
+  const seen = new Set(), sigs = new Set(), out = [], gv = genVer(code), count = {};
   // sig = the problem's template: names, numbers and variable letters stripped, so a set favors variety
   const sig = p => (p.q + '|' + (p.m || '').slice(0, 60)).replace(/(^|[^\w])[A-Z][a-z]+/g, (w, b, i) => i ? b : w).replace(/\d+(\.\d+)?/g, '#').replace(/(^|[^\\a-z])[a-z](?![a-z])/g, '$1v');
   list.forEach((id, i) => {
     let p, tries = 0;
-    do { p = make(id, (Math.imul(code, 2654435761) ^ strHash(id + ':' + i + ':' + tries + (ver ? ':v' + ver : ''))) >>> 0, d); tries++; } while (tries < 20 && (seen.has(p.q + (p.m || '')) || (sigs.has(sig(p)) && tries < 8)));
+    // slot: which problem of this topic this is, from a seeded start, so the topic's types take turns
+    const slot = gv ? (count[id] = count[id] == null ? ((Math.imul(code, 2654435761) ^ strHash(id + ':slot:' + ver)) >>> 0) % 840 : count[id] + 1) : undefined;
+    do { p = make(id, (Math.imul(code, 2654435761) ^ strHash(id + ':' + i + ':' + tries + (ver ? ':v' + ver : ''))) >>> 0, d, gv, slot); tries++; } while (tries < 20 && (seen.has(p.q + (p.m || '')) || (sigs.has(sig(p)) && tries < 8)));
     seen.add(p.q + (p.m || '')); sigs.add(sig(p));
     out.push(p);
   });
@@ -2449,7 +2519,7 @@ function worksheet(ids, n, d, code, mixed, ver) {
 const SELFIE_ICON = { id: 'selfie', name: 'Student’s photo', pal: { '.': '#dfe8f2', S: '#c98f6a', H: '#3b2a20', K: '#1a1a1a', C: '#3d7be0' }, rows: [
   '................', '.....HHHHHH.....', '....HHHHHHHH....', '....HSSSSSSH....', '....SSKSSKSS....', '....SSSSSSSS....', '....SSSKKSSS....', '.....SSSSSS.....',
   '......SSSS......', '...CCCCCCCCCC...', '..CCCCCCCCCCCC..', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCC.'] };
-G.MathGen = { CURRICULA, COURSES: FCPS, SOL, GENS, PICTURES, SELFIE_ICON, ART, RIDDLES, make, choices, region, point, hole, worksheet, rng, strHash };
+G.MathGen = { CURRICULA, COURSES: FCPS, SOL, GENS, PICTURES, SELFIE_ICON, ART, RIDDLES, make, genVer, choices, region, point, hole, worksheet, rng, strHash };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2458,13 +2528,13 @@ G.MathGen = { CURRICULA, COURSES: FCPS, SOL, GENS, PICTURES, SELFIE_ICON, ART, R
 const G = window.MathGen, CUR = G.CURRICULA;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DIFF = ['Easy', 'Standard', 'Challenge'];
+const DIFF = ['Foundations', 'Standard', 'Challenge'];
 const LET = 'ABCD';
 const PDF_LIB = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
 const SWAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
 const START = { 'fcps:pa': ['equations', 'inequalities', 'wordEq'], 'fcps:a1': ['systems', 'sysWord'], 'va:g8': ['equations', 'inequalities', 'wordEq'], 'cda:pa': ['equations', 'inequalities', 'wordEq'], 'cda:a1': ['systems', 'sysWord'], 'va:a1': ['systems', 'sysWord'] };
-const newCode = () => 10000 + Math.floor(Math.random() * 90000);
-const defaults = () => ({ state: 'VA', district: 'fcps', course: 'pa', sel: {}, n: 12, d: 2, versions: 1, view: 0, mixed: false, cols: 2, space: 'medium', title: '', key: false, keyPage: true, code: newCode(), edited: false, sets: null, pic: 0, ptype: 'mystery', pn: 12, art: 0, psrc: 'topics' });
+const newCode = () => 100000 + Math.floor(Math.random() * 900000); // 6 digits: the newer problem mixes (see genVer)
+const defaults = () => ({ state: 'VA', district: 'fcps', course: 'pa', sel: {}, n: 12, d: 2, versions: 1, view: 0, mixed: false, cols: 2, space: 'medium', title: '', key: false, keyPage: true, autoNew: true, footer: false, code: newCode(), edited: false, sets: null, pic: 0, ptype: 'mystery', pn: 12, art: 0, psrc: 'topics' });
 let S, hist = [];
 
 function loadSaved() {
@@ -2552,7 +2622,7 @@ function renderControls() {
   $('#distnote').textContent = distObj().note + ' · ' + (distObj().standards || stateObj().standards);
   $('#courses').innerHTML = Object.entries(courses()).map(([k, c]) => '<button type="button" id="c-' + esc(k) + '" data-set="course:' + esc(k) + '">' + esc(c.name) + '</button>').join('');
   for (const b of document.querySelectorAll('[data-set]')) { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', String(String(S[k]) === v)); }
-  $('#n').value = S.n; $('#title').value = S.title; $('#keypage').checked = S.keyPage; $('#code').value = S.code;
+  $('#n').value = S.n; $('#title').value = S.title; $('#keypage').checked = S.keyPage; $('#autonew').checked = S.autoNew; $('#footer').checked = S.footer; $('#code').value = S.code;
   const sl = sel();
   $('#units').innerHTML = course().units.map((u, ui) => {
     const cnt = u.g.filter(g => sl.includes(g[0])).length;
@@ -2576,6 +2646,7 @@ function render() {
   $('#vbadge').hidden = S.versions < 2; $('#vbadge').textContent = verLabel(S.view);
   $('#ssub').textContent = subLine();
   $('#scode').textContent = 'Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '');
+  $('#cfoot').hidden = !S.footer; $('#cfoot').textContent = copyright();
   const vt = $('#vtabs'); vt.hidden = S.versions < 2;
   vt.innerHTML = S.versions < 2 ? '' : Array.from({ length: S.versions }, (_, v) => '<button type="button" role="tab" id="vt-' + v + '" data-view="' + v + '" aria-selected="' + (v === S.view) + '">Version ' + LET[v] + '</button>').join('');
   const sh = $('#sheet'); sh.style.setProperty('--cols', S.cols); sh.dataset.space = S.space; sh.classList.toggle('showkey', S.key);
@@ -2587,6 +2658,7 @@ function render() {
 }
 
 /* ---- printable markup, shared by Print and PDF ---- */
+const copyright = () => '© ' + new Date().getFullYear() + ' Teacher’s Pet. All rights reserved.';
 const WS = { small: '0.9in', medium: '1.8in', large: '2.8in' };
 function sheetsHTML() {
   const head = (v, key) => '<div class="sheet' + (v || key ? ' pb' : '') + '">' + (key ? '' : '<div class="head"><span>Name<span class="blank"></span></span><span>Date<span class="blank"></span></span><span>Period<span class="blank s"></span></span></div>') +
@@ -2610,7 +2682,7 @@ function sheetCSS(scope) {
 function printDoc() {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title()) + '</title>' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">' +
-    '<style>@page{margin:.6in}body{margin:0}' + sheetCSS('body') + '.bar{position:sticky;top:0;background:#f7c600;padding:10px 16px;display:flex;gap:12px;align-items:center;font:600 15px system-ui}.bar button{font:700 15px system-ui;padding:8px 18px;border:2px solid #000;border-radius:6px;background:#000;color:#fff;cursor:pointer}.sheet{max-width:7.3in;margin:0 auto;padding:24px 16px}.pb{break-before:page}@media print{.bar{display:none}.sheet{padding:0;max-width:none}}</style></head><body>' +
+    '<style>@page{margin:.6in' + (S.footer ? ';@bottom-center{content:' + JSON.stringify(copyright()) + ';font:9pt Arial,sans-serif;color:#444}' : '') + '}body{margin:0}' + sheetCSS('body') + '.bar{position:sticky;top:0;background:#f7c600;padding:10px 16px;display:flex;gap:12px;align-items:center;font:600 15px system-ui}.bar button{font:700 15px system-ui;padding:8px 18px;border:2px solid #000;border-radius:6px;background:#000;color:#fff;cursor:pointer}.sheet{max-width:7.3in;margin:0 auto;padding:24px 16px}.pb{break-before:page}@media print{.bar{display:none}.sheet{padding:0;max-width:none}}</style></head><body>' +
     '<div class="bar"><button onclick="print()">Print</button><span>' + (S.versions > 1 ? S.versions + ' versions' : 'The worksheet') + (S.keyPage ? ', then the answer keys on their own pages' : '') + '.</span></div>' +
     sheetsHTML() + '<script>addEventListener("load",function(){setTimeout(function(){print()},400)})<\/script></body></html>';
 }
@@ -2641,14 +2713,35 @@ async function makePdf() {
   root.style.cssText = 'width:720px;background:#fff;color:#000';
   root.innerHTML = '<style>' + sheetCSS('.pdfroot') + '.pdfroot .sheet{padding:0}</style>' + sheetsHTML();
   box.appendChild(root); document.body.appendChild(box);
+  fixSvgs(root);
   try {
-    return await window.html2pdf().set({
+    let job = window.html2pdf().set({
       margin: [0.5, 0.5, 0.55, 0.5], image: { type: 'jpeg', quality: 0.95 },
       html2canvas: { scale: 2, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], before: '.pb', avoid: '.prow' }
-    }).from(root).outputPdf('blob');
+    }).from(root).toPdf();
+    if (S.footer) job = job.get('pdf').then(pdf => {
+      const n = pdf.internal.getNumberOfPages(), w = pdf.internal.pageSize.getWidth(), h = pdf.internal.pageSize.getHeight();
+      for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(8); pdf.setTextColor(80); pdf.text(copyright().replace(/’/g, "'"), w / 2, h - 0.28, { align: 'center' }); }
+    });
+    return await job.outputPdf('blob');
   } finally { box.remove(); }
+}
+/* KaTeX draws the hook of a square or cube root as a very wide SVG cropped by its box
+   (preserveAspectRatio "slice"). html2canvas ignores that crop and squeezes the whole SVG into the box,
+   so the hook vanished from PDFs. Give each such SVG the exact size and viewBox of the part that shows. */
+function fixSvgs(root) {
+  for (const sv of root.querySelectorAll('.katex svg')) {
+    const par = sv.getAttribute('preserveAspectRatio') || '', vb = (sv.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (!/slice/.test(par) || vb.length !== 4 || vb.some(isNaN)) continue;
+    const pb = sv.parentNode.getBoundingClientRect(), sb = sv.getBoundingClientRect(), w = pb.width, h = sb.height;
+    if (!(w > 0 && h > 0)) continue;
+    const vw = Math.min(vb[2], w * vb[3] / h), x = /xMax/.test(par) ? vb[0] + vb[2] - vw : /xMid/.test(par) ? vb[0] + (vb[2] - vw) / 2 : vb[0];
+    sv.setAttribute('width', w + 'px'); sv.setAttribute('height', h + 'px');
+    sv.setAttribute('viewBox', x + ' ' + vb[1] + ' ' + vw + ' ' + vb[3]);
+    sv.setAttribute('preserveAspectRatio', 'none');
+  }
 }
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
@@ -2666,7 +2759,9 @@ document.addEventListener('click', e => {
     const [k, v] = set.dataset.set.split(':');
     const val = k === 'd' || k === 'cols' || k === 'versions' ? +v : k === 'mixed' ? v === 'true' : v;
     if (S[k] === val) return;
-    pushHist(); S[k] = val; renderControls();
+    pushHist(); S[k] = val;
+    if (k === 'd' && S.autoNew) S.code = newCode(); // a fresh set, so students never get repeats from the last level
+    renderControls();
     if (['course', 'd', 'mixed', 'versions'].includes(k)) regen(); else render();
     return;
   }
@@ -2676,7 +2771,7 @@ document.addEventListener('click', e => {
   if (sw) {
     pushHist();
     const i = +sw.dataset.i, list = probs(), p = list[i], seen = new Set(S.sets.flat().map(q => q.q + (q.m || '')));
-    let np, t = 0; do { np = G.make(p.id, (Math.random() * 4294967296) >>> 0, S.d); t++; } while (seen.has(np.q + (np.m || '')) && t < 15);
+    let np, t = 0; do { np = G.make(p.id, (Math.random() * 4294967296) >>> 0, S.d, G.genVer(S.code)); t++; } while (seen.has(np.q + (np.m || '')) && t < 15);
     list[i] = np; S.edited = true; render();
     const btn = document.querySelector('.swap[data-i="' + i + '"]'); if (btn) btn.focus();
     return;
@@ -2698,6 +2793,8 @@ document.addEventListener('change', e => {
   else if (t.id === 'district') { pushHist(); S.district = t.value; fixChoices(); renderControls(); regen(); }
   else if (t.id === 'n') { const n = Math.min(40, Math.max(1, parseInt(t.value, 10) || S.n)); t.value = n; if (n !== S.n) { pushHist(); S.n = n; regen(); } }
   else if (t.id === 'keypage') { S.keyPage = t.checked; save(); }
+  else if (t.id === 'autonew') { S.autoNew = t.checked; save(); }
+  else if (t.id === 'footer') { S.footer = t.checked; render(); }
 });
 $('#title').addEventListener('input', e => { S.title = e.target.value; render(); });
 $('#newset').addEventListener('click', () => { pushHist(); S.code = newCode(); $('#code').value = S.code; regen(); status('New set ready.'); });
@@ -2769,7 +2866,7 @@ const XK = {
   },
   golf: {
     own: true, sub: 'Pick the line that goes through the ball and the cup on each hole.',
-    desc: () => 'Nine holes on a coordinate grid. On each one, students pick the equation of the line through the ball and the cup. A right answer sinks the ball; a wrong one draws a line that misses. It makes its own problems; the Difficulty setting picks the level: Easy has whole-number slopes, Standard has fraction slopes, Challenge can have fraction intercepts.',
+    desc: () => 'Nine holes on a coordinate grid. On each one, students pick the equation of the line through the ball and the cup. A right answer sinks the ball; a wrong one draws a line that misses. It makes its own problems; the Difficulty setting picks the level: Foundations has whole-number slopes, Standard has fraction slopes, Challenge can have fraction intercepts.',
     spec: () => ['play', 'f1', S.d, S.code.toString(36)].join('-'),
     label: (i, n) => 'Hole ' + (i + 1) + ' of ' + n, prog: 'holes played', seq: true,
     draw(g) { g.setAttribute('viewBox', '-10.8 -10.8 21.6 21.6'); let o = '<rect class="plane" x="-10" y="-10" width="20" height="20"/>';
@@ -2936,7 +3033,7 @@ function parseSpec(h) {
   const n = Math.min(40, parseInt(n36, 36)), d = +dm[0], mixed = dm[1] === '1', code = parseInt(code36, 36), v = Math.min(3, +ver || 0);
   if (!chosen.length || !(n > 0) || !(d >= 1 && d <= 3) || !(code >= 0)) return null;
   const list = G.worksheet(chosen, n, d, code, mixed, v);
-  if (sw) sw.split('Y').forEach(x => { const [i36, s36] = x.split('X'), i = parseInt(i36, 36), sd = parseInt(s36, 36); if (list[i] && sd >= 0) list[i] = G.make(list[i].id, sd, d); });
+  if (sw) sw.split('Y').forEach(x => { const [i36, s36] = x.split('X'), i = parseInt(i36, 36), sd = parseInt(s36, 36); if (list[i] && sd >= 0) list[i] = G.make(list[i].id, sd, d, G.genVer(code)); });
   const names = chosen.map(id => cobj.units.flatMap(u => u.g).find(g => g[0] === id)[1]);
   const kind = KIND[p[1]], picKind = kind === 'mystery' || kind === 'portrait';
   if (kind === 'portrait') list.length = Math.min(list.length, 30);
@@ -2971,9 +3068,9 @@ function renderPuzzlePanel() {
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
     maze: 'Students walk a maze one room at a time. Each room has a problem, and its doors are labeled with answers. The right door leads on; a wrong one is a dead end.' + uses,
-    portrait: own ? 'Students solve inequalities to find each rectangle of the picture on a coordinate grid, and a right answer shades it in. It makes its own inequality problems; the Difficulty setting picks the level: Easy is one-step, Standard is two-step, Challenge is compound inequalities.'
+    portrait: own ? 'Students solve inequalities to find each rectangle of the picture on a coordinate grid, and a right answer shades it in. It makes its own inequality problems; the Difficulty setting picks the level: Foundations is one-step, Standard is two-step, Challenge is compound inequalities.'
       : 'The picture sits on a coordinate grid, cut into rectangles. Each right answer shades the next rectangle until the whole picture appears.' + portUses,
-    art: own ? 'Each answer is a point. Students solve one equation for x and one for y; every right answer plots the next point and connects it, drawing a picture. It makes its own equations; the Difficulty setting picks the level: Easy is one-step, Standard is two-step, Challenge has variables on both sides.'
+    art: own ? 'Each answer is a point. Students solve one equation for x and one for y; every right answer plots the next point and connects it, drawing a picture. It makes its own equations; the Difficulty setting picks the level: Foundations is one-step, Standard is two-step, Challenge has variables on both sides.'
       : 'Students plot a hidden drawing on a coordinate grid. Each right answer plots and connects the next point of the drawing.' + artUses
   }[t];
   $('#pselfie').hidden = !(S.pic === 's' && (t === 'mystery' || t === 'portrait'));
@@ -3035,11 +3132,11 @@ function savePlay() { try { localStorage.setItem(playKey(), JSON.stringify({ sol
 const baseSeed = i => (Math.imul(P.code, 2654435761) ^ G.strHash('r' + i)) >>> 0;
 function buildItems() {
   if (P.kind === 'portrait' && P.probs) {
-    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d) : p);
+    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d, p.gv) : p);
     P.regions = decompose(P.pic, P.items.length);
     P.items.length = P.regions.length;
   } else if (P.kind === 'art' && P.probs) {
-    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d) : p);
+    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d, p.gv) : p);
   } else if (P.kind === 'portrait') {
     P.regions = decompose(P.pic, P.n);
     P.items = P.regions.map((g, i) => G.region(P.seeds[i] || baseSeed(i), P.d, g.x1, g.x2, g.y1, g.y2));
@@ -3048,7 +3145,7 @@ function buildItems() {
   } else if (P.kind === 'art') {
     P.items = P.art.pts.map((q, i) => G.point(P.seeds[i] || baseSeed(i), P.d, q[0], q[1], i + 1));
   } else {
-    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d) : p);
+    P.items = P.probs.map((p, i) => P.seeds[i] ? G.make(p.id, P.seeds[i], p.d, p.gv) : p);
     if (P.kind === 'mystery') P.tiles = tilesFor(P.items.length, P.pic.rows.length);
   }
   if (P.kind === 'riddle') {
@@ -3201,7 +3298,7 @@ function choose(k) {
 function newQuestion() {
   const i = P.review.i; P.review = null;
   const old = P.items[i];
-  P.items[i] = old.id === 'region' ? G.region(P.seeds[i], P.d, old.rect[0], old.rect[1], old.rect[2], old.rect[3]) : old.id === 'point' ? G.point(P.seeds[i], P.d, old.pt[0], old.pt[1], old.k) : old.id === 'hole' ? G.hole(P.seeds[i], P.d, old.k) : G.make(old.id, P.seeds[i], old.d);
+  P.items[i] = old.id === 'region' ? G.region(P.seeds[i], P.d, old.rect[0], old.rect[1], old.rect[2], old.rect[3]) : old.id === 'point' ? G.point(P.seeds[i], P.d, old.pt[0], old.pt[1], old.k) : old.id === 'hole' ? G.hole(P.seeds[i], P.d, old.k) : G.make(old.id, P.seeds[i], old.d, old.gv);
   P.choices[i] = G.choices(P.items[i]);
   if (P.kind === 'lock') P.labels[i] = G.rng((P.items[i].seed ^ 0x2545f491) >>> 0).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
   updateBoard();
