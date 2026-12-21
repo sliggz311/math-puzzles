@@ -2,10 +2,17 @@
 
 Teacher’s Pet can turn any worksheet into a Google Form in your own Google Drive. Students take it like any other Google Form, so it works on school laptops that block other sites.
 
-There are two styles:
+There are seven styles:
 
-- **Quiz (graded).** Every question is multiple choice with four options. Google Forms scores it, and after students submit, they see the right answer and the work for each question they missed.
-- **Escape room.** One question per page. A wrong answer sends the student to a “Not quite” page and back to the same question, so they can only finish by getting every lock right.
+- **Quiz (graded).** Every question is multiple choice. Google Forms scores it, and after students submit, they see the right answer and the work for each question they missed.
+- **Escape room.** One question per page. A right answer opens the next door and adds a letter of the escape code. A wrong answer sends the student to a “Locked!” page and back to the same question.
+- **Code lock.** Four problems per lock, and each answer choice has a number in front of it. The numbers of the right answers make the lock’s combination. Students type it in, and the form only moves on when the combination is right.
+- **Riddle decoder.** A riddle is at the top of every page. Each right answer fills in more letters of the punchline.
+- **Path maze.** Each room has a problem, and its doors are labeled with answers. The right door leads to the next room, and a wrong door is a dead end that sends the student back.
+- **Detective mystery.** Each right answer crosses suspects, places and clues off the case file. At the end, students name who took the class trophy.
+- **Line golf.** Nine holes on a coordinate grid, each with a picture. Students pick the line through the ball and the cup, and a miss shows their line going wide. It makes its own linear equation problems.
+
+Every style except the quiz is self-checking. Students can only get past a page with the right answer, so finishing the form means they got everything right. Forms doesn’t score these styles.
 
 To do this, you set up a small helper called the **Form Maker** once. It’s a Google Apps Script that lives in your Google account and builds the forms for you. It takes about 10 minutes.
 
@@ -63,4 +70,15 @@ For the copy link to work for other people, open the form, click the three dots 
 - **Nothing happens when you click Make the Google Form.** Your browser blocked the new tab. Allow pop-ups for the Teacher’s Pet page.
 - **Students can’t open the form.** In the form, open **Settings → Responses** and turn off **Restrict to users in your organization**, or make the form from an account in the students’ district.
 - **Some math looks different.** Google Forms can’t show math symbols the way the worksheet does, so Teacher’s Pet writes math as plain text, like `x²`, `3/4`, and `√12`. Open the form and edit any question you’d like to reword.
-- **You get a new version of FormMaker.gs.** Paste it over the old code, save, then click **Deploy → Manage deployments**, click the pencil, set **Version** to **New version**, and click **Deploy**. Your address stays the same.
+- **The form only has a name question, or the tab says the worksheet has no questions.** Your Form Maker is older than the game styles. Update it (below).
+
+## Update the Form Maker
+
+The game styles (code lock, riddle decoder, path maze, detective mystery and line golf) need the Form Maker code from December 21, 2026 or later. To update:
+
+1. Open your **Teacher’s Pet Form Maker** project at **script.google.com**.
+2. Select everything in `Code.gs`, then paste in the newest [`FormMaker.gs`](FormMaker.gs) (click **Raw**, select all, copy).
+3. Press **Ctrl+S** (Cmd+S on a Mac).
+4. Click **Deploy → Manage deployments**, click the pencil, set **Version** to **New version**, and click **Deploy**.
+
+Your address stays the same, so there’s nothing to change in Teacher’s Pet. If Google asks for permission again, allow it the same way as in step 3 of setup.
