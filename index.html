@@ -159,8 +159,6 @@ select.field option{color:#161616;background:#fff}
     <button type="button" class="btn" id="print" hidden>Print</button>
     <button type="button" class="btn" id="pdf" hidden>Download PDF</button>
     <button type="button" class="btn" id="copy">Copy as text</button>
-    <button type="button" class="btn gsheet" id="gsheetbtn" aria-expanded="false" aria-controls="shpanel">Google Sheet</button>
-    <button type="button" class="btn gform" id="gformbtn" aria-expanded="false" aria-controls="gpanel">Google Form</button>
     <a class="btn jump" href="#settings">Topics and settings</a>
   </div>
   <p class="hint" id="hint" hidden>To print from here, copy the worksheet into Google Docs or Word.</p>
@@ -168,11 +166,14 @@ select.field option{color:#161616;background:#fff}
   <section class="ppanel" id="ppanel" hidden aria-labelledby="ptitle">
     <h3 id="ptitle">Make a puzzle</h3>
     <div class="fmts" id="fmts" role="group" aria-label="Puzzle type"></div>
+    <div class="row" id="pwayrow"><span>How students open it</span><div class="seg" role="group" aria-label="How students open it"><button type="button" data-way="web">Regular link</button><button type="button" data-way="google">Google link</button></div></div>
+    <p class="note" id="pwaynote"></p>
     <p id="pdesc"></p>
     <div class="row" id="psrcrow" hidden><span>Problems</span><div class="seg" role="group" aria-label="Where the problems come from"><button type="button" data-psrc="topics">Selected topics</button><button type="button" data-psrc="own" id="psrcown">Built-in</button></div></div>
     <div class="row" id="pnrow" hidden><span>Regions to shade</span><div class="seg" role="group" aria-label="Regions to shade"><button type="button" data-pn="9">9</button><button type="button" data-pn="12">12</button><button type="button" data-pn="16">16</button><button type="button" data-pn="20">20</button></div></div>
     <div class="pics" id="pics" role="group" aria-label="Hidden picture"></div>
     <p class="note" id="pselfie" hidden>Each student picks a photo of themselves, or any picture they like, when they open the link. It becomes a small pixel picture inside their own browser. It is never uploaded or shared, and it isn’t part of the link.</p>
+    <div id="pweb">
     <div class="tools"><button type="button" class="btn primary" id="pplay">Preview as a student</button><button type="button" class="btn" id="pcopy">Copy student link</button></div>
     <label class="row" for="plink"><span>Student link</span><input class="field" id="plink" readonly></label>
     <p class="note" id="pnote"></p>
@@ -188,13 +189,12 @@ select.field option{color:#161616;background:#fff}
       <ol class="plist" id="plist"></ol>
       <p class="note" id="pmsg" role="status"></p>
     </details>
-  </section>
-  <section class="ppanel shpanel" id="shpanel" hidden aria-labelledby="shtitle">
-    <h3 id="shtitle">Make a Google Sheets puzzle</h3>
-    <p>Mystery picture: students solve each problem right in the sheet, and every right answer colors in a bunch of cells, until a pixel picture appears. The score is at the top and updates as they work. Math is written as plain text, like x² and 3/4.</p>
+    </div>
+  <div class="shpanel" id="shpanel" hidden>
     <div class="pics" id="shpics" role="group" aria-label="Hidden picture for the Google Sheet"></div>
     <p id="shdesc"></p>
     <p class="note" id="shver" hidden></p>
+    <p class="note">The first time, Google asks you to sign in and lets Teacher’s Pet make files in your Drive. It can only see the files it makes, not the rest of your Drive.</p>
     <div class="tools"><button type="button" class="btn primary" id="shmake">Make the Google Sheet</button><button type="button" class="btn" id="shdown">Download it instead (.xlsx)</button></div>
     <p class="note" id="shnote" role="status"></p>
     <div id="shres" hidden>
@@ -210,12 +210,8 @@ select.field option{color:#161616;background:#fff}
       </ol>
       <p class="note">The score is how many problems are right now, not on the first try, because students can fix a wrong answer. The answers aren’t written in the sheet; use <b>Show answers</b> here for the key. If you downloaded the file, upload it to Google Drive, open it, and choose <b>File</b>, <b>Save as Google Sheets</b>.</p>
     </details>
-  </section>
-  <section class="ppanel gpanel" id="gpanel" hidden aria-labelledby="gtitle">
-    <h3 id="gtitle">Make a Google Form</h3>
-    <p>Turns this worksheet into a Google Form in your own Google Drive. Students answer on any laptop that opens Google Forms. Each question becomes multiple choice, and math is written as plain text, like x² and 3/4.</p>
-    <div class="fmts" id="gfmts" role="group" aria-label="Form style"></div>
-    <p id="gdesc"></p>
+  </div>
+  <div class="gpanel" id="gpanel" hidden>
     <p class="note" id="gver" hidden></p>
     <p class="note">The first time, Google asks you to sign in and lets Teacher’s Pet make files in your Drive. It can only see the files it makes, not the rest of your Drive.</p>
     <div class="tools"><button type="button" class="btn primary" id="gmake">Make the Google Form</button></div>
@@ -227,6 +223,7 @@ select.field option{color:#161616;background:#fff}
       <label class="row" for="gcopy"><span>“Make a copy” link, for sharing with other teachers (TpT)</span><span class="codeRow"><input class="field" id="gcopy" readonly><button type="button" class="btn" data-gcopy="gcopy">Copy</button></span></label>
       <p class="note">For the copy link to work for others, open the form, click ⋮, choose <b>Add collaborators</b>, and set General access to <b>Anyone with the link</b>.</p>
     </div>
+  </div>
   </section>
   <div class="vtabs" id="vtabs" role="tablist" aria-label="Versions" hidden></div>
   <article class="paper" id="sheet" data-space="medium">
@@ -245,10 +242,9 @@ select.field option{color:#161616;background:#fff}
 .btn.puz[aria-expanded=true]{background:var(--red);color:#fff}
 .ppanel{background:var(--paper);border:2px solid var(--red);border-radius:10px;padding:18px;margin:0 0 18px;max-width:900px}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
-.btn.gform{border-color:#5b2fa6;color:#5b2fa6}.btn.gform[aria-expanded=true]{background:#5b2fa6;color:#fff}
-.gpanel{border-color:#5b2fa6}.gpanel a.btn{text-decoration:none}.gpanel a.btn:not(.primary){color:inherit}.gpanel .fmts button[aria-pressed=true]{border-color:#5b2fa6;box-shadow:inset 0 0 0 1px #5b2fa6}.gpanel .seg{max-width:420px}.gpanel .note{margin:0 0 12px}
-.btn.gsheet{border-color:#17693a;color:#17693a}.btn.gsheet[aria-expanded=true]{background:#17693a;color:#fff}
-.shpanel{border-color:#17693a}.shpanel .note{margin:0 0 12px}.shpanel a.btn{text-decoration:none}.shsteps{margin:8px 0 10px;padding-left:22px}.shsteps li{margin:4px 0}
+.gpanel .note{margin:0 0 12px}.gpanel a.btn{text-decoration:none}.gpanel a.btn:not(.primary){color:inherit}
+#pwayrow .seg{max-width:420px}#pwayrow .seg button:disabled{opacity:.45;cursor:not-allowed}#pwaynote{margin:-4px 0 14px}
+.shpanel .note{margin:0 0 12px}.shpanel a.btn{text-decoration:none}.shsteps{margin:8px 0 10px;padding-left:22px}.shsteps li{margin:4px 0}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .pics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid var(--grid);border-radius:8px;background:var(--paper);cursor:pointer;font-weight:700;font-size:14px;min-width:92px}
 .pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -2735,10 +2731,8 @@ function render() {
   const list = probs();
   $('#probs').innerHTML = list.length ? list.map((p, i) => '<li><span class="num">' + (i + 1) + '.</span><div class="q">' + rich(p.q) + '</div>' + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') + '<div class="ans">' + rich(p.a) + '</div><button type="button" class="swap" data-i="' + i + '" aria-label="Swap problem ' + (i + 1) + ' for a new one" title="Swap for a new problem">' + SWAP + '</button></li>').join('') : '<li class="empty">Pick at least one topic to build a worksheet.</li>';
   $('#keybtn').setAttribute('aria-pressed', String(S.key)); $('#keybtn').textContent = S.key ? 'Hide answers' : 'Show answers';
-  if (typeof renderSheetPanel === 'function') renderSheetPanel();
   save();
   if (typeof renderPuzzlePanel === 'function') renderPuzzlePanel();
-  if (typeof renderFormPanel === 'function') renderFormPanel();
 }
 
 /* ---- printable markup, shared by Print and PDF ---- */
@@ -2831,7 +2825,7 @@ function fixSvgs(root) {
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
 /* Bump APP_VERSION with every change, so a screenshot shows which copy of the page someone has. */
-const APP_VERSION = '2026-12-21.6';
+const APP_VERSION = '2026-12-21.7';
 const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
 /* GitHub Pages lets browsers keep a page for up to 10 minutes. When a newer version is on the site, load it once,
    through a fresh address so the browser can't hand back its saved copy. The hash (student links) is kept. */
@@ -2938,7 +2932,7 @@ const G_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 /* Every style but the quiz is a game: one page per step, and Google Forms only lets a student past a page
    with the right answer (a right choice leads on, a wrong one goes to a "try again" page that leads back). */
 const GMODES = [
-  ['quiz', 'Quiz (graded)', 'Not a game; Forms scores it', 'A regular quiz, not a game. For a puzzle game, pick any other style. Google Forms scores it for you, and after they submit, students see the right answer and the work for each one they missed.'],
+  ['quiz', 'Quiz (graded)', 'Forms scores it', 'A graded quiz. Google Forms scores it for you, and after they submit, students see the right answer and the work for each one they missed.'],
   ['escape', 'Escape room', 'Each right answer opens the next door', 'One question per page. A right answer opens the next door and adds a letter of the escape code. A wrong one sends the student back to try again, so they finish only by getting every one right.'],
   ['lock', 'Code lock', 'Find the combination to open each lock', 'Four problems per lock. Each answer choice has a number, and the numbers of the right answers make the combination. Students pick it from a list of look-alike combinations, and only the right one opens the lock.'],
   ['riddle', 'Riddle decoder', 'Right answers fill in a punchline', 'A riddle sits at the top of every page. Each right answer fills in more letters of the punchline, and a wrong one sends the student back to try again.'],
@@ -2946,11 +2940,9 @@ const GMODES = [
   ['case', 'Detective mystery', 'Rule out suspects to solve the case', 'Who took the class trophy? Each right answer crosses off suspects, places, or clues in the case file. At the end, students name the culprit.'],
   ['golf', 'Line golf', 'Pick the line that sinks the ball', 'Nine holes on a coordinate grid, with a picture of each one. Students pick the line through the ball and the cup. A miss shows their line going wide. It makes its own linear equation problems; Difficulty sets the level.']
 ];
-const gmode = () => GMODES.some(m => m[0] === S.gform) ? S.gform : 'quiz';
+const gmode = () => GMODES.some(m => m[0] === S.ptype) ? S.ptype : 'quiz'; // the puzzle type picked in Make a puzzle
 function renderFormPanel() {
   const panel = $('#gpanel'); if (panel.hidden) return;
-  $('#gfmts').innerHTML = GMODES.map(m => '<button type="button" data-gmode="' + m[0] + '" aria-pressed="' + (m[0] === gmode()) + '"><b>' + esc(m[1]) + '</b><span>' + esc(m[2]) + '</span></button>').join('');
-  $('#gdesc').textContent = GMODES.find(m => m[0] === gmode())[3];
   $('#gver').hidden = S.versions < 2 || gmode() === 'golf';
   $('#gver').textContent = 'This makes a form from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
   if (!GOOGLE_CLIENT_ID) $('#gnote').textContent = 'Google Forms isn’t switched on for this site yet.';
@@ -3058,11 +3050,6 @@ function formData() {
   if (mode !== 'quiz') out.game = formGame(mode, list, S.code);
   return out;
 }
-$('#gformbtn').addEventListener('click', () => { const p = $('#gpanel'); p.hidden = !p.hidden; $('#gformbtn').setAttribute('aria-expanded', String(!p.hidden)); renderFormPanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
-$('#gpanel').addEventListener('click', e => {
-  const m = e.target.closest('[data-gmode]'); if (!m) return;
-  S.gform = m.dataset.gmode; save(); renderFormPanel(); m.focus();
-});
 
 /* ---- Google sign-in and the Forms API ---- */
 let gisLoad = null, gToken = null, gTokenAt = 0, gBusy = false;
@@ -3193,7 +3180,9 @@ $('#gmake').addEventListener('click', () => {
   if (!probs().length && gmode() !== 'golf') { note('Pick some topics first, so the worksheet has questions.'); return; }
   $('#gres').hidden = true;
   gBusy = true; $('#gmake').disabled = true;
+  const made = S.ptype, label = GMODES.find(m => m[0] === gmode())[1];
   googleToken().then(() => makeGoogleForm(note)).then(r => {
+    if (S.ptype !== made) { status('Your ' + label + ' form is in your Google Drive.', true); return; }
     note(r.picsFailed ? 'Your form is ready, but Google wouldn’t take the pictures, so the holes are described in words.' : 'Your form is ready. It’s in your Google Drive.');
     $('#gedit').href = 'https://docs.google.com/forms/d/' + r.id + '/edit';
     $('#gtry').href = r.url; $('#glink').value = r.url; $('#gcopy').value = 'https://docs.google.com/forms/d/' + r.id + '/copy';
@@ -3213,6 +3202,9 @@ const FORMATS = [
   ['ship', 'Battleship', 'Pick a square; a right answer fires a shot'], ['case', 'Detective mystery', 'Each right answer rules out a suspect, place, or clue'],
   ['tug', 'Tug-of-war', 'Two teams take turns on the projector'], ['match', 'Memory match', 'Flip cards to pair problems with answers']];
 const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1', ship: 'b1', case: 'c1', tug: 't1', match: 'm1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape', b1: 'ship', c1: 'case', t1: 'tug', m1: 'match' };
+/* The kind of Google file each puzzle type can become. Types not listed have only the regular link; the quiz has only the Google one. */
+const GOOGLE_KIND = { mystery: 'sheet', quiz: 'form', escape: 'form', lock: 'form', riddle: 'form', maze: 'form', case: 'form', golf: 'form' };
+const pway = () => S.ptype === 'quiz' ? 'google' : GOOGLE_KIND[S.ptype] && S.pway === 'google' ? 'google' : 'web';
 const ownProbs = () => (S.ptype === 'portrait' || S.ptype === 'art') && S.psrc === 'own';
 /* Coordinate art from worksheet problems: each problem plots a run of points, at most one problem per point. */
 const artUse = (n, pts) => Math.min(n, pts);
@@ -3421,13 +3413,19 @@ const linkFor = spec => HOST ? HOST.url + '?p=' + encodeURIComponent(spec) : (fr
 function renderPuzzlePanel() {
   const panel = $('#ppanel'); if (panel.hidden) return;
   const t = S.ptype, own = ownProbs() || !!(XK[t] && XK[t].own), shape = t === 'portrait' || t === 'art';
-  $('#fmts').innerHTML = FORMATS.map(f => '<button type="button" data-pt="' + f[0] + '" aria-pressed="' + (f[0] === t) + '"><b>' + esc(f[1]) + '</b><span>' + esc(f[2]) + '</span></button>').join('');
+  const way = pway(), gk = GOOGLE_KIND[t], gname = gk === 'sheet' ? 'Google Sheet' : 'Google Form';
+  document.querySelectorAll('[data-way]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.way === way)); b.disabled = b.dataset.way === 'google' ? !gk : t === 'quiz'; });
+  $('#pwaynote').textContent = t === 'quiz' ? 'The quiz is a Google Form, so it only comes as a Google link.' : !gk ? 'This puzzle doesn’t have a Google version yet.' :
+    way === 'google' ? 'Makes a ' + gname + ' in your Google Drive. Use this if school laptops block the regular link.' : 'Opens on this website. If school laptops block it, use the Google link, which makes a ' + gname + '.';
+  $('#pweb').hidden = way !== 'web'; $('#gpanel').hidden = !(way === 'google' && gk === 'form'); $('#shpanel').hidden = !(way === 'google' && gk === 'sheet');
+  renderFormPanel(); renderSheetPanel();
+  $('#fmts').innerHTML = FORMATS.concat([['quiz', 'Quiz (graded)', 'Not a game; Google Forms scores it']]).map(f => '<button type="button" data-pt="' + f[0] + '" aria-pressed="' + (f[0] === t) + '"><b>' + esc(f[1]) + '</b><span>' + esc(f[2]) + '</span></button>').join('');
   document.querySelectorAll('[data-pn]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.pn === S.pn)));
   $('#pnrow').hidden = !(t === 'portrait' && own);
   $('#psrcrow').hidden = !shape; $('#psrcown').textContent = t === 'art' ? 'Built-in equations' : 'Built-in inequalities';
   document.querySelectorAll('[data-psrc]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.psrc === 'own') === own)));
   const pics = t === 'art' ? ART.map((a, i) => [String(i), a, 'art']) : t === 'mystery' || t === 'portrait' ? PICS.map((p, i) => [String(i), p, 'pic']).concat([['s', ICON, 'pic']]) : [];
-  $('#pics').hidden = !pics.length;
+  $('#pics').hidden = !pics.length || way === 'google';
   $('#pics').innerHTML = pics.map(([k, p, kind]) => '<button type="button" data-' + kind + '="' + k + '" aria-pressed="' + (String(kind === 'art' ? S.art : S.pic) === k) + '"><svg viewBox="' + (kind === 'art' ? '0 0 20 20' : '0 0 16 16') + '" aria-hidden="true">' + (kind === 'art' ? '<rect width="20" height="20" fill="#fff"/><polygon points="' + p.pts.map(q => q[0] + ',' + (20 - q[1])).join(' ') + '" fill="' + p.color + '" stroke="#1a1a1a" stroke-width=".6"/>' : picSVG(p)) + '</svg>' + esc(p.name) + '</button>').join('');
   const n = probs().length, ok = own || n > 0;
   const where = S.versions > 1 ? ' on Version ' + LET[S.view] : ' below', pl = k => k + ' problem' + (k === 1 ? '' : 's');
@@ -3436,7 +3434,7 @@ function renderPuzzlePanel() {
   const artUses = !n ? ' Pick at least one topic first.' : n > nPts ? ' The ' + ART[S.art].name.toLowerCase() + ' has ' + nPts + ' points, so it uses the first ' + pl(nPts) + where + ', one per point.'
     : ' It uses the ' + pl(n) + where + (m === nPts ? ', one per point.' : ', and each right answer plots the next ' + (nPts % m ? 'few' : nPts / m) + ' points.');
   const portUses = !n ? ' Pick at least one topic first.' : ' It uses the ' + (n > 30 ? 'first 30' : pl(n)) + (n > 30 ? ' problems' : '') + where + ', one region per problem.';
-  $('#pdesc').textContent = XK[t] ? XK[t].desc(uses, n) : {
+  $('#pdesc').textContent = way === 'google' ? (gk === 'form' ? GMODES.find(m => m[0] === t)[3] : 'Students solve each problem right in the sheet, and every right answer colors in a bunch of cells, until a pixel picture appears. The score is at the top.') + ' Math is written as plain text, like x² and 3/4.' : XK[t] ? XK[t].desc(uses, n) : {
     mystery: 'Students click a numbered square and choose an answer. Each right answer lights up part of a hidden picture.' + uses,
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
@@ -3446,22 +3444,26 @@ function renderPuzzlePanel() {
     art: own ? 'Each answer is a point. Students solve one equation for x and one for y; every right answer plots the next point and connects it, drawing a picture. It makes its own equations; the Difficulty setting picks the level: Foundations is one-step, Standard is two-step, Challenge has variables on both sides.'
       : 'Students plot a hidden drawing on a coordinate grid. Each right answer plots and connects the next point of the drawing.' + artUses
   }[t];
-  $('#pselfie').hidden = !(S.pic === 's' && (t === 'mystery' || t === 'portrait'));
+  $('#pselfie').hidden = !(way === 'web' && S.pic === 's' && (t === 'mystery' || t === 'portrait'));
   $('#pplay').disabled = !ok; $('#pcopy').disabled = !ok;
   $('#plink').value = ok ? linkFor(specFor(S.view)) : '';
   $('#pnote').textContent = window.TP_OFFLINE ? 'Press “Preview as a student” to play this on your projector. To give students a copy they can open on their own devices, add it to an offline game pack below.' :
     location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
     framed ? 'Students can open this link once you share this page publicly from Claude (Share, then anyone with the link). Some school networks block claude.ai, so for class use, put the file on your own website and copy links from there.' :
     HOST ? 'Students can open this link on any computer or Chromebook. It runs through Google, so school laptops that block other sites usually allow it.' :
-    'Students can open this link on any computer or Chromebook.';
+    'Students can open this link on any computer or Chromebook, unless the school blocks this website.';
 }
+/* The last Google file made belongs to the last puzzle type, so put its links away when the type changes. */
+function clearGoogle() { $('#gres').hidden = true; $('#shres').hidden = true; $('#gnote').textContent = ''; $('#shnote').textContent = ''; }
 $('#puzbtn').addEventListener('click', () => { const p = $('#ppanel'); p.hidden = !p.hidden; $('#puzbtn').setAttribute('aria-expanded', String(!p.hidden)); renderPuzzlePanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
 $('#ppanel').addEventListener('click', e => {
+  const wb = e.target.closest('[data-way]');
+  if (wb) { S.pway = wb.dataset.way; save(); renderPuzzlePanel(); return; }
   const pic = e.target.closest('[data-pic]'), pt = e.target.closest('[data-pt]'), pn = e.target.closest('[data-pn]'), art = e.target.closest('[data-art]'), src = e.target.closest('[data-psrc]');
   if (src) { S.psrc = src.dataset.psrc; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-psrc="' + S.psrc + '"]'); if (nb) nb.focus(); return; }
   if (art) { S.art = +art.dataset.art; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-art="' + S.art + '"]'); if (nb) nb.focus(); }
   else if (pic) { S.pic = pic.dataset.pic === 's' ? 's' : +pic.dataset.pic; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-pic="' + S.pic + '"]'); if (nb) nb.focus(); }
-  else if (pt) { S.ptype = pt.dataset.pt; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-pt="' + S.ptype + '"]'); if (nb) nb.focus(); }
+  else if (pt) { if (S.ptype !== pt.dataset.pt) clearGoogle(); S.ptype = pt.dataset.pt; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-pt="' + S.ptype + '"]'); if (nb) nb.focus(); }
   else if (pn) { S.pn = +pn.dataset.pn; save(); renderPuzzlePanel(); }
 });
 $('#pcopy').addEventListener('click', () => {
@@ -3775,7 +3777,6 @@ function renderSheetPanel() {
   const web = GOOGLE_CLIENT_ID && /^https?:$/.test(location.protocol) && !HOST;
   $('#shmake').hidden = !web; if (web) loadGis().catch(() => {});
 }
-$('#gsheetbtn').addEventListener('click', () => { const p = $('#shpanel'); p.hidden = !p.hidden; $('#gsheetbtn').setAttribute('aria-expanded', String(!p.hidden)); renderSheetPanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
 $('#shpics').addEventListener('click', e => { const b = e.target.closest('[data-shpic]'); if (!b) return; S.shpic = +b.dataset.shpic; save(); renderSheetPanel(); $('[data-shpic="' + S.shpic + '"]').focus(); });
 $('#shdown').addEventListener('click', () => {
   if (!probs().length) { $('#shnote').textContent = 'Pick some topics first, so the puzzle has problems.'; return; }
@@ -3794,6 +3795,7 @@ $('#shmake').addEventListener('click', () => {
     fd.append('metadata', new Blob([JSON.stringify({ name: f.title, mimeType: type })], { type: 'application/json' })); fd.append('file', f.blob);
     return gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: fd });
   }).then(r => {
+    if (S.ptype !== 'mystery') { status('Your Mystery picture sheet is in your Google Drive.', true); return; }
     const u = 'https://docs.google.com/spreadsheets/d/' + r.id;
     note('Your sheet is ready. It’s in your Google Drive.'); $('#shopen').href = u + '/edit'; $('#shcopy').value = u + '/copy'; $('#shres').hidden = false;
   }, e => note('The sheet couldn’t be made. ' + (e && e.message ? e.message : '') + ' (Teacher’s Pet version ' + APP_VERSION + ')')).finally(() => { gBusy = false; $('#shmake').disabled = false; });
