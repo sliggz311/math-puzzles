@@ -357,7 +357,7 @@ select.field option{color:#161616;background:#fff}
 .foot p{margin:0;max-width:80ch}
 .foot a{color:inherit}
 </style>
-<footer class="band foot"><div class="wrap"><p>Topics follow the FCPS family-facing curriculum pages for <a href="https://fcps.edu/academics/middle/mathematics/prealgebra">PreAlgebra</a> and <a href="https://fcps.edu/academics/high/mathematics/algebra-1-and-algebra-1-honors">Algebra 1</a>, and the Catholic Diocese of Arlington’s <a href="https://www.arlingtondiocese.org/wp-content/uploads/2026/02/Revised-Combined-K-8-PreAlgebra-Math-Curriculum-2025-FINAL.pdf">Pre-Algebra</a> and <a href="https://www.arlingtondiocese.org/wp-content/uploads/2025/06/Algebra-Curriculum-2025-FINAL.pdf">Algebra I</a> standards. Problems are generated fresh each time, so give a set a quick look before assigning it. Not affiliated with or endorsed by any school district, the Diocese of Arlington, or the Virginia Department of Education. <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a></p></div></footer>
+<footer class="band foot"><div class="wrap"><p>Topics follow the FCPS family-facing curriculum pages for <a href="https://fcps.edu/academics/middle/mathematics/prealgebra">PreAlgebra</a> and <a href="https://fcps.edu/academics/high/mathematics/algebra-1-and-algebra-1-honors">Algebra 1</a>, and the Catholic Diocese of Arlington’s <a href="https://www.arlingtondiocese.org/wp-content/uploads/2026/02/Revised-Combined-K-8-PreAlgebra-Math-Curriculum-2025-FINAL.pdf">Pre-Algebra</a> and <a href="https://www.arlingtondiocese.org/wp-content/uploads/2025/06/Algebra-Curriculum-2025-FINAL.pdf">Algebra I</a> standards. Problems are generated fresh each time, so give a set a quick look before assigning it. Not affiliated with or endorsed by any school district, the Diocese of Arlington, or the Virginia Department of Education. <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a> · Version <span id="appver"></span></p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script>
@@ -2803,10 +2803,25 @@ function fixSvgs(root) {
 }
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
+/* Bump APP_VERSION with every change, so a screenshot shows which copy of the page someone has. */
+const APP_VERSION = '2026-12-21.3';
 const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
+/* GitHub Pages lets browsers keep a page for up to 10 minutes. When a newer version is on the site, load it once,
+   through a fresh address so the browser can't hand back its saved copy. The hash (student links) is kept. */
+if (/github\.io$/.test(location.hostname) && !HOST && !window.TP_OFFLINE) {
+  fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const APP_VERSION = '([^']+)'/), want = m && m[1];
+    let tried = ''; try { tried = sessionStorage.getItem('tp.reloadedFor') || ''; } catch (e) {}
+    if (want && want !== APP_VERSION && tried !== want) {
+      try { sessionStorage.setItem('tp.reloadedFor', want); } catch (e) {}
+      location.replace(location.pathname + '?v=' + encodeURIComponent(want) + location.hash);
+    }
+  }).catch(() => {});
+}
 let dl = null, framed = true;
 try { framed = window.self !== window.top; } catch (e) { framed = true; }
 if (HOST) framed = false;
+$('#appver').textContent = APP_VERSION;
 $('#print').hidden = framed;
 $('#pdf').hidden = framed;
 
@@ -3155,7 +3170,7 @@ $('#gmake').addEventListener('click', () => {
     $('#gedit').href = 'https://docs.google.com/forms/d/' + r.id + '/edit';
     $('#glink').value = r.url; $('#gcopy').value = 'https://docs.google.com/forms/d/' + r.id + '/copy';
     $('#gres').hidden = false;
-  }, e => note('The form couldn’t be made. ' + (e && e.message ? e.message : ''))).finally(() => { gBusy = false; $('#gmake').disabled = false; });
+  }, e => note('The form couldn’t be made. ' + (e && e.message ? e.message : '') + ' (Teacher’s Pet version ' + APP_VERSION + ')')).finally(() => { gBusy = false; $('#gmake').disabled = false; });
 });
 $('#gres').addEventListener('click', e => { const b = e.target.closest('[data-gcopy]'); if (!b) return; const inp = $('#' + b.dataset.gcopy); copyText(inp.value).then(ok => { if (ok) status('Link copied.'); else { inp.select(); status('Press Ctrl+C to copy the selected link.'); } }); });
 
