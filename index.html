@@ -190,12 +190,12 @@ select.field option{color:#161616;background:#fff}
   </section>
   <section class="ppanel gpanel" id="gpanel" hidden aria-labelledby="gtitle">
     <h3 id="gtitle">Make a Google Form</h3>
-    <p>Turns this worksheet into a Google Form in your own Google Drive. Students answer on any laptop that opens Google Forms. Each question becomes multiple choice with four options, and math is written as plain text, like x² and 3/4.</p>
-    <div class="row"><span>Style</span><div class="seg" role="group" aria-label="Form style"><button type="button" data-gmode="quiz">Quiz (graded)</button><button type="button" data-gmode="escape">Escape room</button></div></div>
+    <p>Turns this worksheet into a Google Form in your own Google Drive. Students answer on any laptop that opens Google Forms. Each question becomes multiple choice, and math is written as plain text, like x² and 3/4.</p>
+    <div class="fmts" id="gfmts" role="group" aria-label="Form style"></div>
     <p id="gdesc"></p>
     <p class="note" id="gver" hidden></p>
     <label class="row" for="gurl"><span>Your Form Maker address</span><input class="field" id="gurl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
-    <p class="note">You set up the Form Maker once, in about 10 minutes. <a href="https://github.com/sliggz311/math-puzzles/blob/main/apps-script/FORMS-SETUP.md" target="_blank" rel="noopener">How to set it up</a></p>
+    <p class="note">You set up the Form Maker once, in about 10 minutes. <a href="https://github.com/sliggz311/math-puzzles/blob/main/apps-script/FORMS-SETUP.md" target="_blank" rel="noopener">How to set it up</a>. The game styles need the Form Maker code from December 21, 2026 or later. If yours is older, <a href="https://github.com/sliggz311/math-puzzles/blob/main/apps-script/FORMS-SETUP.md#update-the-form-maker" target="_blank" rel="noopener">update it</a> first.</p>
     <div class="tools"><button type="button" class="btn primary" id="gmake">Make the Google Form</button></div>
     <p class="note" id="gnote" role="status"></p>
   </section>
@@ -217,7 +217,7 @@ select.field option{color:#161616;background:#fff}
 .ppanel{background:var(--paper);border:2px solid var(--red);border-radius:10px;padding:18px;margin:0 0 18px;max-width:900px}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
 .btn.gform{border-color:#5b2fa6;color:#5b2fa6}.btn.gform[aria-expanded=true]{background:#5b2fa6;color:#fff}
-.gpanel{border-color:#5b2fa6}.gpanel .seg{max-width:420px}.gpanel .note{margin:0 0 12px}
+.gpanel{border-color:#5b2fa6}.gpanel .fmts button[aria-pressed=true]{border-color:#5b2fa6;box-shadow:inset 0 0 0 1px #5b2fa6}.gpanel .seg{max-width:420px}.gpanel .note{margin:0 0 12px}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .pics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid var(--grid);border-radius:8px;background:var(--paper);cursor:pointer;font-weight:700;font-size:14px;min-width:92px}
 .pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -2887,32 +2887,122 @@ $('#pdf').addEventListener('click', async () => {
    The worksheet goes to it as a normal form post in a new tab, so the teacher's Google sign-in comes along. */
 const FM_KEY = 'tp.formMaker';
 const FM_RE = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
-const GMODES = {
-  quiz: 'A graded quiz. Google Forms scores it for you, and after they submit, students see the right answer and the work for each one they missed.',
-  escape: 'A self-checking escape room. One question per page, and a wrong answer sends the student back to try again, so they can only finish by getting every lock right. Forms doesn’t score this style.'
-};
-const gmode = () => S.gform === 'escape' ? 'escape' : 'quiz';
+/* Every style but the quiz is a game: one page per step, and Google Forms only lets a student past a page
+   with the right answer (a right choice leads on, a wrong one goes to a "try again" page that leads back). */
+const GMODES = [
+  ['quiz', 'Quiz (graded)', 'Forms scores it', 'A graded quiz. Google Forms scores it for you, and after they submit, students see the right answer and the work for each one they missed.'],
+  ['escape', 'Escape room', 'Each right answer opens the next door', 'One question per page. A right answer opens the next door and adds a letter of the escape code. A wrong one sends the student back to try again, so they finish only by getting every one right.'],
+  ['lock', 'Code lock', 'Type the combination to open each lock', 'Four problems per lock. Each answer choice has a number, and the numbers of the right answers make the combination. Students type it in, and Forms opens the lock only for the right combination.'],
+  ['riddle', 'Riddle decoder', 'Right answers fill in a punchline', 'A riddle sits at the top of every page. Each right answer fills in more letters of the punchline, and a wrong one sends the student back to try again.'],
+  ['maze', 'Path maze', 'Wrong doors are dead ends', 'Each room has a problem, and its doors are labeled with answers. The right door leads to the next room. A wrong door is a dead end that sends the student back.'],
+  ['case', 'Detective mystery', 'Rule out suspects to solve the case', 'Who took the class trophy? Each right answer crosses off suspects, places, or clues in the case file. At the end, students name the culprit.'],
+  ['golf', 'Line golf', 'Pick the line that sinks the ball', 'Nine holes on a coordinate grid, with a picture of each one. Students pick the line through the ball and the cup. A miss shows their line going wide. It makes its own linear equation problems; Difficulty sets the level.']
+];
+const gmode = () => GMODES.some(m => m[0] === S.gform) ? S.gform : 'quiz';
 function fmUrl() { try { return localStorage.getItem(FM_KEY) || ''; } catch (e) { return ''; } }
 function renderFormPanel() {
   const panel = $('#gpanel'); if (panel.hidden) return;
-  for (const b of panel.querySelectorAll('[data-gmode]')) b.setAttribute('aria-pressed', String(b.dataset.gmode === gmode()));
-  $('#gdesc').textContent = GMODES[gmode()];
-  $('#gver').hidden = S.versions < 2;
+  $('#gfmts').innerHTML = GMODES.map(m => '<button type="button" data-gmode="' + m[0] + '" aria-pressed="' + (m[0] === gmode()) + '"><b>' + esc(m[1]) + '</b><span>' + esc(m[2]) + '</span></button>').join('');
+  $('#gdesc').textContent = GMODES.find(m => m[0] === gmode())[3];
+  $('#gver').hidden = S.versions < 2 || gmode() === 'golf';
   $('#gver').textContent = 'This makes a form from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
   if (document.activeElement !== $('#gurl')) $('#gurl').value = fmUrl();
 }
+const one = s => plainText(s).replace(/\s*\n\s*/g, '; ').trim();
+/* Choices as plain text with no repeats (Forms refuses two the same), keeping each one's place in the original list. */
+function formChoices(p) {
+  const c = G.choices(p), right = one(c.opts[c.correct]), seen = new Set(), keep = [];
+  c.opts.forEach((o, k) => { const t = one(o); if (!seen.has(t)) { seen.add(t); keep.push(k); } });
+  return { c, keep, choices: keep.map(k => one(c.opts[k])), correct: keep.map(k => one(c.opts[k])).indexOf(right) };
+}
+const formQ = p => ({ q: one(p.q), help: p.m ? plain(p.m).replace(/^\n+/, '') : '' });
+const strike = list => list.length ? list.join(', ') : 'none';
+/* Line golf: a picture of the hole, and of a missed line, as a PNG (base64) for the Form Maker. */
+function golfPng(h, miss) {
+  const W = 480, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), u = W / 21.6, X = x => (x + 10.8) * u, Y = y => (10.8 - y) * u;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, W); g.fillStyle = '#e8f5e9'; g.fillRect(X(-10), Y(10), 20 * u, 20 * u);
+  for (let k = -10; k <= 10; k++) { g.strokeStyle = k % 5 ? '#c8e0cb' : '#9cc4a2'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(k), Y(-10)); g.lineTo(X(k), Y(10)); g.moveTo(X(-10), Y(k)); g.lineTo(X(10), Y(k)); g.stroke(); }
+  g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(-10), Y(0)); g.lineTo(X(10), Y(0)); g.moveTo(X(0), Y(-10)); g.lineTo(X(0), Y(10)); g.stroke();
+  g.fillStyle = '#1a1a1a'; g.font = '13px Arial'; g.textAlign = 'center'; for (const k of [-10, -5, 5, 10]) { g.fillText(k, X(k), Y(0) + 16); g.fillText(k, X(0) - 14, Y(k) + 4); }
+  const [bx, by] = h.ball, [cx, cy] = h.cup;
+  if (miss) { g.save(); g.beginPath(); g.rect(X(-10), Y(10), 20 * u, 20 * u); g.clip(); g.strokeStyle = '#d4261b'; g.lineWidth = 3; g.setLineDash([10, 6]); g.beginPath(); g.moveTo(X(-10), Y(miss(-10))); g.lineTo(X(10), Y(miss(10))); g.stroke(); g.restore(); }
+  g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(cx), Y(cy)); g.lineTo(X(cx), Y(cy + 2.2)); g.stroke();
+  g.fillStyle = '#d4261b'; g.beginPath(); g.moveTo(X(cx), Y(cy + 2.2)); g.lineTo(X(cx + 1.4), Y(cy + 1.8)); g.lineTo(X(cx), Y(cy + 1.4)); g.fill();
+  g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(X(cx), Y(cy), 0.45 * u, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.beginPath(); g.arc(X(bx), Y(by), 0.38 * u, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#1a1a1a'; g.font = 'bold 16px Arial'; g.textAlign = 'left'; g.fillText('Hole ' + h.k, X(-9.6), Y(9.1));
+  return c.toDataURL('image/png').split(',')[1];
+}
+/* A game step whose page is passed by picking the right choice. wrong(k) gives the "try again" page for choice k. */
+function choiceStep(title, text, p, label, wrong, extra) {
+  const f = formChoices(p), q = formQ(p);
+  return Object.assign({ title, text, qs: [{ q: q.q, help: q.help, choices: f.choices.map((t, j) => label ? label(j, t) : t) }],
+    gate: { type: 'choice', q: 0, correct: f.correct, wrong: f.keep.map((k, j) => j === f.correct ? null : wrong(f.c.opts[k])) } }, extra || {});
+}
+function formGame(kind, list, code) {
+  const n = list.length, steps = [], again = 'Click Next to go back and try again.';
+  let end = { title: 'All done!', text: 'Great work. Click Submit to finish.' };
+  if (kind === 'escape') {
+    const fit = ESC_WORDS.filter(w => w.length <= n && w.length >= n - 3), word = fit.length ? fit[code % fit.length] : n < 3 ? 'WIN' : ESC_WORDS[ESC_WORDS.length - 1];
+    const sofar = i => [...word].map((ch, k) => k % n < i ? ch : '_').join(' ');
+    list.forEach((p, i) => steps.push(choiceStep('Room ' + (i + 1) + ' of ' + n, 'Escape code so far:  ' + sofar(i), p, null,
+      () => ({ title: 'Locked!', text: 'That answer doesn’t open the door. ' + again }))));
+    end = { title: 'You escaped!', text: 'The escape code is ' + word + '. Show it to your teacher, then click Submit.' };
+  } else if (kind === 'lock') {
+    for (let s0 = 0, L = 1; s0 < n; s0 += 4, L++) {
+      const qs = [], digits = [];
+      list.slice(s0, s0 + 4).forEach(p => {
+        const f = formChoices(p), q = formQ(p), lab = G.rng((p.seed ^ 0x2545f491) >>> 0).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+        qs.push({ q: q.q, help: q.help, choices: f.choices.map((t, j) => '(' + lab[f.keep[j]] + ')  ' + t) }); digits.push(lab[f.keep[f.correct]]);
+      });
+      steps.push({ title: 'Lock ' + L + ' of ' + Math.ceil(n / 4), text: 'Solve each problem and pick its answer. The numbers in front of the right answers, in order, make the ' + digits.length + '-digit combination.', qs,
+        gate: { type: 'code', prompt: 'Combination for Lock ' + L, answer: digits.join(''), fail: 'That combination doesn’t open the lock. Check your answers and try again.' } });
+    }
+    end = { title: 'All locks open!', text: 'You cracked every combination. Click Submit to finish.' };
+  } else if (kind === 'riddle') {
+    const fit = G.RIDDLES.map((x, i) => [i, x.a.replace(/[^A-Za-z]/g, '').length]).filter(x => x[1] >= n), rd = fit.length ? G.RIDDLES[fit[code % fit.length][0]] : G.RIDDLES.reduce((m, x) => x.a.length > m.a.length ? x : m);
+    let li = 0; const owner = [...rd.a].map(ch => /[A-Za-z]/.test(ch) ? li++ % n : -1);
+    const sofar = i => [...rd.a].map((ch, k) => ch === ' ' ? '  ' : owner[k] < 0 ? ch : owner[k] < i ? ch.toUpperCase() : '_').join(' ');
+    list.forEach((p, i) => steps.push(choiceStep('Clue ' + (i + 1) + ' of ' + n, rd.q + '\n\n' + sofar(i), p, null,
+      () => ({ title: 'Not quite!', text: 'That answer doesn’t fit the riddle. ' + again }))));
+    end = { title: 'Riddle solved!', text: rd.q + '\n\n' + rd.a.toUpperCase() + '\n\nClick Submit to finish.' };
+  } else if (kind === 'maze') {
+    const dead = ['That door opens onto a brick wall.', 'That door leads to a broom closet.', 'That hallway just loops back around.', 'That door is painted on the wall.'];
+    list.forEach((p, i) => steps.push(choiceStep('Room ' + (i + 1) + ' of ' + n, 'Each door is labeled with an answer. Solve the problem, then go through the right door. Rooms cleared: ' + i + ' of ' + n + '.', p,
+      (j, t) => 'Door ' + 'ABCD'[j] + ':  ' + t, () => ({ title: 'Dead end!', text: dead[(i + steps.length) % 4] + ' ' + again }))));
+    end = { title: 'You made it out!', text: 'You found the way through all ' + n + ' rooms. Click Submit to finish.' };
+  } else if (kind === 'case') {
+    const r = G.rng((code ^ 0xc10e5) >>> 0), pick = [r.int(0, 5), r.int(0, 5), r.int(0, 5)], lists = [SUSPECTS, PLACES, CLUES];
+    const outs = r.shuffle([].concat(...lists.map((L, g) => L.map((_, k) => [g, k]).filter(([, k]) => k !== pick[g])))), outBy = outs.map((o, k) => [o[0], o[1], Math.floor(k * Math.min(n, outs.length) / outs.length)]);
+    const name = (g, k) => g === 0 ? lists[g][k] : cap(lists[g][k]);
+    const file = i => { const out = new Set(outBy.filter(o => o[2] < i).map(o => o[0] + ':' + o[1]));
+      return 'CASE FILE: the missing trophy\n' + ['Who', 'Where', 'Clue left behind'].map((h, g) => h + ': ' + lists[g].map((_, k) => k).filter(k => !out.has(g + ':' + k)).map(k => name(g, k)).join(', ') +
+        '\n    Ruled out: ' + strike(lists[g].map((_, k) => k).filter(k => out.has(g + ':' + k)).map(k => name(g, k)))).join('\n'); };
+    const last = i => { const o = outBy.filter(x => x[2] === i - 1).map(x => name(x[0], x[1])); return i && o.length ? 'Your last answer ruled out: ' + o.join(', ') + '.\n\n' : ''; };
+    list.forEach((p, i) => steps.push(choiceStep('Clue ' + (i + 1) + ' of ' + n, last(i) + file(i), p, null,
+      () => ({ title: 'Not quite!', text: 'That answer doesn’t check out, detective. ' + again }))));
+    steps.push({ title: 'Make your accusation', text: last(n) + file(n), qs: [{ q: 'Who took the class trophy?', help: '', choices: SUSPECTS.slice() }],
+      gate: { type: 'choice', q: 0, correct: pick[0], wrong: SUSPECTS.map((s, k) => k === pick[0] ? null : { title: 'Not ' + s + '!', text: s + ' has an alibi. Check the case file. ' + again }) } });
+    end = { title: 'Case closed!', text: 'It was ' + SUSPECTS[pick[0]] + ' in the ' + PLACES[pick[1]] + ', who left behind a ' + CLUES[pick[2]] + '. Click Submit to finish.' };
+  } else if (kind === 'golf') {
+    list.forEach((h, i) => steps.push(choiceStep('Hole ' + (i + 1) + ' of ' + n, i ? 'Hole ' + i + ' is in the cup! On to the next one.' : 'Pick the line that goes through the ball and the cup.', h, null,
+      o => { const f = lineFn(o); return { title: 'Missed!', text: 'Your line, ' + one(o) + ', misses the cup (dashed red). ' + again, img: f ? golfPng(h, f) : '' }; }, { img: golfPng(h) })));
+    end = { title: 'All ' + n + ' holes done!', text: 'Every ball is in the cup. Click Submit to finish.' };
+  }
+  return { steps, endTitle: end.title, endText: end.text };
+}
 function formData() {
-  const v = S.view, escape = gmode() === 'escape', one = s => plainText(s).replace(/\s*\n\s*/g, '; ').trim();
-  return {
-    v: 1, mode: gmode(), showWork: true, askName: true,
-    title: title() + (S.versions > 1 ? ' (Version ' + LET[v] + ')' : '') + (escape ? ': Escape Room' : ''),
-    description: subLine(v) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? '\n' + copyright() : ''),
-    items: probs(v).map(p => {
-      const c = G.choices(p), right = one(c.opts[c.correct]), opts = [...new Set(c.opts.map(one))]; // Forms refuses repeated choices
-      return { q: one(p.q), help: p.m ? plain(p.m).replace(/^\n+/, '') : '', choices: opts, correct: opts.indexOf(right),
-        work: (p.w || []).map(one).join('\n') };
-    })
+  const v = S.view, mode = gmode(), golf = mode === 'golf', name = GMODES.find(m => m[0] === mode)[1];
+  const list = golf ? Array.from({ length: 9 }, (_, i) => G.hole((Math.imul(S.code, 2654435761) ^ G.strHash('r' + i)) >>> 0, S.d, i + 1)) : probs(v);
+  const out = {
+    v: 2, mode: mode === 'quiz' || mode === 'escape' ? mode : 'game', style: mode, showWork: true, askName: true,
+    title: (golf ? 'Line golf' : title() + (S.versions > 1 ? ' (Version ' + LET[v] + ')' : '') + (mode === 'quiz' ? '' : ': ' + name)),
+    description: (golf ? 'Linear equations · 9 holes · ' + DIFF[S.d - 1] : subLine(v)) + ' · Worksheet code ' + S.code + (S.edited && !golf ? ' (with swaps)' : '') + (S.footer ? '\n' + copyright() : '')
   };
+  // The quiz, and the escape room for Form Makers made before the game styles, read items.
+  if (mode === 'quiz' || mode === 'escape') out.items = list.map(p => { const f = formChoices(p); return Object.assign(formQ(p), { choices: f.choices, correct: f.correct, work: (p.w || []).map(one).join('\n') }); });
+  if (mode !== 'quiz') out.game = formGame(mode, list, S.code);
+  return out;
 }
 $('#gformbtn').addEventListener('click', () => { const p = $('#gpanel'); p.hidden = !p.hidden; $('#gformbtn').setAttribute('aria-expanded', String(!p.hidden)); renderFormPanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
 $('#gpanel').addEventListener('click', e => {
@@ -2928,13 +3018,13 @@ $('#gurl').addEventListener('change', () => {
 $('#gmake').addEventListener('click', () => {
   const u = $('#gurl').value.trim().replace(/\/dev$/, '/exec');
   if (!FM_RE.test(u)) { $('#gnote').textContent = u ? 'That doesn’t look like a Form Maker address. It starts with https://script.google.com/ and ends in /exec.' : 'Paste your Form Maker address first. The link above shows how to set it up.'; $('#gurl').focus(); return; }
-  if (!probs().length) { $('#gnote').textContent = 'Pick some topics first, so the worksheet has questions.'; return; }
+  if (!probs().length && gmode() !== 'golf') { $('#gnote').textContent = 'Pick some topics first, so the worksheet has questions.'; return; }
   try { localStorage.setItem(FM_KEY, u); } catch (e) {}
   const f = document.createElement('form'), inp = document.createElement('input');
   f.method = 'post'; f.action = u; f.target = '_blank'; f.acceptCharset = 'UTF-8'; f.hidden = true;
   inp.type = 'hidden'; inp.name = 'data'; inp.value = JSON.stringify(formData());
   f.appendChild(inp); document.body.appendChild(f); f.submit(); f.remove();
-  $('#gnote').textContent = 'Making your form in a new tab. It takes about 10 seconds, then the tab shows the form’s links.';
+  $('#gnote').textContent = 'Making your form in a new tab. It takes ' + (gmode() === 'golf' ? 'about a minute, since it adds pictures' : gmode() === 'quiz' ? 'about 10 seconds' : 'about 30 seconds') + ', then the tab shows the form’s links.';
 });
 
 /* ================= puzzles ================= */
