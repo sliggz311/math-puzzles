@@ -159,6 +159,7 @@ select.field option{color:#161616;background:#fff}
     <button type="button" class="btn" id="print" hidden>Print</button>
     <button type="button" class="btn" id="pdf" hidden>Download PDF</button>
     <button type="button" class="btn" id="copy">Copy as text</button>
+    <button type="button" class="btn gsheet" id="gsheetbtn" aria-expanded="false" aria-controls="shpanel">Google Sheet</button>
     <button type="button" class="btn gform" id="gformbtn" aria-expanded="false" aria-controls="gpanel">Google Form</button>
     <a class="btn jump" href="#settings">Topics and settings</a>
   </div>
@@ -186,6 +187,28 @@ select.field option{color:#161616;background:#fff}
       <p id="fullrow">Or <button type="button" class="link" id="pfull">download the whole app as an offline file (.zip)</button>, so a buyer can make any worksheet or puzzle on their own computer.</p>
       <ol class="plist" id="plist"></ol>
       <p class="note" id="pmsg" role="status"></p>
+    </details>
+  </section>
+  <section class="ppanel shpanel" id="shpanel" hidden aria-labelledby="shtitle">
+    <h3 id="shtitle">Make a Google Sheets puzzle</h3>
+    <p>Mystery picture: students solve each problem right in the sheet, and every right answer colors in a bunch of cells, until a pixel picture appears. The score is at the top and updates as they work. Math is written as plain text, like x² and 3/4.</p>
+    <div class="pics" id="shpics" role="group" aria-label="Hidden picture for the Google Sheet"></div>
+    <p id="shdesc"></p>
+    <p class="note" id="shver" hidden></p>
+    <div class="tools"><button type="button" class="btn primary" id="shmake">Make the Google Sheet</button><button type="button" class="btn" id="shdown">Download it instead (.xlsx)</button></div>
+    <p class="note" id="shnote" role="status"></p>
+    <div id="shres" hidden>
+      <div class="tools"><a class="btn primary" id="shopen" target="_blank" rel="noopener">Open the sheet</a></div>
+      <label class="row" for="shcopy"><span>“Make a copy” link, for sharing outside Google Classroom</span><span class="codeRow"><input class="field" id="shcopy" readonly><button type="button" class="btn" id="shcopybtn">Copy</button></span></label>
+      <p class="note">For the copy link to work for others, open the sheet, click <b>Share</b>, and set General access to <b>Anyone with the link</b>.</p>
+    </div>
+    <details class="pcheck"><summary>How to give it to students and see their scores</summary>
+      <ol class="shsteps">
+        <li>In Google Classroom, attach the sheet to an assignment and pick <b>Make a copy for each student</b>, so nobody types in your original.</li>
+        <li>Students type their name, then type an answer or pick one from the list next to each problem.</li>
+        <li>Open a student’s copy from the assignment to see their name and score at the top.</li>
+      </ol>
+      <p class="note">The score is how many problems are right now, not on the first try, because students can fix a wrong answer. The answers aren’t written in the sheet; use <b>Show answers</b> here for the key. If you downloaded the file, upload it to Google Drive, open it, and choose <b>File</b>, <b>Save as Google Sheets</b>.</p>
     </details>
   </section>
   <section class="ppanel gpanel" id="gpanel" hidden aria-labelledby="gtitle">
@@ -223,6 +246,8 @@ select.field option{color:#161616;background:#fff}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
 .btn.gform{border-color:#5b2fa6;color:#5b2fa6}.btn.gform[aria-expanded=true]{background:#5b2fa6;color:#fff}
 .gpanel{border-color:#5b2fa6}.gpanel .fmts button[aria-pressed=true]{border-color:#5b2fa6;box-shadow:inset 0 0 0 1px #5b2fa6}.gpanel .seg{max-width:420px}.gpanel .note{margin:0 0 12px}
+.btn.gsheet{border-color:#17693a;color:#17693a}.btn.gsheet[aria-expanded=true]{background:#17693a;color:#fff}
+.shpanel{border-color:#17693a}.shpanel .note{margin:0 0 12px}.shpanel a.btn{text-decoration:none}.shsteps{margin:8px 0 10px;padding-left:22px}.shsteps li{margin:4px 0}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .pics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid var(--grid);border-radius:8px;background:var(--paper);cursor:pointer;font-weight:700;font-size:14px;min-width:92px}
 .pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -2626,7 +2651,7 @@ function plain(t) {
   const wrap = x => /^[\w.√∛π]+$/.test(x) ? x : '(' + x + ')';
   const arg = j => t[j] === '{' ? grab(t, j) : [t[j] || '', j + 1]; // a {group} or a single character
   while (i < t.length) {
-    if (t.startsWith('\\frac', i)) { const [a, j] = grab(t, i + 5), [b, k] = grab(t, j); out += wrap(plain(a)) + '/' + wrap(plain(b)); i = k; if (/[A-Za-z\\]/.test(t[i] || '')) out += ' '; }
+    if (t.startsWith('\\frac', i)) { const [a, j] = grab(t, i + 5), [b, k] = grab(t, j); out += (/\d$/.test(out) ? ' ' : '') + wrap(plain(a)) + '/' + wrap(plain(b)); i = k; if (/[A-Za-z\\]/.test(t[i] || '')) out += ' '; }
     else if (t.startsWith('\\sqrt[3]', i)) { const [a, j] = grab(t, i + 8); out += '∛' + wrap(plain(a)); i = j; }
     else if (t.startsWith('\\sqrt', i)) { const [a, j] = grab(t, i + 5); out += '√' + wrap(plain(a)); i = j; }
     else if (t.startsWith('\\overline', i)) { const [a, j] = grab(t, i + 9); out += [...plain(a)].map(c => c + '̅').join(''); i = j; }
@@ -2709,6 +2734,7 @@ function render() {
   const list = probs();
   $('#probs').innerHTML = list.length ? list.map((p, i) => '<li><span class="num">' + (i + 1) + '.</span><div class="q">' + rich(p.q) + '</div>' + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') + '<div class="ans">' + rich(p.a) + '</div><button type="button" class="swap" data-i="' + i + '" aria-label="Swap problem ' + (i + 1) + ' for a new one" title="Swap for a new problem">' + SWAP + '</button></li>').join('') : '<li class="empty">Pick at least one topic to build a worksheet.</li>';
   $('#keybtn').setAttribute('aria-pressed', String(S.key)); $('#keybtn').textContent = S.key ? 'Hide answers' : 'Show answers';
+  if (typeof renderSheetPanel === 'function') renderSheetPanel();
   save();
   if (typeof renderPuzzlePanel === 'function') renderPuzzlePanel();
   if (typeof renderFormPanel === 'function') renderFormPanel();
@@ -2804,7 +2830,7 @@ function fixSvgs(root) {
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
 /* Bump APP_VERSION with every change, so a screenshot shows which copy of the page someone has. */
-const APP_VERSION = '2026-12-21.3';
+const APP_VERSION = '2026-12-21.5';
 const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
 /* GitHub Pages lets browsers keep a page for up to 10 minutes. When a newer version is on the site, load it once,
    through a fresh address so the browser can't hand back its saved copy. The hash (student links) is kept. */
@@ -3521,6 +3547,257 @@ function makeZip(files) { // stored (no compression), UTF-8 names
   [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4]].forEach(([o, v, n]) => n === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true));
   return new Blob([...parts, ...cen, e], { type: 'application/zip' });
 }
+/* ================= Google Sheets =================
+   Mystery picture as a spreadsheet: built here as an .xlsx, which Google Drive turns into a Google Sheet on upload
+   (same sign-in and drive.file permission as Google Forms) or the teacher downloads. It uses only ordinary formulas, no scripts
+   and no outside links, so it works anywhere Google Sheets does. Each tab shows the whole picture next to some of the problems.
+   A hidden tab, Engine, checks the answers. It holds a scrambled number for each right answer, never the answer itself. */
+const SHEET_ROWS = 28, SHEET_PX = 15, SHEET_MOD = 999983;
+const sheetScale = v => v[0] && Math.abs(v[0]) < 0.01 ? 1e10 : Math.abs(v[0]) > 1e6 ? 1 : 1e6; // keeps every number in range for whole-number arithmetic
+const sheetHash = (a, b, s, t, sc) => { const rd = v => Math.sign(v) * Math.round(Math.abs(v) * sc); return Math.abs(rd(a) * s + rd(b) * t + 7 * s) % SHEET_MOD; };
+const sheetNum = t => { const m = t.match(/^(-?)(?:(\d+) )?(\d+)\/(\d+)$/); return m ? (m[1] ? -1 : 1) * (+(m[2] || 0) + m[3] / m[4]) : /^-?\d*\.?\d+$/.test(t) ? +t : null; };
+/* The hidden pictures: 28 x 28 pixel art, one letter per cell. */
+const SHEET_PICS = [
+  { id: 'snowman', name: 'Snowman', pal: { '.': '#8cc4ee', 'W': '#ffffff', 'S': '#dbe8f3', 'K': '#22262b', 'O': '#f28c28', 'R': '#d4261b', 'D': '#9c1b13', 'T': '#7a4a21' }, rows: [
+    '............................', '..........KKKKKKKK..........', '..W.......KKKKKKKK..........', '..........KKKKKKKK....W.....',
+    '..........RRRRRRRR..........', '........KKKKKKKKKKKK........', '.....W.....WWWWWW...........', '..........WWWWWWWW.......W..',
+    '..........WWKWWKWW..........', '..........WWWWOOOO..W.......', '...T......WWWWWWWW......T...', '...T..W....WKWWKW.......T...',
+    '...T......WWWKKWWW......T...', '....TT...WRRRRRRRRW...TT....', '.....TT..WDDDDDDRRW..TT.....', '.......T.WWWWWWWRRW.T.......',
+    '.........WWWWKKWRRW.........', '.........WWWWWWWRDW.........', '.W......WWWWWWWWWWWW......W.', '.......WWWWWWWWWWWWWW.......',
+    '.......WWWWWWKKWWSSSW.......', '.......WWWWWWWWWWSSSW.......', '.......WWWWWWWWWSSSSS.......', '...W...WWWWWWKKWWSSS........',
+    '....SSSSWWWWWWWWWSSSSSSS....', 'SSSSSSSSSWWWWWWWWWSSSSSSSSSS', 'SSSSSSSSSSSWWWWWWSSSSSSSSSSS', 'SSSSSSSSSSSSSSSSSSSSSSSSSSSS'] },
+  { id: 'holidaytree', name: 'Holiday tree', pal: { '.': '#14294d', 'G': '#1f8a4c', 'L': '#35b46a', 'R': '#e23b2e', 'B': '#4aa3f0', 'Y': '#ffd23f', 'T': '#7a4a21', 'W': '#eef4fa' }, rows: [
+    '.....W.......YY.............', '...........YYYYYY..W........', '............YYYY............', '...W.........YY.............',
+    '.............GG.......W.....', '............GGGG............', '.......W...GRRGGG...........', '..........GGRRGGGG..........',
+    '.........GGGGGGBGGG.........', '........GLLLLLLLLLLG.....W..', '...........GGGGGG...........', '..........GGGGGGYY..........',
+    '..W......GBBGGGGYYG.........', '........GGBBGGGGGGGG........', '.......GGYGGGGGGGRGGG...W...', '......GLLLLLLLLLLLLLLG......',
+    '.........GGGGGGGGGG.........', '........GGGGGGBBGGGG........', '.......GGGGGGGBBGGGRR.......', '.W....GGRRGGGGGGGGGRRG......',
+    '.....GGGRRGYYGGGGGGGGGG.....', '....GGBGGGGYYGGGGGGGGYGG....', '...GGLLLLLLLLLLLLLLLLLLGG...', '............TTTT............',
+    '............TTTT............', '....WWWWWWWWTTTTWWWWWWWW....', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWW'] },
+  { id: 'rocket', name: 'Rocket', pal: { '.': '#101a3a', 'Y': '#ffd23f', 'R': '#e23b2e', 'W': '#f2f5f8', 'S': '#c3ccd8', 'B': '#5cc8ff', 'N': '#2b6cb0', 'O': '#f28c28', 'M': '#d9d2b8', 'C': '#b8af90' }, rows: [
+    '............................', '......Y......RR.......MMMM..', '............RRRR.....MMCMMM.', '...Y........RRRR.....MMMMMM.',
+    '...........RRRRRR....MMMMCM.', '...........RRRRRR....MCMMMM.', '..........WWWWWWSS....MMMM..', '..........WWWNNWSS..........',
+    '.......Y..WWNBBNSS..........', '..........WNBWBBNS..........', '..........WNBBBBNS..........', '..........WWNBBNSS...Y......',
+    '.........WWWWNNSSSS.........', '..Y......WWWWWWWSSS.........', '.........WWWWWWWSSS......Y..', '.........RWWWWWWSSR.........',
+    '........RRRRRRRRRRRR........', '.......RRRWWWWWWSSRRR.......', '...Y..RRRRWWWWWWSSRRRR......', '.....RRRRRWWWWWWSSRRRRR.....',
+    '.....RRRRRWWWWWWWWRRRRR..Y..', '.....RRR...SSSSSS...RRR.....', '.....RRR...OYYYYO...RRR.....', '.....R.....OOYYOO.....R.....',
+    '............OYYO............', '.Y..........OOOO............', '.......Y.....OO.....Y.......', '.............OO.............'] },
+  { id: 'puppy', name: 'Puppy', pal: { '.': '#bfe6c8', 'B': '#c98a4b', 'D': '#7d4a22', 'L': '#f6e3c8', 'K': '#22262b', 'W': '#ffffff', 'P': '#f08a9b', 'R': '#d4261b', 'Y': '#ffd23f' }, rows: [
+    '............................', '............................', '............................', '............................',
+    '..........BBBLLBBB..........', '....DD...BBBBLLBBBB...DD....', '...DDDDBBBBBBLLBBBBBBDDDD...', '...DDDDBBBBBLLLLBBBBBDDDD...',
+    '..DDDDDDBBBBLLLLBDDDDDDDDD..', '..DDDDDDBBBBLLLLDDDDDDDDDD..', '..DDDDDDBKWBLLLLDKWDDDDDDD..', '..DDDDDDBKKBLLLLDKKDDDDDDD..',
+    '..DDDDDDBKKLLLLLLKKDDDDDDD..', '..DDDDDDBBLLKKKKLLBBDDDDDD..', '..DDDDDDBLLLKKKKLLLBDDDDDD..', '..DDDDDDBLLLLKKLLLLBDDDDDD..',
+    '...DDDDBLLLLLKKLLLLLBDDDD...', '...DDDDBBLLLLKKLLLLBBDDDD...', '....DD.BBLLKKPPKKLLBB.DD....', '.........BLLLPPLLLB.........',
+    '...........LLPPLL...........', '........RRRRRRRRRRRR........', '........RRRRRYYRRRRR........', '.......BBBBBLYYLBBBBB.......',
+    '......BBBBLLLLLLLLBBBB......', '.....BBBBBLLLLLLLLBBBBB.....', '.....BBBBLLLLLLLLLLBBBB.....', '.....BBBBLLLLLLLLLLBBBB.....'] },
+  { id: 'cupcake', name: 'Cupcake', pal: { '.': '#d8ecfb', 'P': '#f79ac0', 'H': '#fcc6dc', 'D': '#e0679a', 'R': '#d4261b', 'W': '#ffffff', 'T': '#e9a94b', 'C': '#b9742a', 'G': '#1f8a4c', 'Y': '#ffd23f', 'B': '#4aa3f0' }, rows: [
+    '...............GG...........', '.............RRG............', '............RWRR............', '............RRRR............',
+    '...........PRRRRP...........', '..........PHHRRPPP..........', '.........PPHHPPPPPP.........', '.........PPPPPPWPPP.........',
+    '.........PPDDDDDDPP.........', '.......PPHHHPPPPPPPPP.......', '......PPPHHHPPPPPPPPPP......', '......PPPBPPPWPPPYPPPP......',
+    '.......PDDDDDDDDDDDDP.......', '.....PPPPPPPPPPPPPPPPPP.....', '....PPPHHHHPPPPPPBPPPPPP....', '....PPPPHHPPBPPPPPPPYPPP....',
+    '....PPPYPPYPPPPPWPPPPPPP....', '.....DDDDDDDDDDDDDDDBDD.....', '.....TTCPPPPPPPPPPPPCTT.....', '......TCTTCCTCCTCCTCCT......',
+    '......TCCTCCTCCTCCTCCT......', '......TCCTCCTCCTCTTCTT......', '.......TCTTCTCCTCTTCT.......', '.......TCTTCTCCTCTTCT.......',
+    '.......TCTTCTCCTCTCCT.......', '........CCTCTCCTCTCC........', '........TCTCTCCTCTCT........', '............................'] },
+  { id: 'pipie', name: 'Pi pie', pal: { '.': '#ffe9b8', 'C': '#d9903d', 'D': '#a9611f', 'F': '#c8251b', 'L': '#e8574b', 'W': '#fff6e3' }, rows: [
+    '............................', '.........DDDCCCCDDD.........', '.......DDCCDCCCCDCCDD.......', '......DCCCCCCCCCCCCCCD......',
+    '.....DDCCCFFFFFFFFCCCDD.....', '....DCCCFFFFLLLFFFFFCCCD....', '...DCCCFFFFFFFFFFFFFFCCCD...', '..DCCCFFFFFFFFFFFFFFFFCCCD..',
+    '..DDCFFFFFFFFFFFFFFFFFFCDD..', '.DCCCFFFWWWWWWWWWWWWFFFCCCD.', '.DCCFFFWWWWWWWWWWWWWFFFFCCD.', '.DCCFFFWWFWWFFFFWWFFFFFFCCD.',
+    '.CCCFFFFFFWWFFFFWWFFFFFFCCC.', '.CDCFFFFFFWWFFFFWWFFFLFFCCC.', '.CCCFFLFFFWWFFFFWWFFFLFFCCD.', '.CCCFFLFFFWWFLLFWWFFFFFFCCC.',
+    '.DCCFFLFFFWWFFFFWWFFFFFFCCD.', '.DCCFFFFFFWWFFFFWWFFWFFFCCD.', '.DCCCFFFFWWWFFFFFWWWFFFCCCD.', '..DDCFFFFWWFFFFFFWWWFFFCDD..',
+    '..DCCCFFFFFFFFFFFFFFFFCCCD..', '...DCCCFFFFFFLLFFFFFFCCCD...', '....DCCCFFFFFFFFFFFFCCCD....', '.....DDCCCFFFFFFFFCCCDD.....',
+    '......DCCCCCCCCCCCCCCD......', '.......DDCCDCCCCDCCDD.......', '.........DDDCCCCDDD.........', '............................'] }
+];
+/* How students answer: 'num' (type a number), 'pair' (type a point), or 'pick' (choose from a list, when typing could be written many ways). */
+function sheetAnswer(p) {
+  const a = one(p.a).replace(/[−–]/g, '-');
+  let m = a.match(/^\((-?[\d./]+), ?(-?[\d./]+)\)$/);
+  if (m && sheetNum(m[1]) != null && sheetNum(m[2]) != null) return { kind: 'pair', v: [sheetNum(m[1]), sheetNum(m[2])], tip: ' (Type a point, like (3, 4).)' };
+  m = a.match(/^(?:[a-zA-Z] = )?\$?(-?\d[\d,]*(?:\.\d+)?(?: \d+)?(?:\/\d+)?|-?\.\d+)([°%]?)(?: ([a-z][a-z .\/²³]*))?$/);
+  if (m) {
+    const v = sheetNum(m[1].replace(/,/g, ''));
+    if (v != null && !/^(.|increase|decrease)$/.test(m[3] || '')) return { kind: 'num', v: [v, 0], unit: m[3] || '', low: /\//.test(m[1]) && /simpl|lowest/i.test(p.q),
+      tip: !m[3] ? '' : /^(square |cubic )?(meters|feet|cm|inches|ft|in\.|yd|yards|miles|quarts|pounds|minutes|gallons|ounces|kilometers|hours|centimeters|units|(words|miles) per \w+)$/.test(m[3]) ? ' (Type just the number, in ' + m[3].replace('in.', 'inches') + '.)' : ' (Type just the number.)' };
+  }
+  const f = formChoices(p), pick = { kind: 'pick', v: [f.correct + 1, 0], opts: f.choices, tip: '' };
+  // long choices won't fit in the answer box: list them under the problem and pick a letter
+  return f.choices.some(o => o.length > 28) ? Object.assign(pick, { opts: f.choices.map((_, k) => 'ABCD'[k]), list: f.choices.map((o, k) => 'ABCD'[k] + ') ' + o) }) : pick;
+}
+function sheetTable(text) { // plain() writes table rows as «   label | a   b»: line the columns up for a fixed-width font
+  const isRow = l => /^ {3}.*\|/.test(l), lines = text.split('\n'), rows = lines.filter(isRow).map(l => { const [a, b] = l.split(/\s*\|\s*/); return [a.trim()].concat((b || '').trim().split(/\s{2,}/)); });
+  if (!rows.length) return { text, mono: false };
+  const wid = []; rows.forEach(r => r.forEach((c, k) => { wid[k] = Math.max(wid[k] || 0, [...c].length); }));
+  let i = 0;
+  return { mono: true, text: lines.map(l => { if (!isRow(l)) return l; const r = rows[i++]; return r.map((c, k) => k ? ' '.repeat(wid[k] - [...c].length) + c : c + ' '.repeat(wid[0] - [...c].length) + ' |').join('  '); }).join('\n') };
+}
+/* Which problem colors in each cell: every problem gets about the same number of 2 x 2 clumps, scattered over the whole picture. */
+function sheetOwners(n, code) {
+  const half = SHEET_ROWS / 2, spots = G.rng((code ^ 0x91c5) >>> 0).shuffle(Array.from({ length: half * half }, (_, i) => i)), own = Array(half * half);
+  spots.forEach((s, k) => { own[s] = k % n; });
+  return Array.from({ length: SHEET_ROWS }, (_, y) => Array.from({ length: SHEET_ROWS }, (_, x) => own[(y >> 1) * half + (x >> 1)]));
+}
+/* Problems per tab: as many as fit beside the 28-row picture, spread evenly over the tabs. */
+function sheetPages(items) {
+  const split = cap => { const out = []; let sum = 0; items.forEach(it => { if (!out.length || sum + it.rows > cap) { out.push([]); sum = 0; } out[out.length - 1].push(it); sum += it.rows; }); return out; };
+  let pages = split(SHEET_ROWS);
+  for (let cap = SHEET_ROWS - 1; cap >= 2 && items.every(it => it.rows <= cap); cap--) { const t = split(cap); if (t.length > pages.length) break; pages = t; }
+  pages.forEach(pg => { let spare = SHEET_ROWS - pg.reduce((a, it) => a + it.rows, 0); for (let k = 0; spare > 0; k++, spare--) pg[k % pg.length].rows++; });
+  return pages;
+}
+const xl = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const xlCol = n => (n > 26 ? String.fromCharCode(64 + Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + (n - 1) % 26);
+const xlQ = s => '"' + s.replace(/"/g, '""') + '"'; // a string inside a formula
+/* A small .xlsx writer. sheets: [{ name, hidden, widths (px), heights {row: px}, cells {A1: {v | f, s}}, merges, cf (xml), dv (xml) }] */
+function makeXlsx(sheets, styles, dxfs, name) {
+  const NS = 'http://schemas.openxmlformats.org/', HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.', R = NS + 'officeDocument/2006/relationships/';
+  const strs = [], sIdx = new Map(), str = t => { if (!sIdx.has(t)) { sIdx.set(t, strs.length); strs.push(t); } return sIdx.get(t); };
+  const fonts = [], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
+  const at = (list, x) => { const i = list.indexOf(x); return i < 0 ? list.push(x) - 1 : i; };
+  const xf = o => {
+    const f = at(fonts, '<font>' + (o.b ? '<b/>' : '') + '<sz val="' + (o.size || 11) + '"/><color rgb="FF' + (o.color || '1A1A1A') + '"/><name val="' + (o.font || 'Arial') + '"/></font>');
+    const l = o.fill ? at(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
+    const side = s => o.line ? '<' + s + ' style="thin"><color rgb="FF' + o.line + '"/></' + s + '>' : '<' + s + '/>', b = o.line ? at(borders, '<border>' + ['left', 'right', 'top', 'bottom'].map(side).join('') + '<diagonal/></border>') : 0;
+    return '<xf numFmtId="' + (o.text ? 49 : 0) + '" fontId="' + f + '" fillId="' + l + '" borderId="' + b + '" xfId="0"' + (o.text ? ' applyNumberFormat="1"' : '') + ' applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="' + (o.h || 'left') + '" vertical="center"' + (o.wrap ? ' wrapText="1"' : '') + '/></xf>';
+  };
+  const xfs = [xf({})].concat(Object.values(styles).map(xf)), sid = k => Object.keys(styles).indexOf(k) + 1;
+  const place = r => { const m = r.match(/^([A-Z]+)(\d+)$/); return [+m[2], [...m[1]].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0)]; };
+  const body = sheets.map((sh, i) => {
+    const rows = {}; Object.keys(sh.heights || {}).forEach(r => { rows[r] = []; });
+    Object.entries(sh.cells).forEach(([ref, c]) => { const [r, k] = place(ref); (rows[r] = rows[r] || []).push([k, ref, c]); });
+    const cell = ([, ref, c]) => { const s = c.s ? ' s="' + sid(c.s) + '"' : '', txt = typeof c.v === 'string';
+      if (c.f != null) return '<c r="' + ref + '"' + s + (txt ? ' t="str"' : '') + '><f>' + xl(c.f) + '</f>' + (c.v == null ? '' : '<v>' + xl(c.v) + '</v>') + '</c>';
+      return c.v == null || c.v === '' ? '<c r="' + ref + '"' + s + '/>' : txt ? '<c r="' + ref + '"' + s + ' t="s"><v>' + str(c.v) + '</v></c>' : '<c r="' + ref + '"' + s + '><v>' + c.v + '</v></c>'; };
+    return HEAD + '<worksheet xmlns="' + NS + 'spreadsheetml/2006/main">' + (sh.hidden ? '' : '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>') + '<sheetViews><sheetView' + (sh.hidden ? '' : ' showGridLines="0"') + (i ? '' : ' tabSelected="1"') + ' workbookViewId="0">' + (sh.active ? '<selection activeCell="' + sh.active + '" sqref="' + sh.active + '"/>' : '') + '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>' +
+      (sh.widths ? '<cols>' + sh.widths.map((w, k) => '<col min="' + (k + 1) + '" max="' + (k + 1) + '" width="' + (w / 7).toFixed(3) + '" customWidth="1"/>').join('') + '</cols>' : '') +
+      '<sheetData>' + Object.keys(rows).map(Number).sort((a, b) => a - b).map(r => '<row r="' + r + '"' + (sh.heights && sh.heights[r] ? ' ht="' + sh.heights[r] * 0.75 + '" customHeight="1"' : '') + '>' + rows[r].sort((a, b) => a[0] - b[0]).map(cell).join('') + '</row>').join('') + '</sheetData>' +
+      (sh.merges && sh.merges.length ? '<mergeCells count="' + sh.merges.length + '">' + sh.merges.map(m => '<mergeCell ref="' + m + '"/>').join('') + '</mergeCells>' : '') + (sh.cf || '') +
+      (sh.dv && sh.dv.length ? '<dataValidations count="' + sh.dv.length + '">' + sh.dv.join('') + '</dataValidations>' : '') + (sh.hidden ? '' : '<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="1"/>') + '</worksheet>';
+  });
+  const n = sheets.length, rel = (id, t, target) => '<Relationship Id="' + id + '" Type="' + R + t + '" Target="' + target + '"/>', rels = x => HEAD + '<Relationships xmlns="' + NS + 'package/2006/relationships">' + x + '</Relationships>';
+  const files = [
+    { name: '[Content_Types].xml', data: HEAD + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="' + CT + 'sharedStrings+xml"/>' + sheets.map((_, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + CT + 'worksheet+xml"/>').join('') + '</Types>' },
+    { name: '_rels/.rels', data: rels(rel('rId1', 'officeDocument', 'xl/workbook.xml')) },
+    { name: 'xl/workbook.xml', data: HEAD + '<workbook xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + R.slice(0, -1) + '"><bookViews><workbookView activeTab="0"/></bookViews><sheets>' + sheets.map((sh, i) => '<sheet name="' + xl(sh.name) + '" sheetId="' + (i + 1) + '"' + (sh.hidden ? ' state="hidden"' : '') + ' r:id="rId' + (i + 1) + '"/>').join('') + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', data: rels(sheets.map((_, i) => rel('rId' + (i + 1), 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml')).join('') + rel('rId' + (n + 1), 'styles', 'styles.xml') + rel('rId' + (n + 2), 'sharedStrings', 'sharedStrings.xml')) },
+    { name: 'xl/styles.xml', data: HEAD + '<styleSheet xmlns="' + NS + 'spreadsheetml/2006/main"><fonts count="' + fonts.length + '">' + fonts.join('') + '</fonts><fills count="' + fills.length + '">' + fills.join('') + '</fills><borders count="' + borders.length + '">' + borders.join('') + '</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + xfs.length + '">' + xfs.join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="' + dxfs.length + '">' + dxfs.map(([font, fill]) => '<dxf><font><color rgb="FF' + font + '"/></font><fill><patternFill patternType="solid"><fgColor rgb="FF' + fill + '"/><bgColor rgb="FF' + fill + '"/></patternFill></fill></dxf>').join('') + '</dxfs></styleSheet>' },
+    { name: 'xl/sharedStrings.xml', data: HEAD + '<sst xmlns="' + NS + 'spreadsheetml/2006/main" uniqueCount="' + strs.length + '">' + strs.map(t => '<si><t xml:space="preserve">' + xl(t) + '</t></si>').join('') + '</sst>' }
+  ].concat(body.map((data, i) => ({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data })));
+  return new Blob([makeZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+/* The hidden tab's formulas for one problem, on Engine row r. Columns: B typed answer, C kind, D units, E:H list choices,
+   I and J scramblers, K the right answer scrambled, L cleaned up, M:N its one or two parts, O:P their values, Q result, R solved, S scale. */
+function engineRow(r, it, src) {
+  const sub = (x, a, b) => 'SUBSTITUTE(' + x + ',' + xlQ(a) + ',' + xlQ(b || '') + ')';
+  let L = 'LOWER(TRIM(B' + r + '))';
+  L = sub(sub(sub(sub(sub(sub(sub(L, '−', '-'), '–', '-'), '$'), '%'), '°'), '('), ')');
+  if (it.kind === 'num') L = sub(L, ',');
+  if (it.unit) L = sub(L, it.unit.toLowerCase());
+  L = sub(sub(sub(L, ' /', '/'), '/ ', '/'), '- ', '-');
+  // One part's value: 5, -2.5, 3/4 or 2 1/2
+  const val = c => { const sl = 'FIND("/",' + c + ')', top = 'LEFT(' + c + ',' + sl + '-1)', bot = 'VALUE(MID(' + c + ',' + sl + '+1,20))', sp = 'FIND(" ",' + top + ')';
+    return 'IF(' + c + '="","",IFERROR(IF(ISNUMBER(' + sl + '),IF(ISNUMBER(' + sp + '),VALUE(LEFT(' + c + ',' + sp + '-1))+IF(LEFT(' + c + ',1)="-",-1,1)*VALUE(MID(' + c + ',' + sp + '+1,' + sl + '-' + sp + '-1))/' + bot + ',VALUE(' + top + ')/' + bot + '),VALUE(' + c + ')),""))'; };
+  const x = {}, put = (c, o) => { x[c + r] = o; };
+  put('A', { v: it.i + 1 }); put('B', { f: src + '&""', v: '' }); put('C', { v: it.kind }); put('D', { v: it.unit || '' });
+  (it.opts || []).forEach((o, k) => put('EFGH'[k], { v: o, s: 'raw' }));
+  put('I', { v: it.salt[0] }); put('J', { v: it.salt[1] }); put('K', { v: sheetHash(it.v[0], it.v[1], ...it.salt, sheetScale(it.v)) }); put('S', { v: sheetScale(it.v) });
+  if (it.kind === 'pick') { put('O', { f: 'IF(B' + r + '="","",' + it.opts.map((_, k) => 'IF(EXACT(B' + r + ',' + 'EFGH'[k] + r + '),' + (k + 1) + ',0)').join('+') + ')', v: '' }); put('P', { v: 0 }); }
+  else {
+    put('L', { f: L, v: '' }); const eq = 'TRIM(IFERROR(MID(L' + r + ',FIND("=",L' + r + ')+1,60),L' + r + '))';
+    if (it.kind === 'num') { put('M', { f: eq, v: '' }); put('P', { v: 0 }); }
+    else { put('M', { f: 'IFERROR(TRIM(LEFT(L' + r + ',FIND(",",L' + r + ')-1)),"")', v: '' }); put('N', { f: 'IFERROR(TRIM(MID(L' + r + ',FIND(",",L' + r + ')+1,60)),"")', v: '' }); put('P', { f: val('N' + r), v: '' }); }
+    put('O', { f: val('M' + r), v: '' });
+  }
+  const hash = 'MOD(ABS(ROUND(O' + r + '*S' + r + ',0)*I' + r + '+ROUND(P' + r + '*S' + r + ',0)*J' + r + '+7*I' + r + '),' + SHEET_MOD + ')';
+  // "simplest form" problems: 6/8 is the right value for 3/4, but it isn't done yet
+  const low = it.low ? 'IF(ISNUMBER(FIND("/",M' + r + ')),IF(ISNUMBER(FIND(" ",M' + r + ')),1,IFERROR(GCD(ABS(VALUE(LEFT(M' + r + ',FIND("/",M' + r + ')-1))),ABS(VALUE(MID(M' + r + ',FIND("/",M' + r + ')+1,20)))),1)),1)>1' : 'FALSE';
+  put('Q', { f: 'IF(TRIM(B' + r + ')="","",IF(AND(ISNUMBER(O' + r + '),ISNUMBER(P' + r + ')),IF(' + hash + '=K' + r + ',IF(' + low + ',"simplify","right"),"wrong"),"wrong"))', v: '' });
+  put('R', { f: 'IF(Q' + r + '="right",1,0)', v: 0 });
+  return x;
+}
+function sheetFile() {
+  const list = probs(), n = list.length, pic = SHEET_PICS[S.shpic] || SHEET_PICS[0], r0 = 5;
+  const name = title() + (S.versions > 1 ? ' (Version ' + LET[S.view] + ')' : ''), rnd = G.rng((S.code ^ 0x5ee7) >>> 0);
+  const items = list.map((p, i) => {
+    const a = sheetAnswer(p), q = formQ(p), t = sheetTable((i + 1) + '. ' + q.q + a.tip + (q.help ? '\n' + q.help : '') + (a.list ? '\n' + a.list.join('\n') : ''));
+    const lines = t.text.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil([...l].length / (t.mono ? 46 : a.list ? 60 : 52))), 0); // the problem column is about this many letters wide
+    return Object.assign(a, { i, text: t.text, mono: t.mono, rows: Math.min(SHEET_ROWS, Math.max(2, Math.ceil((lines * (a.list ? 16 : 19) + 6) / SHEET_PX))), salt: [rnd.int(101, 899), rnd.int(101, 899)] });
+  });
+  const owner = sheetOwners(n, S.code), letters = Object.keys(pic.pal), pages = sheetPages(items), hex = c => c.slice(1).toUpperCase();
+  const styles = {
+    title: { b: 1, size: 18, color: 'FFFFFF', fill: '17693A' }, label: { b: 1, h: 'right' }, name: { size: 12, line: '8A96A3', fill: 'FFFFFF', text: 1 }, name2: { size: 12 },
+    score: { b: 1, size: 18, color: 'FFFFFF', fill: '17693A', h: 'right' }, bar: { b: 1, size: 13, color: '17693A' }, q: { size: 12, line: 'D9D2C3', wrap: 1 }, ql: { size: 10, line: 'D9D2C3', wrap: 1 }, qm: { size: 11, line: 'D9D2C3', wrap: 1, font: 'Courier New' },
+    ans: { b: 1, size: 13, line: '17693A', fill: 'FFF8DC', h: 'center', wrap: 1, text: 1 }, pick: { b: 1, size: 11, line: '17693A', fill: 'FFF8DC', h: 'center', wrap: 1, text: 1 }, say: { b: 1, size: 11, h: 'center', wrap: 1 },
+    cell: { size: 6, color: 'F1F3F5', fill: 'F1F3F5', line: 'DDE2E8', h: 'center' }, foot: { size: 9, color: '575757' }, how: { size: 11, color: '575757' }, raw: { text: 1 }
+  };
+  const dxfs = letters.map(l => [hex(pic.pal[l]), hex(pic.pal[l])]).concat([['17693A', 'D3EFDC'], ['B3261E', 'FBE1DE'], ['8A5A00', 'FFE9B8']]);
+  const total = 'Engine!$R$1', tabs = pages.map(pg => { const a = pg[0].i + 1, b = pg[pg.length - 1].i + 1; return a === b ? 'Problem ' + a : 'Problems ' + a + '-' + b; });
+  const engine = { A1: { v: 'This tab checks the answers. Please leave it alone.' }, Q1: { v: 'Score' }, R1: { f: 'SUM(R2:R' + (n + 1) + ')', v: 0 } };
+  const sheets = pages.map((pg, k) => {
+    const c = {}, merges = ['B1:AF1', 'AG1:AH1', 'B2:F2', 'G2:AC2', 'AE2:AH2', 'B3:AH3'], dv = [], heights = { 1: 36, 2: 28, 3: 24, 4: 8 };
+    for (let x = 2; x <= 32; x++) c[xlCol(x) + 1] = { s: 'title' };
+    c.B1 = { v: ' Mystery picture: ' + name, s: 'title' }; c.AG1 = { f: '"Score: "&' + total + '&" of ' + n + '  "', v: 'Score: 0 of ' + n + '  ', s: 'score' }; c.AH1 = { s: 'score' };
+    c.B2 = { v: 'Name', s: 'label' };
+    if (k) c.G2 = { f: "'" + tabs[0] + "'!$G$2&\"\"", v: '', s: 'name2' }; else for (let x = 7; x <= 29; x++) c[xlCol(x) + 2] = { s: 'name' };
+    c.AE2 = { f: 'REPT("■",' + total + ')&REPT("□",' + n + '-' + total + ')', v: '□'.repeat(n), s: 'bar' };
+    const start = 'Solve a problem and put your answer in its yellow box. Every right answer colors in part of a hidden picture.' + (pages.length > 1 ? ' More problems are on the tabs below.' : '');
+    c.B3 = { f: 'IF(' + total + '=' + n + ',' + xlQ('Picture complete! You revealed the ' + pic.name.toLowerCase() + '.') + ',IF(' + total + '=0,' + xlQ(start) + ',IF(' + total + '*2<' + n + ',"Good start! Can you tell what it is yet?",IF(' + n + '-' + total + '=1,"Just one more to go!","Nice work! "&(' + n + '-' + total + ')&" to go."))))', v: start, s: 'how' };
+    for (let y = 0; y < SHEET_ROWS; y++) { heights[r0 + y] = SHEET_PX; for (let x = 0; x < SHEET_ROWS; x++)
+      c[xlCol(x + 2) + (r0 + y)] = { f: 'IF(Engine!$R$' + (owner[y][x] + 2) + '=1,"' + 'abcdefghijkl'[letters.indexOf(pic.rows[y][x])] + '","")', v: '', s: 'cell' }; }
+    let r = r0;
+    pg.forEach(it => {
+      const e = r + it.rows - 1, er = it.i + 2;
+      for (let y = r; y <= e; y++) { c['AE' + y] = c['AF' + y] = { s: it.mono ? 'qm' : it.list ? 'ql' : 'q' }; c['AG' + y] = { s: it.kind === 'pick' ? 'pick' : 'ans' }; c['AH' + y] = { s: 'say' }; }
+      c['AE' + r] = { v: it.text, s: it.mono ? 'qm' : it.list ? 'ql' : 'q' };
+      c['AH' + r] = { f: 'IF(Engine!$Q$' + er + '="right","✓ Correct!",IF(Engine!$Q$' + er + '="simplify","Close! Simplify it",IF(Engine!$Q$' + er + '="wrong","✗ Try again",' + (it.kind === 'pick' ? (it.list ? '"← Pick a letter"' : '"← Pick one"') : '"← Type it"') + ')))', v: it.kind === 'pick' ? (it.list ? '← Pick a letter' : '← Pick one') : '← Type it', s: 'say' };
+      merges.push('AE' + r + ':AF' + e, 'AG' + r + ':AG' + e, 'AH' + r + ':AH' + e);
+      if (it.kind === 'pick') dv.push('<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pick from the list" error="Please pick one of the answers in the list." sqref="AG' + r + '"><formula1>Engine!$E$' + er + ':$' + 'EFGH'[it.opts.length - 1] + '$' + er + '</formula1></dataValidation>');
+      Object.assign(engine, engineRow(er, it, "'" + tabs[k] + "'!$AG$" + r)); r = e + 1;
+    });
+    heights[33] = 8; heights[34] = 20;
+    c.B34 = { v: subLine(S.view) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? ' · ' + copyright() : ''), s: 'foot' };
+    let pr = 1; const rule = (ref, f, d) => '<conditionalFormatting sqref="' + ref + '"><cfRule type="expression" dxfId="' + d + '" priority="' + pr++ + '"><formula>' + xl(f) + '</formula></cfRule></conditionalFormatting>';
+    const Z = letters.length, cf = letters.map((_, i) => rule('B5:AC32', 'B5="' + 'abcdefghijkl'[i] + '"', i)).join('') +
+      rule('AG5:AH32', 'LEFT($AH5,1)="✓"', Z) + rule('AG5:AH32', 'LEFT($AH5,1)="✗"', Z + 1) + rule('AG5:AH32', 'LEFT($AH5,5)="Close"', Z + 2);
+    return { name: tabs[k], widths: [10].concat(Array(SHEET_ROWS).fill(SHEET_PX), [14, 290, 170, 190, 120]), heights, cells: c, merges, cf, dv, active: k ? 'AG5' : 'G2' };
+  });
+  sheets.push({ name: 'Engine', hidden: true, cells: engine });
+  const full = name + ' - Mystery picture';
+  return { title: full, blob: makeXlsx(sheets, styles, dxfs), filename: full.replace(/:\s*/g, ' - ').replace(/[\\/*?"<>|]+/g, '-').slice(0, 90) + '.xlsx', items, tabs: pages.length };
+}
+function renderSheetPanel() {
+  const panel = $('#shpanel'); if (panel.hidden) return;
+  if (!SHEET_PICS[S.shpic]) S.shpic = 0;
+  $('#shpics').innerHTML = SHEET_PICS.map((p, i) => '<button type="button" data-shpic="' + i + '" aria-pressed="' + (S.shpic === i) + '"><svg viewBox="0 0 28 28" aria-hidden="true">' + picSVG(p) + '</svg>' + esc(p.name) + '</button>').join('');
+  const n = probs().length, pick = probs().filter(p => sheetAnswer(p).kind === 'pick').length;
+  $('#shdesc').textContent = !n ? 'Pick at least one topic first.' : 'It uses the ' + n + ' problem' + (n === 1 ? '' : 's') + ' below. ' + (pick === 0 ? 'Students type every answer.' : pick === n ? 'Students pick each answer from a short list, because these answers can be written many ways.' : 'Students type ' + (n - pick) + ' of the answers and pick ' + pick + ' from a short list.');
+  $('#shver').hidden = S.versions < 2; $('#shver').textContent = 'This makes a sheet from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
+  const web = GOOGLE_CLIENT_ID && /^https?:$/.test(location.protocol) && !HOST;
+  $('#shmake').hidden = !web; if (web) loadGis().catch(() => {});
+}
+$('#gsheetbtn').addEventListener('click', () => { const p = $('#shpanel'); p.hidden = !p.hidden; $('#gsheetbtn').setAttribute('aria-expanded', String(!p.hidden)); renderSheetPanel(); if (!p.hidden) p.scrollIntoView({ block: 'nearest' }); });
+$('#shpics').addEventListener('click', e => { const b = e.target.closest('[data-shpic]'); if (!b) return; S.shpic = +b.dataset.shpic; save(); renderSheetPanel(); $('[data-shpic="' + S.shpic + '"]').focus(); });
+$('#shdown').addEventListener('click', () => {
+  if (!probs().length) { $('#shnote').textContent = 'Pick some topics first, so the puzzle has problems.'; return; }
+  const f = sheetFile(), a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  $('#shnote').textContent = 'Saved “' + f.filename + '” to your downloads. The steps below show how to open it in Google Sheets.';
+});
+$('#shmake').addEventListener('click', () => {
+  const note = t => { $('#shnote').textContent = t; };
+  if (gBusy) return;
+  if (!probs().length) { note('Pick some topics first, so the puzzle has problems.'); return; }
+  $('#shres').hidden = true; gBusy = true; $('#shmake').disabled = true;
+  googleToken().then(() => {
+    note('Making the sheet…');
+    const f = sheetFile(), fd = new FormData(), type = 'application/vnd.google-apps.spreadsheet'; // asking for this type makes Drive convert the file
+    fd.append('metadata', new Blob([JSON.stringify({ name: f.title, mimeType: type })], { type: 'application/json' })); fd.append('file', f.blob);
+    return gapi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: fd });
+  }).then(r => {
+    const u = 'https://docs.google.com/spreadsheets/d/' + r.id;
+    note('Your sheet is ready. It’s in your Google Drive.'); $('#shopen').href = u + '/edit'; $('#shcopy').value = u + '/copy'; $('#shres').hidden = false;
+  }, e => note('The sheet couldn’t be made. ' + (e && e.message ? e.message : '') + ' (Teacher’s Pet version ' + APP_VERSION + ')')).finally(() => { gBusy = false; $('#shmake').disabled = false; });
+});
+$('#shcopybtn').addEventListener('click', () => { const i = $('#shcopy'); copyText(i.value).then(ok => { if (ok) status('Link copied.'); else { i.select(); status('Press Ctrl+C to copy the selected link.'); } }); });
+
 function packReadme(pack) {
   const list = pack.games.map((g, i) => '  ' + (i + 1) + '. ' + g.title + ': ' + g.about).join('\r\n');
   return [pack.name, '', 'What is inside', list, '',
