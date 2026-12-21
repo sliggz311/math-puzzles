@@ -8,6 +8,7 @@ Teacher’s Pet is a homework and puzzle generator for middle and high school ma
 
 - Builds worksheets from curriculum units, with answer keys, up to four versions (A–D), and PDF export.
 - Turns any worksheet into a Google Form: a graded multiple-choice quiz, or a self-checking escape room, code lock, riddle decoder, path maze, detective mystery or line golf game, made right in the teacher’s Google Drive after a Google sign-in. Site owner’s one-time setup: [docs/google-forms-setup.md](docs/google-forms-setup.md).
+- Turns any worksheet into a Google Sheets mystery picture: students type or pick answers, each right one colors in a bunch of cells until a pixel picture appears, and the score shows at the top. Made in the teacher’s Google Drive, or downloaded as an .xlsx. It uses plain formulas, no scripts.
 - Turns any worksheet into a Google Slides activity: drag-and-drop answer tiles, or a self-checking escape room students click through in Slideshow mode. It downloads as a .pptx that Google Slides opens, with no setup.
 - Turns any worksheet into a student puzzle link: mystery picture, code lock, riddle decoder, path maze, picture portrait, or coordinate art.
 - When a student misses a question, it shows the correct answer with the work, then gives a fresh question of the same type.
