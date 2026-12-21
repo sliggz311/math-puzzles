@@ -39,13 +39,23 @@ Only one permission: **`drive.file`**, which Google describes as “See, edit, c
 4. Leave **Authorized redirect URIs** empty and click **Create**.
 5. Copy the **Client ID**. It ends in `.apps.googleusercontent.com`. You don’t need the client secret, and you shouldn’t share it.
 
-### 6. Open it to everyone
+### 6. Fill in the app's web pages (Branding)
+Google won't let an External app be published until the Branding page has the app's home page, privacy policy and terms. In Google Auth Platform, click **Branding** and fill in:
+
+- **Application home page:** `https://sliggz311.github.io/math-puzzles/`
+- **Application privacy policy link:** `https://sliggz311.github.io/math-puzzles/privacy.html`
+- **Application terms of service link:** `https://sliggz311.github.io/math-puzzles/terms.html`
+- **Authorized domains:** click **Add domain** and enter `sliggz311.github.io`
+
+Leave the logo empty for now (a logo starts Google's brand review). Click **Save**.
+
+### 7. Open it to everyone
 1. Click **Audience** on the left.
 2. Under **Publishing status**, click **Publish app**, then **Confirm**. The status should say **In production**.
 
    Until you do this, only accounts you list as test users can sign in.
 
-### 7. Put the client ID in Teacher’s Pet
+### 8. Put the client ID in Teacher’s Pet
 Send the client ID to Claude, or paste it into `index.html` between the quotes on this line:
 
 ```js
