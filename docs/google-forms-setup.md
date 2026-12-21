@@ -17,7 +17,7 @@ Only one permission: **`drive.file`**, which Google describes as “See, edit, c
 
 ### 2. Turn on the two APIs
 1. In the search bar at the top, type **Google Forms API**, open it, and click **Enable**.
-2. Do the same for **Google Drive API**. (Line golf briefly puts its pictures in the teacher’s Drive so the form can copy them.)
+2. Do the same for **Google Drive API**. (The Google Sheets puzzles need it, and Line golf briefly puts its pictures in the teacher’s Drive so the form can copy them.)
 
 ### 3. Set up the sign-in screen
 1. In the search bar, type **Google Auth Platform** and open it. Click **Get started**.
