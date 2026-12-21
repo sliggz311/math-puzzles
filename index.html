@@ -3056,10 +3056,10 @@ async function drivePng(b64, name) {
   await gjson('https://www.googleapis.com/drive/v3/files/' + f.id + '/permissions', { role: 'reader', type: 'anyone' });
   return f.id;
 }
-/* Turn formData() into Forms API requests. Pages get our own item IDs, so the second batch can point choices at them. */
+/* Turn formData() into Forms API requests. Items that choices point at carry a stand-in ID; makeGoogleForm swaps in the IDs Google assigns. */
 function formRequests(d, pics) {
   let n = 0, idn = 0; const ids = new Set(), create = [], nav = [];
-  const newId = () => { let x; do { x = (0x10000000 + ((Math.random() * 0xefffffff) >>> 0) + idn++).toString(16).slice(-8); } while (ids.has(x)); ids.add(x); return x; };
+  const newId = () => '§' + idn++ + '§'; // a stand-in: Google assigns the real IDs, and the second batch is rewritten with them
   const add = item => { create.push({ createItem: { item, location: { index: n++ } } }); return item; };
   const clean = (t, max) => String(t == null ? '' : t).replace(/\r/g, '').trim().slice(0, max);
   const line = (t, max) => clean(t, max).replace(/\s*\n\s*/g, '; ');
@@ -3118,12 +3118,26 @@ async function makeGoogleForm(note) {
     }
     note('Adding the questions…');
     const head = [{ updateFormInfo: { info: { description: d.description.slice(0, 4000) }, updateMask: 'description' } }].concat(d.mode === 'quiz' ? [{ updateSettings: { settings: { quizSettings: { isQuiz: true } }, updateMask: 'quizSettings.isQuiz' } }] : []);
-    let req = formRequests(d, pics), picsFailed = false;
-    try { await gjson(F + '/' + form.formId + ':batchUpdate', { requests: head.concat(req.create) }); }
-    catch (e) { if (!pics) throw e; picsFailed = true; req = formRequests(d, null); await gjson(F + '/' + form.formId + ':batchUpdate', { requests: head.concat(req.create) }); }
-    if (req.nav.length) await gjson(F + '/' + form.formId + ':batchUpdate', { requests: req.nav });
+    // Create every item, then read the IDs Google gave them and use those for where each choice leads.
+    const build = async withPics => {
+      const req = formRequests(d, withPics), stand = req.create.map(c => { const ph = c.createItem.item.itemId; delete c.createItem.item.itemId; return ph; });
+      let res; try { res = await gjson(F + '/' + form.formId + ':batchUpdate', { requests: head.concat(req.create) }); } catch (e) { e.first = true; throw e; }
+      const real = {};
+      stand.forEach((ph, k) => { const rp = res.replies && res.replies[head.length + k]; if (ph) real[ph] = rp && rp.createItem && rp.createItem.itemId; });
+      if (req.nav.length) {
+        const nav = JSON.parse(JSON.stringify(req.nav).replace(/§\d+§/g, m => { if (!real[m]) throw new Error('Google didn’t return the new questions.'); return real[m]; }));
+        await gjson(F + '/' + form.formId + ':batchUpdate', { requests: nav });
+      }
+    };
+    let picsFailed = false;
+    try { await build(pics); }
+    catch (e) { if (!pics || !e.first) throw e; picsFailed = true; await build(null); } // only the first batch can fail on a picture
     try { await gjson(F + '/' + form.formId + ':setPublishSettings', { publishSettings: { publishState: { isPublished: true, isAcceptingResponses: true } }, updateMask: 'publishState' }); } catch (e) {}
     return { id: form.formId, url: form.responderUri || 'https://docs.google.com/forms/d/' + form.formId + '/viewform', picsFailed };
+  } catch (e) {
+    // Don't leave a half-made form in the teacher's Drive.
+    await gapi('https://www.googleapis.com/drive/v3/files/' + form.formId, { method: 'DELETE' }).catch(() => {});
+    throw e;
   } finally {
     // The form keeps its own copy of each picture, so the shared ones in Drive can go.
     await Promise.all(temp.map(id => gapi('https://www.googleapis.com/drive/v3/files/' + id, { method: 'DELETE' }).catch(() => {})));
