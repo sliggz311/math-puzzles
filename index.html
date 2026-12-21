@@ -191,7 +191,7 @@ select.field option{color:#161616;background:#fff}
   </section>
   <section class="ppanel shpanel" id="shpanel" hidden aria-labelledby="shtitle">
     <h3 id="shtitle">Make a Google Sheets puzzle</h3>
-    <p>Mystery picture: students solve each problem right in the sheet, and every right answer lights up part of a hidden picture. The score is at the top and updates as they work. Math is written as plain text, like x² and 3/4.</p>
+    <p>Mystery picture: students solve each problem right in the sheet, and every right answer colors in a bunch of cells, until a pixel picture appears. The score is at the top and updates as they work. Math is written as plain text, like x² and 3/4.</p>
     <div class="pics" id="shpics" role="group" aria-label="Hidden picture for the Google Sheet"></div>
     <p id="shdesc"></p>
     <p class="note" id="shver" hidden></p>
@@ -3552,10 +3552,61 @@ function makeZip(files) { // stored (no compression), UTF-8 names
    (same sign-in and drive.file permission as Google Forms) or the teacher downloads. It uses only ordinary formulas, no scripts
    and no outside links, so it works anywhere Google Sheets does. Each tab shows the whole picture next to some of the problems.
    A hidden tab, Engine, checks the answers. It holds a scrambled number for each right answer, never the answer itself. */
-const SHEET_ROWS = 16, SHEET_MOD = 999983;
+const SHEET_ROWS = 28, SHEET_PX = 15, SHEET_MOD = 999983;
 const sheetScale = v => v[0] && Math.abs(v[0]) < 0.01 ? 1e10 : Math.abs(v[0]) > 1e6 ? 1 : 1e6; // keeps every number in range for whole-number arithmetic
 const sheetHash = (a, b, s, t, sc) => { const rd = v => Math.sign(v) * Math.round(Math.abs(v) * sc); return Math.abs(rd(a) * s + rd(b) * t + 7 * s) % SHEET_MOD; };
 const sheetNum = t => { const m = t.match(/^(-?)(?:(\d+) )?(\d+)\/(\d+)$/); return m ? (m[1] ? -1 : 1) * (+(m[2] || 0) + m[3] / m[4]) : /^-?\d*\.?\d+$/.test(t) ? +t : null; };
+/* The hidden pictures: 28 x 28 pixel art, one letter per cell. */
+const SHEET_PICS = [
+  { id: 'snowman', name: 'Snowman', pal: { '.': '#8cc4ee', 'W': '#ffffff', 'S': '#dbe8f3', 'K': '#22262b', 'O': '#f28c28', 'R': '#d4261b', 'D': '#9c1b13', 'T': '#7a4a21' }, rows: [
+    '............................', '..........KKKKKKKK..........', '..W.......KKKKKKKK..........', '..........KKKKKKKK....W.....',
+    '..........RRRRRRRR..........', '........KKKKKKKKKKKK........', '.....W.....WWWWWW...........', '..........WWWWWWWW.......W..',
+    '..........WWKWWKWW..........', '..........WWWWOOOO..W.......', '...T......WWWWWWWW......T...', '...T..W....WKWWKW.......T...',
+    '...T......WWWKKWWW......T...', '....TT...WRRRRRRRRW...TT....', '.....TT..WDDDDDDRRW..TT.....', '.......T.WWWWWWWRRW.T.......',
+    '.........WWWWKKWRRW.........', '.........WWWWWWWRDW.........', '.W......WWWWWWWWWWWW......W.', '.......WWWWWWWWWWWWWW.......',
+    '.......WWWWWWKKWWSSSW.......', '.......WWWWWWWWWWSSSW.......', '.......WWWWWWWWWSSSSS.......', '...W...WWWWWWKKWWSSS........',
+    '....SSSSWWWWWWWWWSSSSSSS....', 'SSSSSSSSSWWWWWWWWWSSSSSSSSSS', 'SSSSSSSSSSSWWWWWWSSSSSSSSSSS', 'SSSSSSSSSSSSSSSSSSSSSSSSSSSS'] },
+  { id: 'holidaytree', name: 'Holiday tree', pal: { '.': '#14294d', 'G': '#1f8a4c', 'L': '#35b46a', 'R': '#e23b2e', 'B': '#4aa3f0', 'Y': '#ffd23f', 'T': '#7a4a21', 'W': '#eef4fa' }, rows: [
+    '.....W.......YY.............', '...........YYYYYY..W........', '............YYYY............', '...W.........YY.............',
+    '.............GG.......W.....', '............GGGG............', '.......W...GRRGGG...........', '..........GGRRGGGG..........',
+    '.........GGGGGGBGGG.........', '........GLLLLLLLLLLG.....W..', '...........GGGGGG...........', '..........GGGGGGYY..........',
+    '..W......GBBGGGGYYG.........', '........GGBBGGGGGGGG........', '.......GGYGGGGGGGRGGG...W...', '......GLLLLLLLLLLLLLLG......',
+    '.........GGGGGGGGGG.........', '........GGGGGGBBGGGG........', '.......GGGGGGGBBGGGRR.......', '.W....GGRRGGGGGGGGGRRG......',
+    '.....GGGRRGYYGGGGGGGGGG.....', '....GGBGGGGYYGGGGGGGGYGG....', '...GGLLLLLLLLLLLLLLLLLLGG...', '............TTTT............',
+    '............TTTT............', '....WWWWWWWWTTTTWWWWWWWW....', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWW', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWW'] },
+  { id: 'rocket', name: 'Rocket', pal: { '.': '#101a3a', 'Y': '#ffd23f', 'R': '#e23b2e', 'W': '#f2f5f8', 'S': '#c3ccd8', 'B': '#5cc8ff', 'N': '#2b6cb0', 'O': '#f28c28', 'M': '#d9d2b8', 'C': '#b8af90' }, rows: [
+    '............................', '......Y......RR.......MMMM..', '............RRRR.....MMCMMM.', '...Y........RRRR.....MMMMMM.',
+    '...........RRRRRR....MMMMCM.', '...........RRRRRR....MCMMMM.', '..........WWWWWWSS....MMMM..', '..........WWWNNWSS..........',
+    '.......Y..WWNBBNSS..........', '..........WNBWBBNS..........', '..........WNBBBBNS..........', '..........WWNBBNSS...Y......',
+    '.........WWWWNNSSSS.........', '..Y......WWWWWWWSSS.........', '.........WWWWWWWSSS......Y..', '.........RWWWWWWSSR.........',
+    '........RRRRRRRRRRRR........', '.......RRRWWWWWWSSRRR.......', '...Y..RRRRWWWWWWSSRRRR......', '.....RRRRRWWWWWWSSRRRRR.....',
+    '.....RRRRRWWWWWWWWRRRRR..Y..', '.....RRR...SSSSSS...RRR.....', '.....RRR...OYYYYO...RRR.....', '.....R.....OOYYOO.....R.....',
+    '............OYYO............', '.Y..........OOOO............', '.......Y.....OO.....Y.......', '.............OO.............'] },
+  { id: 'puppy', name: 'Puppy', pal: { '.': '#bfe6c8', 'B': '#c98a4b', 'D': '#7d4a22', 'L': '#f6e3c8', 'K': '#22262b', 'W': '#ffffff', 'P': '#f08a9b', 'R': '#d4261b', 'Y': '#ffd23f' }, rows: [
+    '............................', '............................', '............................', '............................',
+    '..........BBBLLBBB..........', '....DD...BBBBLLBBBB...DD....', '...DDDDBBBBBBLLBBBBBBDDDD...', '...DDDDBBBBBLLLLBBBBBDDDD...',
+    '..DDDDDDBBBBLLLLBDDDDDDDDD..', '..DDDDDDBBBBLLLLDDDDDDDDDD..', '..DDDDDDBKWBLLLLDKWDDDDDDD..', '..DDDDDDBKKBLLLLDKKDDDDDDD..',
+    '..DDDDDDBKKLLLLLLKKDDDDDDD..', '..DDDDDDBBLLKKKKLLBBDDDDDD..', '..DDDDDDBLLLKKKKLLLBDDDDDD..', '..DDDDDDBLLLLKKLLLLBDDDDDD..',
+    '...DDDDBLLLLLKKLLLLLBDDDD...', '...DDDDBBLLLLKKLLLLBBDDDD...', '....DD.BBLLKKPPKKLLBB.DD....', '.........BLLLPPLLLB.........',
+    '...........LLPPLL...........', '........RRRRRRRRRRRR........', '........RRRRRYYRRRRR........', '.......BBBBBLYYLBBBBB.......',
+    '......BBBBLLLLLLLLBBBB......', '.....BBBBBLLLLLLLLBBBBB.....', '.....BBBBLLLLLLLLLLBBBB.....', '.....BBBBLLLLLLLLLLBBBB.....'] },
+  { id: 'cupcake', name: 'Cupcake', pal: { '.': '#d8ecfb', 'P': '#f79ac0', 'H': '#fcc6dc', 'D': '#e0679a', 'R': '#d4261b', 'W': '#ffffff', 'T': '#e9a94b', 'C': '#b9742a', 'G': '#1f8a4c', 'Y': '#ffd23f', 'B': '#4aa3f0' }, rows: [
+    '...............GG...........', '.............RRG............', '............RWRR............', '............RRRR............',
+    '...........PRRRRP...........', '..........PHHRRPPP..........', '.........PPHHPPPPPP.........', '.........PPPPPPWPPP.........',
+    '.........PPDDDDDDPP.........', '.......PPHHHPPPPPPPPP.......', '......PPPHHHPPPPPPPPPP......', '......PPPBPPPWPPPYPPPP......',
+    '.......PDDDDDDDDDDDDP.......', '.....PPPPPPPPPPPPPPPPPP.....', '....PPPHHHHPPPPPPBPPPPPP....', '....PPPPHHPPBPPPPPPPYPPP....',
+    '....PPPYPPYPPPPPWPPPPPPP....', '.....DDDDDDDDDDDDDDDBDD.....', '.....TTCPPPPPPPPPPPPCTT.....', '......TCTTCCTCCTCCTCCT......',
+    '......TCCTCCTCCTCCTCCT......', '......TCCTCCTCCTCTTCTT......', '.......TCTTCTCCTCTTCT.......', '.......TCTTCTCCTCTTCT.......',
+    '.......TCTTCTCCTCTCCT.......', '........CCTCTCCTCTCC........', '........TCTCTCCTCTCT........', '............................'] },
+  { id: 'pipie', name: 'Pi pie', pal: { '.': '#ffe9b8', 'C': '#d9903d', 'D': '#a9611f', 'F': '#c8251b', 'L': '#e8574b', 'W': '#fff6e3' }, rows: [
+    '............................', '.........DDDCCCCDDD.........', '.......DDCCDCCCCDCCDD.......', '......DCCCCCCCCCCCCCCD......',
+    '.....DDCCCFFFFFFFFCCCDD.....', '....DCCCFFFFLLLFFFFFCCCD....', '...DCCCFFFFFFFFFFFFFFCCCD...', '..DCCCFFFFFFFFFFFFFFFFCCCD..',
+    '..DDCFFFFFFFFFFFFFFFFFFCDD..', '.DCCCFFFWWWWWWWWWWWWFFFCCCD.', '.DCCFFFWWWWWWWWWWWWWFFFFCCD.', '.DCCFFFWWFWWFFFFWWFFFFFFCCD.',
+    '.CCCFFFFFFWWFFFFWWFFFFFFCCC.', '.CDCFFFFFFWWFFFFWWFFFLFFCCC.', '.CCCFFLFFFWWFFFFWWFFFLFFCCD.', '.CCCFFLFFFWWFLLFWWFFFFFFCCC.',
+    '.DCCFFLFFFWWFFFFWWFFFFFFCCD.', '.DCCFFFFFFWWFFFFWWFFWFFFCCD.', '.DCCCFFFFWWWFFFFFWWWFFFCCCD.', '..DDCFFFFWWFFFFFFWWWFFFCDD..',
+    '..DCCCFFFFFFFFFFFFFFFFCCCD..', '...DCCCFFFFFFLLFFFFFFCCCD...', '....DCCCFFFFFFFFFFFFCCCD....', '.....DDCCCFFFFFFFFCCCDD.....',
+    '......DCCCCCCCCCCCCCCD......', '.......DDCCDCCCCDCCDD.......', '.........DDDCCCCDDD.........', '............................'] }
+];
 /* How students answer: 'num' (type a number), 'pair' (type a point), or 'pick' (choose from a list, when typing could be written many ways). */
 function sheetAnswer(p) {
   const a = one(p.a).replace(/[−–]/g, '-');
@@ -3578,13 +3629,13 @@ function sheetTable(text) { // plain() writes table rows as «   label | a   b»
   let i = 0;
   return { mono: true, text: lines.map(l => { if (!isRow(l)) return l; const r = rows[i++]; return r.map((c, k) => k ? ' '.repeat(wid[k] - [...c].length) + c : c + ' '.repeat(wid[0] - [...c].length) + ' |').join('  '); }).join('\n') };
 }
-/* One tile per problem, with none left over (tilesFor can make a few extra to square off the last row). */
-function sheetTiles(n) {
-  const rows = Math.max(1, Math.round(Math.sqrt(n))), out = [], cut = (i, k) => Math.round(16 * i / k);
-  for (let j = 0; j < rows; j++) { const c = Math.floor(n * (j + 1) / rows) - Math.floor(n * j / rows); for (let i = 0; i < c; i++) out.push({ x: cut(i, c), y: cut(j, rows), w: cut(i + 1, c) - cut(i, c), h: cut(j + 1, rows) - cut(j, rows), shade: (i + j) % 2 }); }
-  return out;
+/* Which problem colors in each cell: every problem gets about the same number of 2 x 2 clumps, scattered over the whole picture. */
+function sheetOwners(n, code) {
+  const half = SHEET_ROWS / 2, spots = G.rng((code ^ 0x91c5) >>> 0).shuffle(Array.from({ length: half * half }, (_, i) => i)), own = Array(half * half);
+  spots.forEach((s, k) => { own[s] = k % n; });
+  return Array.from({ length: SHEET_ROWS }, (_, y) => Array.from({ length: SHEET_ROWS }, (_, x) => own[(y >> 1) * half + (x >> 1)]));
 }
-/* Problems per tab: as many as fit beside the 16-row picture, spread evenly over the tabs. */
+/* Problems per tab: as many as fit beside the 28-row picture, spread evenly over the tabs. */
 function sheetPages(items) {
   const split = cap => { const out = []; let sum = 0; items.forEach(it => { if (!out.length || sum + it.rows > cap) { out.push([]); sum = 0; } out[out.length - 1].push(it); sum += it.rows; }); return out; };
   let pages = split(SHEET_ROWS);
@@ -3663,53 +3714,50 @@ function engineRow(r, it, src) {
   return x;
 }
 function sheetFile() {
-  const list = probs(), n = list.length, pic = PICS[S.shpic] || PICS[0], r0 = 5;
+  const list = probs(), n = list.length, pic = SHEET_PICS[S.shpic] || SHEET_PICS[0], r0 = 5;
   const name = title() + (S.versions > 1 ? ' (Version ' + LET[S.view] + ')' : ''), rnd = G.rng((S.code ^ 0x5ee7) >>> 0);
   const items = list.map((p, i) => {
     const a = sheetAnswer(p), q = formQ(p), t = sheetTable((i + 1) + '. ' + q.q + a.tip + (q.help ? '\n' + q.help : '') + (a.list ? '\n' + a.list.join('\n') : ''));
-    const lines = t.text.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil([...l].length / (t.mono ? 46 : 52))), 0); // the problem column is about this many letters wide
-    return Object.assign(a, { i, text: t.text, mono: t.mono, rows: Math.min(SHEET_ROWS, Math.max(2, Math.ceil((lines * 19 + 6) / 24))), salt: [rnd.int(101, 899), rnd.int(101, 899)] });
+    const lines = t.text.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil([...l].length / (t.mono ? 46 : a.list ? 60 : 52))), 0); // the problem column is about this many letters wide
+    return Object.assign(a, { i, text: t.text, mono: t.mono, rows: Math.min(SHEET_ROWS, Math.max(2, Math.ceil((lines * (a.list ? 16 : 19) + 6) / SHEET_PX))), salt: [rnd.int(101, 899), rnd.int(101, 899)] });
   });
-  const tiles = sheetTiles(n), letters = Object.keys(pic.pal), pages = sheetPages(items), hex = c => c.slice(1).toUpperCase();
-  const owner = pic.rows.map((row, y) => [...row].map((_, x) => tiles.findIndex(t => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h)));
+  const owner = sheetOwners(n, S.code), letters = Object.keys(pic.pal), pages = sheetPages(items), hex = c => c.slice(1).toUpperCase();
   const styles = {
     title: { b: 1, size: 18, color: 'FFFFFF', fill: '17693A' }, label: { b: 1, h: 'right' }, name: { size: 12, line: '8A96A3', fill: 'FFFFFF', text: 1 }, name2: { size: 12 },
-    score: { b: 1, size: 18, color: 'FFFFFF', fill: '17693A', h: 'right' }, bar: { b: 1, size: 13, color: '17693A' }, q: { size: 12, line: 'D9D2C3', wrap: 1 }, qm: { size: 11, line: 'D9D2C3', wrap: 1, font: 'Courier New' },
+    score: { b: 1, size: 18, color: 'FFFFFF', fill: '17693A', h: 'right' }, bar: { b: 1, size: 13, color: '17693A' }, q: { size: 12, line: 'D9D2C3', wrap: 1 }, ql: { size: 10, line: 'D9D2C3', wrap: 1 }, qm: { size: 11, line: 'D9D2C3', wrap: 1, font: 'Courier New' },
     ans: { b: 1, size: 13, line: '17693A', fill: 'FFF8DC', h: 'center', wrap: 1, text: 1 }, pick: { b: 1, size: 11, line: '17693A', fill: 'FFF8DC', h: 'center', wrap: 1, text: 1 }, say: { b: 1, size: 11, h: 'center', wrap: 1 },
-    t0: { b: 1, size: 10, color: 'FFFFFF', fill: '3B4A5E', h: 'center' }, t1: { b: 1, size: 10, color: 'FFFFFF', fill: '56677D', h: 'center' }, foot: { size: 9, color: '575757' }, how: { size: 11, color: '575757' }, raw: { text: 1 }
+    cell: { size: 6, color: 'F1F3F5', fill: 'F1F3F5', line: 'DDE2E8', h: 'center' }, foot: { size: 9, color: '575757' }, how: { size: 11, color: '575757' }, raw: { text: 1 }
   };
   const dxfs = letters.map(l => [hex(pic.pal[l]), hex(pic.pal[l])]).concat([['17693A', 'D3EFDC'], ['B3261E', 'FBE1DE'], ['8A5A00', 'FFE9B8']]);
-  const total = 'Engine!$R$1', tabs = pages.map(pg => { const a = pg[0].i + 1, b = pg[pg.length - 1].i + 1; return a === b ? 'Square ' + a : 'Squares ' + a + '-' + b; });
+  const total = 'Engine!$R$1', tabs = pages.map(pg => { const a = pg[0].i + 1, b = pg[pg.length - 1].i + 1; return a === b ? 'Problem ' + a : 'Problems ' + a + '-' + b; });
   const engine = { A1: { v: 'This tab checks the answers. Please leave it alone.' }, Q1: { v: 'Score' }, R1: { f: 'SUM(R2:R' + (n + 1) + ')', v: 0 } };
   const sheets = pages.map((pg, k) => {
-    const c = {}, merges = ['B1:T1', 'U1:V1', 'B2:D2', 'E2:Q2', 'S2:V2', 'B3:V3'], dv = [], heights = { 1: 36, 2: 28, 3: 24, 4: 8 };
-    for (let x = 2; x <= 20; x++) c[xlCol(x) + 1] = { s: 'title' };
-    c.B1 = { v: ' Mystery picture: ' + name, s: 'title' }; c.U1 = { f: '"Score: "&' + total + '&" of ' + n + '  "', v: 'Score: 0 of ' + n + '  ', s: 'score' }; c.V1 = { s: 'score' };
+    const c = {}, merges = ['B1:AF1', 'AG1:AH1', 'B2:F2', 'G2:AC2', 'AE2:AH2', 'B3:AH3'], dv = [], heights = { 1: 36, 2: 28, 3: 24, 4: 8 };
+    for (let x = 2; x <= 32; x++) c[xlCol(x) + 1] = { s: 'title' };
+    c.B1 = { v: ' Mystery picture: ' + name, s: 'title' }; c.AG1 = { f: '"Score: "&' + total + '&" of ' + n + '  "', v: 'Score: 0 of ' + n + '  ', s: 'score' }; c.AH1 = { s: 'score' };
     c.B2 = { v: 'Name', s: 'label' };
-    if (k) c.E2 = { f: "'" + tabs[0] + "'!$E$2&\"\"", v: '', s: 'name2' }; else for (let x = 5; x <= 17; x++) c[xlCol(x) + 2] = { s: 'name' };
-    c.S2 = { f: 'REPT("■",' + total + ')&REPT("□",' + n + '-' + total + ')', v: '□'.repeat(n), s: 'bar' };
-    const start = 'Solve a problem and put your answer in its yellow box. Every right answer lights up a square of the picture.' + (pages.length > 1 ? ' More squares are on the tabs below.' : '');
-    c.B3 = { f: 'IF(' + total + '=' + n + ',' + xlQ('Picture complete! You revealed the ' + pic.name.toLowerCase() + '.') + ',IF(' + total + '=0,' + xlQ(start) + ',IF(' + total + '*2<' + n + ',"Good start! Can you tell what it is yet?",IF(' + n + '-' + total + '=1,"Just one square left!","Nice work! "&(' + n + '-' + total + ')&" squares to go."))))', v: start, s: 'how' };
-    for (let y = 0; y < 16; y++) { heights[r0 + y] = 24; for (let x = 0; x < 16; x++) {
-      const o = owner[y][x], t = tiles[o], mid = x === t.x + ((t.w - 1) >> 1) && y === t.y + ((t.h - 1) >> 1);
-      c[xlCol(x + 2) + (r0 + y)] = { f: 'IF(Engine!$R$' + (o + 2) + '=1,"' + 'abcdefgh'[letters.indexOf(pic.rows[y][x])] + '",' + (mid ? o + 1 : '""') + ')', v: mid ? o + 1 : '', s: t.shade ? 't1' : 't0' };
-    } }
-    let r = r0; const ansRef = [], sayRef = [];
+    if (k) c.G2 = { f: "'" + tabs[0] + "'!$G$2&\"\"", v: '', s: 'name2' }; else for (let x = 7; x <= 29; x++) c[xlCol(x) + 2] = { s: 'name' };
+    c.AE2 = { f: 'REPT("■",' + total + ')&REPT("□",' + n + '-' + total + ')', v: '□'.repeat(n), s: 'bar' };
+    const start = 'Solve a problem and put your answer in its yellow box. Every right answer colors in part of a hidden picture.' + (pages.length > 1 ? ' More problems are on the tabs below.' : '');
+    c.B3 = { f: 'IF(' + total + '=' + n + ',' + xlQ('Picture complete! You revealed the ' + pic.name.toLowerCase() + '.') + ',IF(' + total + '=0,' + xlQ(start) + ',IF(' + total + '*2<' + n + ',"Good start! Can you tell what it is yet?",IF(' + n + '-' + total + '=1,"Just one more to go!","Nice work! "&(' + n + '-' + total + ')&" to go."))))', v: start, s: 'how' };
+    for (let y = 0; y < SHEET_ROWS; y++) { heights[r0 + y] = SHEET_PX; for (let x = 0; x < SHEET_ROWS; x++)
+      c[xlCol(x + 2) + (r0 + y)] = { f: 'IF(Engine!$R$' + (owner[y][x] + 2) + '=1,"' + 'abcdefghijkl'[letters.indexOf(pic.rows[y][x])] + '","")', v: '', s: 'cell' }; }
+    let r = r0;
     pg.forEach(it => {
       const e = r + it.rows - 1, er = it.i + 2;
-      for (let y = r; y <= e; y++) { c['S' + y] = c['T' + y] = { s: it.mono ? 'qm' : 'q' }; c['U' + y] = { s: it.kind === 'pick' ? 'pick' : 'ans' }; c['V' + y] = { s: 'say' }; }
-      c['S' + r] = { v: it.text, s: it.mono ? 'qm' : 'q' };
-      c['V' + r] = { f: 'IF(Engine!$Q$' + er + '="right","✓ Square ' + (it.i + 1) + ' lit!",IF(Engine!$Q$' + er + '="simplify","Close! Simplify it",IF(Engine!$Q$' + er + '="wrong","✗ Try again",' + (it.kind === 'pick' ? (it.list ? '"← Pick a letter"' : '"← Pick one"') : '"← Type it"') + ')))', v: it.kind === 'pick' ? (it.list ? '← Pick a letter' : '← Pick one') : '← Type it', s: 'say' };
-      merges.push('S' + r + ':T' + e, 'U' + r + ':U' + e, 'V' + r + ':V' + e);
-      if (it.kind === 'pick') dv.push('<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pick from the list" error="Please pick one of the answers in the list." sqref="U' + r + '"><formula1>Engine!$E$' + er + ':$' + 'EFGH'[it.opts.length - 1] + '$' + er + '</formula1></dataValidation>');
-      Object.assign(engine, engineRow(er, it, "'" + tabs[k] + "'!$U$" + r)); ansRef.push('U' + r); sayRef.push('V' + r); r = e + 1;
+      for (let y = r; y <= e; y++) { c['AE' + y] = c['AF' + y] = { s: it.mono ? 'qm' : it.list ? 'ql' : 'q' }; c['AG' + y] = { s: it.kind === 'pick' ? 'pick' : 'ans' }; c['AH' + y] = { s: 'say' }; }
+      c['AE' + r] = { v: it.text, s: it.mono ? 'qm' : it.list ? 'ql' : 'q' };
+      c['AH' + r] = { f: 'IF(Engine!$Q$' + er + '="right","✓ Correct!",IF(Engine!$Q$' + er + '="simplify","Close! Simplify it",IF(Engine!$Q$' + er + '="wrong","✗ Try again",' + (it.kind === 'pick' ? (it.list ? '"← Pick a letter"' : '"← Pick one"') : '"← Type it"') + ')))', v: it.kind === 'pick' ? (it.list ? '← Pick a letter' : '← Pick one') : '← Type it', s: 'say' };
+      merges.push('AE' + r + ':AF' + e, 'AG' + r + ':AG' + e, 'AH' + r + ':AH' + e);
+      if (it.kind === 'pick') dv.push('<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pick from the list" error="Please pick one of the answers in the list." sqref="AG' + r + '"><formula1>Engine!$E$' + er + ':$' + 'EFGH'[it.opts.length - 1] + '$' + er + '</formula1></dataValidation>');
+      Object.assign(engine, engineRow(er, it, "'" + tabs[k] + "'!$AG$" + r)); r = e + 1;
     });
-    heights[21] = 8; heights[22] = 20;
-    c.B22 = { v: subLine(S.view) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? ' · ' + copyright() : ''), s: 'foot' };
+    heights[33] = 8; heights[34] = 20;
+    c.B34 = { v: subLine(S.view) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? ' · ' + copyright() : ''), s: 'foot' };
     let pr = 1; const rule = (ref, f, d) => '<conditionalFormatting sqref="' + ref + '"><cfRule type="expression" dxfId="' + d + '" priority="' + pr++ + '"><formula>' + xl(f) + '</formula></cfRule></conditionalFormatting>';
-    const Z = letters.length, cf = letters.map((_, i) => rule('B5:Q20', 'B5="' + 'abcdefgh'[i] + '"', i)).join('') +
-      rule('U5:V20', 'LEFT($V5,1)="✓"', Z) + rule('U5:V20', 'LEFT($V5,1)="✗"', Z + 1) + rule('U5:V20', 'LEFT($V5,5)="Close"', Z + 2);
-    return { name: tabs[k], widths: [10].concat(Array(16).fill(24), [14, 300, 170, 190, 120]), heights, cells: c, merges, cf, dv, active: k ? 'U5' : 'E2' };
+    const Z = letters.length, cf = letters.map((_, i) => rule('B5:AC32', 'B5="' + 'abcdefghijkl'[i] + '"', i)).join('') +
+      rule('AG5:AH32', 'LEFT($AH5,1)="✓"', Z) + rule('AG5:AH32', 'LEFT($AH5,1)="✗"', Z + 1) + rule('AG5:AH32', 'LEFT($AH5,5)="Close"', Z + 2);
+    return { name: tabs[k], widths: [10].concat(Array(SHEET_ROWS).fill(SHEET_PX), [14, 290, 170, 190, 120]), heights, cells: c, merges, cf, dv, active: k ? 'AG5' : 'G2' };
   });
   sheets.push({ name: 'Engine', hidden: true, cells: engine });
   const full = name + ' - Mystery picture';
@@ -3717,8 +3765,8 @@ function sheetFile() {
 }
 function renderSheetPanel() {
   const panel = $('#shpanel'); if (panel.hidden) return;
-  if (!PICS[S.shpic]) S.shpic = 0;
-  $('#shpics').innerHTML = PICS.map((p, i) => '<button type="button" data-shpic="' + i + '" aria-pressed="' + (S.shpic === i) + '"><svg viewBox="0 0 16 16" aria-hidden="true">' + picSVG(p) + '</svg>' + esc(p.name) + '</button>').join('');
+  if (!SHEET_PICS[S.shpic]) S.shpic = 0;
+  $('#shpics').innerHTML = SHEET_PICS.map((p, i) => '<button type="button" data-shpic="' + i + '" aria-pressed="' + (S.shpic === i) + '"><svg viewBox="0 0 28 28" aria-hidden="true">' + picSVG(p) + '</svg>' + esc(p.name) + '</button>').join('');
   const n = probs().length, pick = probs().filter(p => sheetAnswer(p).kind === 'pick').length;
   $('#shdesc').textContent = !n ? 'Pick at least one topic first.' : 'It uses the ' + n + ' problem' + (n === 1 ? '' : 's') + ' below. ' + (pick === 0 ? 'Students type every answer.' : pick === n ? 'Students pick each answer from a short list, because these answers can be written many ways.' : 'Students type ' + (n - pick) + ' of the answers and pick ' + pick + ' from a short list.');
   $('#shver').hidden = S.versions < 2; $('#shver').textContent = 'This makes a sheet from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
