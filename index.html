@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Teacher’s Pet: a worksheet maker for middle and high school math (Grade 6 through AP Calculus) that writes practice problems with answer keys. Pick a state and school district, choose a course from Grade 6 Math to AP Calculus, tick topics by unit or standard, set how many problems, how hard and how many versions, then print, download a PDF, or copy the sheet. It looks like a sheet of school paper on graph paper under a pencil-yellow header; also called a homework generator, worksheet builder, or problem set maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#161616,#ececea);--muted:light-dark(#575757,#a8a8a4);--band:light-dark(#f7c600,#2c2500);--bandink:light-dark(#161616,#f7c600);--paper:light-dark(#fff,#1d1d1c);--grid:light-dark(#e3eaf1,#23272b);--red:light-dark(#cf2418,#ff6b5c);--focus:light-dark(#0b5fd0,#8db8ff);--soft:light-dark(#f4f1e6,#262521)}
@@ -170,12 +171,16 @@ select.field option{color:#161616;background:#fff}
     <div class="row" id="pdrow"><span>Difficulty</span><div class="seg fit" role="group" aria-label="Puzzle difficulty"><button type="button" data-set="d:1">Foundations</button><button type="button" data-set="d:2">Standard</button><button type="button" data-set="d:3">Challenge</button></div></div>
     <div class="row" id="punitrow"><span id="punitlab">Units to cover</span><div class="fmts punits" id="punits" role="group" aria-labelledby="punitlab"></div></div>
     <div class="pcover" id="pcover" tabindex="-1"></div>
-    <div class="row" id="pwayrow"><span>How students open it</span><div class="seg" role="group" aria-label="How students open it"><button type="button" data-way="web">Regular link</button><button type="button" data-way="google">Google link</button></div></div>
+    <div class="row" id="pwayrow"><span>How students play it</span><div class="seg" role="group" aria-label="How students play it"><button type="button" data-way="web">Regular link</button><button type="button" data-way="google">Google link</button><button type="button" data-way="paper">On paper</button></div></div>
     <p class="note" id="pwaynote"></p>
     <p id="pdesc"></p>
     <div class="row" id="pnrow" hidden><span>Regions to shade</span><div class="seg" role="group" aria-label="Regions to shade"><button type="button" data-pn="9">9</button><button type="button" data-pn="12">12</button><button type="button" data-pn="16">16</button><button type="button" data-pn="20">20</button></div></div>
     <div class="pics" id="pics" role="group" aria-label="Hidden picture"></div>
     <p class="note" id="pselfie" hidden>Each student picks a photo of themselves, or any picture they like, when they open the link. It becomes a small pixel picture inside their own browser. It is never uploaded or shared, and it isn’t part of the link.</p>
+    <div id="ppap" hidden>
+      <div class="tools"><button type="button" class="btn primary" id="ppaper">Make the paper version</button></div>
+      <p class="note" id="ppapnote"></p>
+    </div>
     <div id="pweb">
     <div class="tools"><button type="button" class="btn primary" id="pplay">Preview as a student</button><button type="button" class="btn" id="pcopy">Copy student link</button></div>
     <label class="row" for="plink"><span>Student link</span><input class="field" id="plink" readonly></label>
@@ -269,7 +274,7 @@ select.field option{color:#161616;background:#fff}
 .ppanel{background:var(--paper);border:2px solid var(--red);border-radius:10px;padding:18px;margin:0 0 18px;max-width:900px}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
 .gpanel .note{margin:0 0 12px}.gpanel a.btn{text-decoration:none}
-#pwayrow .seg{max-width:420px}#pwayrow .seg button:disabled{opacity:.45;cursor:not-allowed}#pwaynote{margin:-4px 0 14px}
+#pwayrow .seg{max-width:560px}#pwayrow .seg button:disabled{opacity:.45;cursor:not-allowed}#pwaynote{margin:-4px 0 14px}
 .shpanel .note{margin:0 0 12px}#shnote.bad{color:#b3261e;font-weight:700}.shpanel a.btn,.gpanel a.btn{text-decoration:none}.shsteps{margin:8px 0 10px;padding-left:22px}.shsteps li{margin:4px 0}
 .spanel .note{margin:0 0 12px}.ssteps{margin:8px 0 10px;padding-left:22px}.ssteps li{margin:4px 0}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
@@ -2855,7 +2860,7 @@ function fixSvgs(root) {
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
 /* Bump APP_VERSION with every change, so a screenshot shows which copy of the page someone has. */
-const APP_VERSION = '2026-12-22.3';
+const APP_VERSION = '2026-12-22.4';
 const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
 /* GitHub Pages lets browsers keep a page for up to 10 minutes. When a newer version is on the site, load it once,
    through a fresh address so the browser can't hand back its saved copy. The hash (student links) is kept. */
@@ -3477,7 +3482,7 @@ const FORMATS = [
 const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1', ship: 'b1', case: 'c1', tug: 't1', match: 'm1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape', b1: 'ship', c1: 'case', t1: 'tug', m1: 'match' };
 /* The kind of Google file each puzzle type can become. Types not listed have only the regular link; the quiz has only the Google one. */
 const GOOGLE_KIND = { mystery: 'sheet', lock: 'sheet', riddle: 'sheet', portrait: 'sheet', art: 'sheet', escape: 'sheet', case: 'sheet', match: 'slides', quiz: 'form', maze: 'form', golf: 'form' };
-const pway = () => S.ptype === 'quiz' ? 'google' : GOOGLE_KIND[S.ptype] && S.pway === 'google' ? 'google' : 'web';
+const pway = () => S.pway === 'paper' && PAPER[S.ptype] ? 'paper' : S.ptype === 'quiz' ? 'google' : GOOGLE_KIND[S.ptype] && S.pway === 'google' ? 'google' : 'web';
 const ownProbs = () => (S.ptype === 'portrait' || S.ptype === 'art') && S.psrc === 'own';
 /* Coordinate art from worksheet problems: each problem plots a run of points, at most one problem per point. */
 const artUse = (n, pts) => Math.min(n, pts);
@@ -3688,10 +3693,11 @@ const linkFor = spec => HOST ? HOST.url + '?p=' + encodeURIComponent(spec) : (fr
 function puzzleRoom() { // the most problems this puzzle type can use
   const t = S.ptype;
   if (pway() === 'google') { const K = GOOGLE_KIND[t] === 'sheet' && SHEET_GAMES[t]; return K && K.limit ? K.limit() : 40; }
+  if (pway() === 'paper' && (t === 'match' || t === 'ship')) return t === 'match' ? 12 : 20;
   return t === 'match' ? 8 : t === 'portrait' ? 30 : t === 'art' ? (ART[S.art] || ART[0]).pts.length : 40;
 }
 function renderCoverage() {
-  const t = S.ptype, golf = t === 'golf', own = golf || (ownProbs() && pway() === 'web'), sl = sel(), units = course().units, box = $('#punits');
+  const t = S.ptype, golf = t === 'golf', own = golf || (ownProbs() && pway() !== 'google'), sl = sel(), units = course().units, box = $('#punits');
   const focused = box.contains(document.activeElement) ? document.activeElement.dataset.unit : null;
   $('#punitrow').hidden = own;
   $('#punitlab').textContent = 'Units to cover (pick one or more) · ' + course().name;
@@ -3724,10 +3730,10 @@ function renderPuzzlePanel() {
   const panel = $('#ppanel'); if (panel.hidden) return;
   const t = S.ptype, own = ownProbs() || !!(XK[t] && XK[t].own), shape = t === 'portrait' || t === 'art';
   const way = pway(), gk = GOOGLE_KIND[t], gname = gk === 'sheet' ? 'Google Sheet' : gk === 'slides' ? 'Google Slides deck' : 'Google Form';
-  document.querySelectorAll('[data-way]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.way === way)); b.disabled = b.dataset.way === 'google' ? !gk : t === 'quiz'; });
-  $('#pwaynote').textContent = t === 'quiz' ? 'The quiz is a Google Form, so it only comes as a Google link.' : !gk ? 'This puzzle doesn’t have a Google version yet.' :
-    way === 'google' ? (gk === 'slides' ? 'Downloads a file that becomes a Google Slides deck in your Google Drive.' : 'Makes a ' + gname + ' in your Google Drive.') + ' Use this if school laptops block the regular link.' : 'Opens on this website. If school laptops block it, use the Google link, which makes a ' + gname + '.';
-  $('#pweb').hidden = way !== 'web'; $('#gpanel').hidden = !(way === 'google' && gk === 'form'); $('#shpanel').hidden = !(way === 'google' && gk === 'sheet'); $('#spanel').hidden = !(way === 'google' && gk === 'slides');
+  document.querySelectorAll('[data-way]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.way === way)); b.disabled = b.dataset.way === 'google' ? !gk : b.dataset.way === 'web' ? t === 'quiz' : !PAPER[t]; });
+  $('#pwaynote').textContent = way === 'paper' ? 'Printed pages in a hand-drawn style, so students don’t need a device.' : t === 'quiz' ? 'The quiz comes as a Google Form or on paper.' : !gk ? 'This puzzle doesn’t have a Google version yet. If school laptops block the regular link, use the paper version.' :
+    way === 'google' ? (gk === 'slides' ? 'Downloads a file that becomes a Google Slides deck in your Google Drive.' : 'Makes a ' + gname + ' in your Google Drive.') + ' Use this if school laptops block the regular link.' : 'Opens on this website. If school laptops block it, use the Google link, which makes a ' + gname + ', or the paper version.';
+  $('#pweb').hidden = way !== 'web'; $('#ppap').hidden = way !== 'paper'; $('#gpanel').hidden = !(way === 'google' && gk === 'form'); $('#shpanel').hidden = !(way === 'google' && gk === 'sheet'); $('#spanel').hidden = !(way === 'google' && gk === 'slides');
   const made = [t, S.code, S.d].concat(t === 'golf' ? [] : [S.view, probs().map(p => p.id + p.seed)]).join(); // a Google file made from other problems is out of date
   if (made !== gMade) { gMade = made; clearGoogle(); }
   renderFormPanel(); renderSheetPanel(); renderSlidesPanel(); renderCoverage();
@@ -3736,7 +3742,7 @@ function renderPuzzlePanel() {
   $('#pnrow').hidden = !(t === 'portrait' && own) || way === 'google';
   $('#psrcrow').hidden = !shape || way === 'google'; $('#psrcown').textContent = t === 'art' ? 'Built-in equations' : 'Built-in inequalities';
   document.querySelectorAll('[data-psrc]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.psrc === 'own') === own)));
-  const pics = t === 'art' ? ART.map((a, i) => [String(i), a, 'art']) : t === 'mystery' || t === 'portrait' ? PICS.map((p, i) => [String(i), p, 'pic']).concat([['s', ICON, 'pic']]) : [];
+  const pics = t === 'art' ? ART.map((a, i) => [String(i), a, 'art']) : t === 'mystery' || t === 'portrait' ? PICS.map((p, i) => [String(i), p, 'pic']).concat(way === 'paper' ? [] : [['s', ICON, 'pic']]) : [];
   $('#pics').hidden = !pics.length || way === 'google';
   $('#pics').innerHTML = pics.map(([k, p, kind]) => '<button type="button" data-' + kind + '="' + k + '" aria-pressed="' + (String(kind === 'art' ? S.art : S.pic) === k) + '"><svg viewBox="' + (kind === 'art' ? '0 0 20 20' : '0 0 16 16') + '" aria-hidden="true">' + (kind === 'art' ? '<rect width="20" height="20" fill="#fff"/><polygon points="' + p.pts.map(q => q[0] + ',' + (20 - q[1])).join(' ') + '" fill="' + p.color + '" stroke="#1a1a1a" stroke-width=".6"/>' : picSVG(p)) + '</svg>' + esc(p.name) + '</button>').join('');
   const n = probs().length, ok = own || n > 0;
@@ -3746,7 +3752,7 @@ function renderPuzzlePanel() {
   const artUses = !n ? ' Pick at least one topic first.' : n > nPts ? ' The ' + ART[S.art].name.toLowerCase() + ' has ' + nPts + ' points, so it uses the first ' + pl(nPts) + where + ', one per point.'
     : ' It uses the ' + pl(n) + where + (m === nPts ? ', one per point.' : ', and each right answer plots the next ' + (nPts % m ? 'few' : nPts / m) + ' points.');
   const portUses = !n ? ' Pick at least one topic first.' : ' It uses the ' + (n > 30 ? 'first 30' : pl(n)) + (n > 30 ? ' problems' : '') + where + ', one region per problem.';
-  $('#pdesc').textContent = way === 'google' ? (gk === 'form' ? GMODES.find(m => m[0] === t)[3] : gk === 'slides' ? SDESC[t] : SHEET_KINDS[t].desc) + ' Math is written as plain text, like x² and 3/4.' : XK[t] ? XK[t].desc(uses, n) : {
+  $('#pdesc').textContent = way === 'google' ? (gk === 'form' ? GMODES.find(m => m[0] === t)[3] : gk === 'slides' ? SDESC[t] : SHEET_KINDS[t].desc) + ' Math is written as plain text, like x² and 3/4.' : way === 'paper' ? PAPER_DESC[t] : XK[t] ? XK[t].desc(uses, n) : {
     mystery: 'Students click a numbered square and choose an answer. Each right answer lights up part of a hidden picture.' + uses,
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
@@ -3758,6 +3764,8 @@ function renderPuzzlePanel() {
   }[t];
   $('#pselfie').hidden = !(way === 'web' && S.pic === 's' && (t === 'mystery' || t === 'portrait'));
   $('#pplay').disabled = !ok; $('#pcopy').disabled = !ok;
+  $('#ppaper').disabled = !ok || framed;
+  $('#ppapnote').textContent = framed ? 'Printing doesn’t work inside this window. Open Teacher’s Pet on its own page to make paper versions.' : 'Opens in a new tab, ready to print. To save a PDF instead, choose “Save as PDF” as the printer.' + (['ship', 'match', 'tug'].includes(t) ? ' Print on one side of the paper only, so nothing shows on the back.' : '') + (t === 'tug' ? ' It includes a judge’s sheet with the answers.' : S.keyPage ? ' The answer key is on the last pages.' : ' The answer key is turned off in Topics and settings.');
   $('#plink').value = ok ? linkFor(specFor(S.view)) : '';
   $('#pnote').textContent = window.TP_OFFLINE ? 'Press “Preview as a student” to play this on your projector. To give students a copy they can open on their own devices, add it to an offline game pack below.' :
     location.protocol === 'file:' ? 'This copy lives on your computer, so the link only works here. Put the file on a website to give students a link that opens anywhere.' :
@@ -3789,6 +3797,363 @@ $('#pplay').addEventListener('click', () => { previewing = true; location.hash =
 $('#ccheck').addEventListener('click', () => {
   const nm = $('#cname').value; if (!nm.trim()) { $('#cres').textContent = 'Type the name the student entered.'; return; }
   $('#cres').textContent = 'For “' + nm.trim() + '” on this puzzle, the code should be ' + doneCode(specFor(S.view), nm) + '.';
+});
+
+/* ---- paper games: a hand-drawn, printable version of a puzzle, for classrooms where student devices can't open it ----
+   The pages are built inside the print window, because the layout depends on measuring real text there. */
+const PAPER = { golf: 'Line Golf', maze: 'Math Maze', case: 'Who Ate the Homework?', escape: 'Escape Room', lock: 'Code Lock', riddle: 'Riddle Decoder', mystery: 'Mystery Picture', portrait: 'Picture Portrait', art: 'Coordinate Art', ship: 'Battleship', match: 'Memory Match', tug: 'Tug-of-War', quiz: 'Quiz' };
+const PAPER_DESC = {
+  golf: 'Four holes on one page. Students draw the line from the ball to the cup, then write its slope, y-intercept and equation. The totals at the bottom let them check their work. It makes its own problems; the Difficulty setting picks the level.',
+  maze: 'Students solve each room’s problem and go through the door with their answer on it until they reach the exit. If the answer isn’t on a door, they know to try again.',
+  case: 'Each answer crosses a card off the case file. The three cards left over show who ate the homework, where, and what they left behind.',
+  escape: 'Each right answer gives a letter, and the letters spell the code words that let students out.',
+  lock: 'Each right answer sets a dial. The dials on every lock add up to the number printed beside it, so students can check their work.',
+  riddle: 'Students look up each answer in the decoder to find a letter of the punchline.',
+  mystery: 'Color by number: each answer tells students what color to use for the squares with that problem’s number.',
+  portrait: 'Each answer is a rectangle to color on a coordinate grid. Together they make a picture.',
+  art: 'Each answer gives a point to plot. Connected in order, the points make a drawing.',
+  ship: 'A game for two. Each player hides ships on a secret page, then solves problems to fire at the other player’s grid. The secret page has the other player’s answers, so partners check each other. It makes a different set of problems for each player.',
+  match: 'Cards to cut out: half are problems and half are answers. Students turn them face down and flip two at a time to find the pairs.',
+  tug: 'Two teams solve their own problem sheets. A judge checks each answer, and every right one pulls the marker on the rope one step toward that team.',
+  quiz: 'A multiple-choice quiz with room to show work. Not a game; you grade it with the answer key.' };
+const PAPER_FONTS = 'https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap';
+const CRAYON = { '#14294d': 'dark blue', '#101a3a': 'dark blue', '#24529e': 'dark blue', '#3d7be0': 'blue', '#7fb3e0': 'light blue', '#5cc8ff': 'light blue', '#1f8a4c': 'green', '#d4261b': 'red', '#c8251b': 'red', '#f7c600': 'yellow', '#ffd84a': 'yellow', '#7a4a21': 'brown', '#f6f8fa': 'white', '#eef1f5': 'white', '#1a1a1a': 'black', '#f28c28': 'orange', '#dde7f1': 'light gray', '#ffe3dc': 'pink' };
+const PAPER_CSS = '@page{size:8.5in 11in;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#ddd}body{font:18px/1.22 "Patrick Hand","Comic Sans MS",cursive;color:#1c1c1c;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+  '.bar{position:sticky;top:0;z-index:9;background:#f7c600;padding:10px 16px;display:flex;gap:12px;align-items:center;font:600 15px system-ui}.bar button{font:700 15px system-ui;padding:8px 18px;border:2px solid #000;border-radius:6px;background:#000;color:#fff;cursor:pointer}.bar button:disabled{opacity:.5}' +
+  '.pg{position:relative;width:816px;height:1056px;margin:16px auto;background:#fff;overflow:hidden;break-after:page;padding:36px 48px 46px;display:flex;flex-direction:column}.pg:last-child{break-after:auto}.pg>svg.ink{position:absolute;left:0;top:0;pointer-events:none}.pg>:not(.ink){position:relative}' +
+  '@media print{.bar{display:none}html,body{background:#fff}.pg{margin:0}}' +
+  '.top{flex:none}.name{display:flex;justify-content:flex-end;height:22px;font-size:19px;line-height:20px}.name i{display:block;width:250px;margin-left:8px}.name.k{color:#c0121f;font:700 22px/20px "Cabin Sketch"}h1{font:700 42px/1 "Cabin Sketch","Patrick Hand",cursive;margin:0;padding:2px 0 8px}.cont h1{font-size:28px}' +
+  '.how{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 0 10px;font-size:17.5px}.how svg{flex:none;width:76px;height:68px}.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}.foot{position:absolute!important;left:48px;right:48px;bottom:16px;display:flex;justify-content:space-between;font-size:12.5px;color:#555}' +
+  '.row{display:grid;gap:12px;flex:1 1 auto;max-height:285px}.keylist .row{flex:none;gap:4px 18px}.bx{padding:9px 11px 11px;display:flex;flex-direction:column;min-width:0}.bx .n{float:left;width:27px;height:27px;line-height:27px;text-align:center;margin:-2px 8px 0 -3px}.work{flex:1;min-height:52px}.disp .katex-display{margin:4px 0;text-align:center}' +
+  '.opts{display:grid;gap:3px 10px}.op{display:flex;gap:7px;align-items:center;min-width:0}.op>span{min-width:0}.op b{font-weight:400}.op .chip{flex:none;width:25px;height:25px;line-height:25px;text-align:center;font-size:17px}.op .tok{margin-left:auto;text-align:right;font-size:15px;flex:none;max-width:58%}.ln{display:flex;gap:6px;align-items:flex-end}.ln i{flex:1;height:22px;font-style:normal;text-align:center}' +
+  '.red{color:#c0121f}h2{font:700 23px/1.1 "Cabin Sketch","Patrick Hand",cursive;margin:0}.slots{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end}.slots .w{display:flex;gap:7px;align-items:flex-end}.slots .pt{padding-bottom:13px;margin-left:-6px;font-size:22px;line-height:1}.sl{width:29px;text-align:center;font-size:12px;line-height:1.1}.sl i{display:block;height:29px;font:24px/29px "Patrick Hand";color:#c0121f}.panel{flex:none;padding:12px 14px}.center{display:flex;justify-content:center;gap:22px;align-items:center;flex:none}' +
+  '.bank{display:flex;flex-wrap:wrap;gap:7px 18px}.bank span.e{display:inline-flex;gap:6px;align-items:center}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;flex:none}.card{padding:10px 12px;min-width:0}.card h2{text-align:center;padding-bottom:6px;margin-bottom:5px}.cd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;align-items:center;min-height:32px;padding:2px 6px}.cd>:last-child{margin-left:auto;min-width:0}' +
+  '.mz{flex:1;min-height:0;display:grid;align-content:start}.rm{padding:8px 10px;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:center;font-size:19px}.dr{display:flex;align-items:center;justify-content:center;text-align:center;font-size:21px;min-width:0;line-height:1.05}.dr{min-height:42px}.dr>span{padding:4px 7px;min-width:0}.long .dr{font-size:17px}.long .rm{font-size:17px}.ex{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;font-size:16px;line-height:1.1}.ex svg{width:46px;height:44px;display:block;margin:2px auto 0}.strip{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.strip i{width:52px;height:34px;font-style:normal;text-align:center;line-height:34px;position:relative}.strip small{position:absolute;left:5px;top:3px;font-size:11px;line-height:1;color:#666}' +
+  '.rules{margin:4px 0 0;padding-left:26px}.rules li{margin-bottom:3px}.sea{display:grid;gap:7px;flex:none;align-items:center;text-align:center}.sea b{font:700 18px "Cabin Sketch"}.cellx{display:flex;align-items:center;justify-content:center;padding:4px 6px;min-width:0;align-self:stretch;font-size:17px;line-height:1.1}.cellx>span{min-width:0}' +
+  '.deck{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}.mc{border:1.5px dashed #777;margin:-.75px;padding:7px 10px;display:flex;flex-direction:column;min-width:0;min-height:0}.mc small{font-size:13px;color:#666;line-height:1}.mx{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0}.mx>*{max-width:100%}' +
+  '.teams{display:flex;justify-content:space-between;flex:none}.teams>div{display:flex;align-items:center;gap:12px}.teams svg{width:92px;height:80px}.score{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.score span{width:96px;font-size:19px}.score i{width:36px;height:32px;line-height:32px;text-align:center;font-style:normal;color:#999}' +
+  '.golf{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px 30px}.golf .f{display:flex;gap:10px}.golf svg{width:91%;height:auto;display:block;margin:-6px auto 0}.golf .f{margin-top:6px}.golf .katex{font-size:1.15em}.golf .ln i{height:29px;line-height:24px}.golf .ln{flex:1}' +
+  '.katex{font-size:1.04em}.katex .mord,.katex .mathnormal,.katex .mbin,.katex .mrel,.katex .mpunct,.katex .mopen,.katex .mclose,.katex .mathrm,.katex .text{font-family:"Patrick Hand",KaTeX_Main,KaTeX_Math;font-style:normal}.katex .delimsizing{font-family:inherit}.katex .delimsizing.size1{font-family:KaTeX_Size1}.katex .delimsizing.size2{font-family:KaTeX_Size2}.katex .delimsizing.size3{font-family:KaTeX_Size3}.katex .delimsizing.size4{font-family:KaTeX_Size4}.katex .amsrm{font-family:KaTeX_AMS}';
+const PDOG = '<svg viewBox="-46 -42 92 78" fill="#fff" stroke="#1c1c1c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M-24 -20Q-27 -4 -31 2L-26 4L-31 11L-24 12L-26 20L-17 20L-15 28L-7 25L0 32L7 25L15 28L17 20L26 20L24 12L31 11L26 4L31 2Q27 -4 24 -20Q18 -28 9 -29L6 -37L1 -30L-5 -38L-8 -29Q-18 -28 -24 -20Z"/><path fill="#d5d5d5" d="M-14 -28Q-26 -38 -35 -28Q-43 -16 -40 -3Q-32 -6 -24 -18ZM14 -28Q26 -38 35 -28Q43 -16 40 -3Q32 -6 24 -18Z"/><path stroke="#777" stroke-width="1" d="M-36 -10L-22 -29M-38 -18L-28 -31M-31 -10L-21 -22M36 -10L22 -29M38 -18L28 -31M31 -10L21 -22"/><path d="M-20 -8Q-20 -17 -11 -17Q-2 -17 -2 -8Q-2 1 -11 1Q-20 1 -20 -8ZM2 -8Q2 -17 11 -17Q20 -17 20 -8Q20 1 11 1Q2 1 2 -8ZM-2 -9H2"/><path fill="none" d="M0 11V15Q-6 20 -11 15M0 15Q6 20 11 15M3 18L5 14L7 18"/><g fill="#1c1c1c" stroke="none"><circle cx="-10" cy="-7" r="2.8"/><circle cx="12" cy="-7" r="2.8"/><ellipse cy="7" rx="6.5" ry="4.5"/></g></svg>';
+const PCUP = '<svg viewBox="-23 -4 46 44" fill="#d5d5d5" stroke="#1c1c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M-14 0H14Q14 23 0 26Q-14 23 -14 0Z"/><path fill="none" d="M-14 4q-12 0 -7 9q4 6 10 5M14 4q12 0 7 9q-4 6 -10 5M0 26V35M-10 37L10 36"/></svg>';
+const PHOUSE = '<svg viewBox="-23 -4 46 44" fill="#fff" stroke="#1c1c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M-17 14V37L17 38V14"/><path fill="#d5d5d5" d="M-22 16L0 -1L22 15Z"/><path fill="#1c1c1c" d="M-7 37V28Q0 18 7 28V38Z"/></svg>';
+const PETS = ['Biscuit the beagle', 'Whiskers the cat', 'Nibbles the mouse', 'Polly the parrot', 'Hopper the frog', 'Shelly the turtle'], SPOTS = ['the library', 'the gym', 'the school bus', 'the cafeteria', 'the art room', 'the playground'], TRACES = ['a chewed pencil', 'a muddy paw print', 'a pile of crumbs', 'a trail of glitter', 'a squeaky toy', 'a sticky note'];
+
+/* wobbly ink: every stroke is drawn twice, slightly off, with a bend in the middle */
+function inkOn(r) {
+  const j = k => (r.f() - 0.5) * 2 * k;
+  const line = (x1, y1, x2, y2, o) => { o = o || {}; const k = o.k == null ? 1 : o.k, len = Math.hypot(x2 - x1, y2 - y1), b = Math.min(2.2, len / 130) * k; let d = '';
+    for (let t = 0; t < (o.once ? 1 : 2); t++) d += 'M' + (x1 + j(k)).toFixed(1) + ' ' + (y1 + j(k)).toFixed(1) + 'Q' + ((x1 + x2) / 2 + j(b)).toFixed(1) + ' ' + ((y1 + y2) / 2 + j(b)).toFixed(1) + ' ' + (x2 + j(k)).toFixed(1) + ' ' + (y2 + j(k)).toFixed(1);
+    return '<path d="' + d + '" fill="none" stroke="' + (o.c || '#1c1c1c') + '" stroke-width="' + (o.w || 1.4) + '" stroke-linecap="round"/>'; };
+  const box = (x, y, w, h, o) => { o = Object.assign({ w: 1.5 }, o); const c = 7, X = x + w, Y = y + h, arc = (a, b, m, n, p, q) => '<path d="M' + a + ' ' + b + 'Q' + m + ' ' + n + ' ' + p + ' ' + q + '" fill="none" stroke="' + (o.c || '#1c1c1c') + '" stroke-width="' + o.w + '" stroke-linecap="round"/>';
+    return line(x + c, y, X - c, y, o) + line(X, y + c, X, Y - c, o) + line(X - c, Y, x + c, Y, o) + line(x, Y - c, x, y + c, o) + arc(X - c, y, X, y, X, y + c) + arc(X, Y - c, X, Y, X - c, Y) + arc(x + c, Y, x, Y, x, Y - c) + arc(x, y + c, x, y, x + c, y); };
+  const oval = (cx, cy, rx, ry, o) => { o = o || {}; let d = ''; const a0 = j(0.6), N = 9; const P = i => { const a = a0 + i * 2 * Math.PI / N, m = 1 + j(0.045); return [(cx + Math.cos(a) * rx * m).toFixed(1), (cy + Math.sin(a) * ry * m).toFixed(1)]; }; const q = Array.from({ length: N + 2 }, (_, i) => P(i)); const mid = (a, b) => ((+a[0] + +b[0]) / 2).toFixed(1) + ' ' + ((+a[1] + +b[1]) / 2).toFixed(1);
+    d = 'M' + mid(q[0], q[1]); for (let i = 1; i < q.length - 1; i++) d += 'Q' + q[i].join(' ') + ' ' + mid(q[i], q[i + 1]); d += 'L' + mid(q[1], q[2]);
+    return '<path d="' + d + '" fill="' + (o.f || 'none') + '" stroke="' + (o.c || '#1c1c1c') + '" stroke-width="' + (o.w || 1.4) + '" stroke-linejoin="round"/>'; };
+  return { line, box, oval };
+}
+const pNorm = s => plainText(s).replace(/\s+/g, '').toLowerCase();
+function pVal(s) { const m = pNorm(s).replace(/^[a-z]=/, '').match(/^\(?(-?[\d.]+)\)?(?:\/([\d.]+))?$/); return m ? +m[1] / (m[2] ? +m[2] : 1) : NaN; }
+const pLead = s => (pNorm(s).match(/^[a-z]=/) || [''])[0];
+const pSame = (a, b) => pNorm(a) === pNorm(b) || (pLead(a) === pLead(b) || !pLead(a) || !pLead(b)) && Math.abs(pVal(a) - pVal(b)) < 1e-9;
+const pMore = (p, t) => G.make(p.id, (p.seed + 104729 * t) >>> 0, p.d || S.d, p.gv);
+/* pad a short list with more problems of the same types */
+function pPad(list, n) { list = list.slice(); const seen = new Set(list.map(p => p.q + (p.m || ''))), base = list.length; for (let t = 1; list.length < n && t < 400; t++) { const p = pMore(list[(t - 1) % base], t); if (!seen.has(p.q + (p.m || '')) || t > 300) { seen.add(p.q + (p.m || '')); list.push(p); } } return list; }
+/* every answer different, so an answer points to one card or letter; null when the topic has too few answers (like yes or no) */
+function pDistinct(list) { const out = []; for (const p of list) { let q = p; for (let t = 1; out.some(o => pSame(o.a, q.a)); t++) { if (t > 40) return null; q = pMore(p, t); } out.push(q); } return out; }
+function pParts(list, max) { const k = Math.ceil(list.length / max), out = []; let i = 0; for (let j = 0; j < k; j++) { const n = Math.ceil((list.length - i) / (k - j)); out.push(list.slice(i, i + n)); i += n; } return out; }
+
+function buildPaper(doc, kind) {
+  const D = doc.body, r = G.rng((S.code ^ 0x3c6ef372 ^ S.view * 7919) >>> 0), name = PAPER[kind], withKey = S.keyPage;
+  const el = (cls, html, k) => { const e = doc.createElement('div'); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (k) e.dataset.k = k; return e; };
+  const page = (how, o) => { o = o || {}; const p = el('pg' + (o.cont ? ' cont' : ''));
+    p.innerHTML = '<div class="top"><div class="name' + (o.key ? ' k' : '') + '">' + (o.key ? o.key === 1 ? 'ANSWER KEY' : o.key : o.anon ? '' : 'Name <i data-k="u"></i>') + '</div><h1 data-k="hr">' + esc(o.name || name) + (o.part ? ' ' + o.part : '') + (o.cont ? ' (continued)' : '') + '</h1>' + (o.cont ? '<div style="height:12px"></div>' : '<div class="how"><div>' + how + '</div>' + PDOG + '</div>') + '</div><div class="body"></div><div class="foot"><span>' + (S.footer ? copyright() : '') + '</span><span>' + esc(kind === 'golf' ? DIFF[S.d - 1] : course().name + ' · ' + DIFF[S.d - 1]) + (S.versions > 1 ? ' · Version ' + LET[S.view] : '') + ' · Code ' + S.code + '</span></div>';
+    D.appendChild(p); return p.querySelector('.body'); };
+  const over = b => b.scrollHeight > b.clientHeight + 1;
+  const wide = root => [...root.querySelectorAll('.bx,.rm,.dr,.card,.e,.kv')].some(e => e.scrollWidth > e.clientWidth + 1);
+  const squeeze = root => root.querySelectorAll('.bx,.rm,.dr,.card,.e,.kv,.cellx').forEach(e => { for (let z = 0.92; e.scrollWidth > e.clientWidth + 1 && z > 0.45; z -= 0.08) e.querySelectorAll('.katex').forEach(k => { k.style.zoom = z; }); });
+  const ask = p => rich(p.q).replace(/(<\/span><\/span><\/span>)([.,;:?!])/g, '<span class="mord">$2</span>$1') + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '');
+  /* problem boxes, as many rows as fit, then on to the next page */
+  const flow = (body, cells, o) => {
+    o = o || {}; const mk = (list, c) => { const w = el('row'); w.style.gridTemplateColumns = 'repeat(' + c + ',minmax(0,1fr))'; list.forEach(h => w.appendChild(el(o.key ? 'kv' : 'bx', h, o.key ? '' : 'box'))); return w; };
+    let cols = 3; const probe = el('body'); probe.style.cssText = 'position:absolute!important;left:48px;width:720px;visibility:hidden;display:block'; body.parentNode.appendChild(probe);
+    for (; cols > (o.key ? 1 : 2); cols--) { probe.innerHTML = ''; for (let i = 0; i < cells.length; i += cols) probe.appendChild(mk(cells.slice(i, i + cols), cols)); if (!wide(probe) && [...probe.children].every(x => x.offsetHeight <= (o.key ? 90 : 235))) break; }
+    probe.remove();
+    if (o.key) body.classList.add('keylist');
+    for (let i = 0; i < cells.length; i += cols) {
+      const w = mk(cells.slice(i, i + cols), cols); body.appendChild(w); squeeze(w); w.style.maxHeight = Math.max(285, w.scrollHeight) + 'px';
+      if (over(body) && (body.children.length > 1)) { w.remove(); body = page('', { key: o.key, cont: true, part: o.part, name: o.name }); if (o.key) body.classList.add('keylist'); body.appendChild(w); }
+    }
+    return body;
+  };
+  const num = i => '<span class="n" data-k="o">' + (typeof i === 'string' ? i : i + 1) + '</span>', plainBox = (p, i) => '<div>' + num(i) + ask(p) + '</div><div class="work"></div>';
+  const optBox = (p, i, opts) => '<div>' + num(i) + ask(p) + '</div><div class="work"></div><div class="opts">' + opts.map(o => '<div class="op">' + (o.chip ? '<span class="chip" data-k="o">' + o.chip + '</span>' : '<span class="chip" style="width:12px;height:12px" data-k="o"></span>') + '<span>' + rich(o.a) + '</span>' + (o.tok ? '<span class="tok">' + o.tok + '</span>' : '') + '</div>').join('') + '</div>';
+  const keyLine = (p, i, tok) => '<b>' + (i + 1) + '.</b> ' + rich(p.a) + (tok ? ' <span class="red">' + tok + '</span>' : '');
+  const slot = (ch, lab) => '<span class="sl"><i data-k="u">' + (ch || '') + '</i>' + lab + '</span>';
+  const choiceList = (p, tokFor) => { const c = G.choices(p); return c.opts.map((a, k) => Object.assign({ a, ok: k === c.correct }, tokFor(k, k === c.correct))); };
+  const fails = () => { const list = probs(); if (!list.length) throw new Error('empty'); return list; };
+
+  if (kind === 'golf') {
+    const H = []; for (let t = 0; H.length < 4 && t < 4000; t++) { const h = G.hole((Math.imul(S.code, 2654435761) ^ G.strHash('paper' + t)) >>> 0, S.d, H.length + 1); let dy = h.cup[1] - h.ball[1], dx = h.cup[0] - h.ball[0]; const g = pgcd(dy, dx); dy /= g; dx /= g; const bn = h.ball[1] * dx - dy * h.ball[0], gb = pgcd(bn, dx) || 1, loose = t > 3000;
+      if (dx > 4 || Math.abs(dy) > 6 || Math.max(...h.ball.concat(h.cup).map(Math.abs)) > 7 || Math.abs(bn / dx) > 7 || (!loose && H.some(x => x.m[0] * dx === dy * x.m[1] || x.b[0] / x.b[1] === bn / dx))) continue;
+      H.push(Object.assign(h, { m: [dy, dx], b: [bn / gb, dx / gb] })); }
+    const sum = k => H.reduce((s, h) => { const n = s[0] * h[k][1] + h[k][0] * s[1], d = s[1] * h[k][1], g = pgcd(n, d) || 1; return [n / g, d / g]; }, [0, 1]);
+    const f = a => tex(a[1] === 1 ? String(a[0]) : (a[0] < 0 ? '-' : '') + '\\tfrac{' + Math.abs(a[0]) + '}{' + a[1] + '}'), ss = sum('m'), sb = sum('b');
+    const field = (h, key) => { const I = inkOn(G.rng(h.seed)), u = 19, X = v => 168 + v * u, Y = v => 166 - v * u, F = x => h.m[0] / h.m[1] * x + h.b[0] / h.b[1]; let o = '';
+      const corner = [[-5, 5], [5, 5], [-5, -5], [5, -5]].map(c => [c, Math.min(Math.abs(F(c[0]) - c[1]) / Math.hypot(1, h.m[0] / h.m[1]), Math.hypot(c[0] - h.ball[0], c[1] - h.ball[1]), Math.hypot(c[0] - h.cup[0], c[1] + 0 - h.cup[1] - 1))]).sort((a, b) => b[1] - a[1])[0];
+      const lab = (x, y, t) => '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="3" paint-order="stroke">' + t + '</text>';
+      if (corner[1] > 2.4) { const x = X(corner[0][0]), y = Y(corner[0][1]), g = { c: '#8a8a8a', w: 1.6 };
+        o += h.k % 3 === 1 ? I.oval(x, y, 33, 19, Object.assign({ f: '#ededed' }, g)) + [-7, 0, 7].map(d => '<path d="M' + (x - 18) + ' ' + (y + d) + 'q5 -5 9 0t9 0t9 0t9 0" fill="none" stroke="#8a8a8a"/>').join('')
+          : h.k % 3 === 2 ? [[-14, 4, 1], [10, 0, 1.25]].map(([a, b, z]) => '<path d="M' + (x + a) + ' ' + (y + b + 5) + 'v' + 13 * z + '" stroke="#8a8a8a" stroke-width="3"/><path d="M' + (x + a) + ' ' + (y + b - 22 * z) + 'l' + 12 * z + ' ' + 28 * z + 'h' + -24 * z + 'Z" fill="#e2e2e2" stroke="#8a8a8a" stroke-width="1.6" stroke-linejoin="round"/>').join('')
+          : I.oval(x, y, 32, 17, g) + Array.from({ length: 13 }, (_, k) => '<circle cx="' + (x - 20 + k * 11 % 41) + '" cy="' + (y - 8 + k * k * 5 % 17) + '" r="1.2" fill="#8a8a8a"/>').join(''); }
+      for (let v = -8; v <= 8; v++) if (v) o += I.line(X(v), Y(-8), X(v), Y(8), { c: '#a5a5a5', w: 0.8, k: 0.3, once: true }) + I.line(X(-8), Y(v), X(8), Y(v), { c: '#a5a5a5', w: 0.8, k: 0.3, once: true });
+      o += I.line(X(-8.3), Y(0), X(8.4), Y(0), { w: 1.7, k: 0.5 }) + I.line(X(0), Y(-8.3), X(0), Y(8.4), { w: 1.7, k: 0.5 }) + '<path d="M' + (X(8.4) - 6) + ' ' + (Y(0) - 5) + 'l6 5l-6 5M' + (X(0) - 5) + ' ' + (Y(8.4) + 6) + 'l5 -6l5 6" fill="none" stroke="#1c1c1c" stroke-width="1.7"/>';
+      for (let v = -8; v <= 8; v += 2) if (v) o += lab(X(v), Y(0) + 11, String(v).replace('-', '−')) + lab(X(0) - 10, Y(v), String(v).replace('-', '−'));
+      o += '<text x="' + (X(8.4) + 4) + '" y="' + (Y(0) + 5) + '" font-size="16">x</text><text x="' + (X(0) + 9) + '" y="' + (Y(8.4) + 10) + '" font-size="16">y</text>';
+      if (key) { const e = [-8, 8].map(x => { const y = Math.max(-8, Math.min(8, F(x))); return [(y - h.b[0] / h.b[1]) * h.m[1] / h.m[0], y]; }); o += I.line(X(e[0][0]), Y(e[0][1]), X(e[1][0]), Y(e[1][1]), { c: '#c0121f', w: 2.4, k: 0.3 }); }
+      const [cx, cy] = [X(h.cup[0]), Y(h.cup[1])], [bx, by] = [X(h.ball[0]), Y(h.ball[1])];
+      return '<svg viewBox="0 0 345 334" font-family="Patrick Hand">' + o + '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#1c1c1c"/><path d="M' + cx + ' ' + cy + 'v-34l19 7l-19 8" fill="#1c1c1c" stroke="#1c1c1c" stroke-width="1.8" stroke-linejoin="round"/>' + I.oval(bx, by, 7, 7, { f: '#fff', w: 1.9 }) + '<circle cx="' + (bx - 2) + '" cy="' + (by - 2) + '" r=".9"/><circle cx="' + (bx + 2.2) + '" cy="' + (by - 1) + '" r=".9"/><circle cx="' + bx + '" cy="' + (by + 2.4) + '" r=".9"/></svg>'; };
+    for (const key of withKey ? [0, 1] : [0]) { const b = page('On each hole, draw the straight line that rolls the ball into the cup. Then write the slope, the y&#8209;intercept, and the equation of your line in y = mx + b form.', { key });
+      b.appendChild(el('golf', H.map((h, i) => '<div><h2>Hole ' + (i + 1) + '</h2>' + field(h, key) + '<div class="f"><div class="ln">slope <i data-k="u" class="red">' + (key ? f(h.m) : '') + '</i></div><div class="ln">y&#8209;int. <i data-k="u" class="red">' + (key ? f(h.b) : '') + '</i></div><div class="ln" style="flex:2">y = <i data-k="u" class="red">' + (key ? tex(h.a.replace(/[«»]/g, '').replace('y = ', '').replace(/\\frac/g, '\\tfrac')) : '') + '</i></div></div></div>').join('')));
+      b.appendChild(el('panel', '<b>Check your card:</b> your four slopes add up to ' + f(ss) + ', and your four y&#8209;intercepts add up to ' + f(sb) + '.', 'box')); }
+    return { H, ss, sb };
+  }
+
+  if (kind === 'maze') {
+    const all = fails(), num1 = /^«[a-z] = (-?(?:[\d.]+|\\frac\{\d+\}\{\d+\}))»$/, info = [];
+    const lay = (C, R, k, rr) => { // a random walk of k rooms from the top left to the bottom row
+      let best = null, steps = 0; const go = path => { if (best || steps++ > 20000) return; const [a, b] = path[path.length - 1]; if (path.length === k) { if (a === R - 1) best = path; return; } for (const [x, y] of rr.shuffle([[a, b + 1], [a + 1, b], [a, b - 1], [a - 1, b]])) if (x >= 0 && y >= 0 && x < R && y < C && !path.some(q => q[0] === x && q[1] === y)) go(path.concat([[x, y]])); };
+      go([[0, 0]]); return best; };
+    const one = (list, C, long, part) => {
+      const k = list.length, rr = G.rng((list[0].seed ^ 0x77a1) >>> 0); let R = Math.max(1, Math.min(k, Math.ceil((k + 1.5) / C))), path = null; for (; !path && R <= k; R++) path = lay(C, R, k, rr); if (!path) { R = k + 1; path = list.map((_, i) => [i, 0]); } R--;
+      const rooms = {}, key = (a, b) => a + ',' + b; path.forEach((q, i) => { rooms[key(...q)] = { p: list[i], i }; });
+      for (let a = 0, t = 0; a < R; a++) for (let b = 0; b < C; b++) if (!rooms[key(a, b)]) rooms[key(a, b)] = { p: pMore(list[t % k], 900 + t++), i: -1 };
+      const strip = Object.values(rooms).every(x => num1.test(x.p.a)), show = a => strip ? '«' + a.match(num1)[1] + '»' : a;
+      Object.values(rooms).forEach(x => { x.used = [x.p.a]; x.wrong = rr.shuffle(G.choices(x.p).opts.concat(G.choices(pMore(x.p, 3)).opts)).filter(a => !pSame(a, x.p.a) && (!strip || num1.test(a))); });
+      const doors = {}, last = rooms[key(...path[k - 1])];
+      const link = (A, B, id) => { if (A.i >= 0 && B.i >= 0 && Math.abs(A.i - B.i) === 1) { const f = A.i < B.i ? A : B, g = f === A ? B : A; doors[id] = { a: f.p.a, on: true }; g.used.push(f.p.a); } };
+      const each = fn => { for (let a = 0; a < R; a++) for (let b = 0; b < C; b++) { if (b + 1 < C) fn(rooms[key(a, b)], rooms[key(a, b + 1)], a + ',' + b + 'h'); if (a + 1 < R) fn(rooms[key(a, b)], rooms[key(a + 1, b)], a + ',' + b + 'v'); } };
+      each(link);
+      each((A, B, id) => { if (doors[id]) return; const c = (A.i >= 0 ? A.wrong.concat(B.wrong) : B.wrong.concat(A.wrong)).find(a => !A.used.concat(B.used).some(u => pSame(u, a))); if (c) { doors[id] = { a: c }; A.used.push(c); B.used.push(c); } });
+      const trap = last.wrong.find(a => !last.used.some(u => pSame(u, a)));
+      info.push({ rooms, doors, path, trap, R, C, last });
+      const W = long ? 118 : 74, pages = [];
+      for (const kk of withKey ? [0, 1] : [0]) {
+        const b = page(C === 1 ? 'Begin at START. Every room has two ways out, but only one door has the right answer. Solve the problem, circle the right door, and go on to the next room until you’re out!' : 'Begin at START. Solve the problem in the room, then go through the door with your answer on it. Don’t leave by the door you came in. If your answer isn’t on another door, go back and check your work!', { key: kk, part }); pages.push(b);
+        const g = el('mz' + (long ? ' long' : '')); g.style.gridTemplateColumns = Array.from({ length: C }, () => 'minmax(0,1fr)').join(' ' + W + 'px '); g.style.gridTemplateRows = Array.from({ length: R }, () => 'max-content').join(' max-content ') + ' max-content max-content';
+        const put = (e, a, c) => { e.style.gridRow = a; e.style.gridColumn = c; g.appendChild(e); }, L = i => String.fromCharCode(65 + i);
+        for (let a = 0; a < R; a++) for (let c = 0; c < C; c++) { const m = rooms[key(a, c)]; put(el('rm', (long ? '<small style="color:#666;text-align:left;line-height:1">' + L(a * C + c) + '</small>' : '') + '<div>' + ask(m.p) + '</div>' + (kk ? '<div class="red">' + (m.i < 0 ? '(off the path) ' : (m.i + 1) + '. ') + rich(m.p.a) + '</div>' : ''), a + c ? 'box' : 'bold'), a * 2 + 1, c * 2 + 1); }
+        const pair = (yes, no, flip) => { const D2 = [[yes, 1], [no, 0]].filter(x => x[0]); if (flip) D2.reverse(); return D2.map(x => '<div class="dr' + (kk && x[1] ? ' red' : '') + '" data-k="vd"><span' + (kk && x[1] ? ' data-k="ro"' : '') + '>' + rich(show(x[0])) + '</span></div>').join(''); };
+        if (C === 1) path.slice(1).forEach((q, i) => put(el('ex', pair(list[i].a, rooms[key(i, 0)].wrong[0], list[i].seed % 2)), i * 2 + 2, 1));
+        else for (const id in doors) { const [a, c] = id.split(',').map(x => parseInt(x, 10)), v = id.endsWith('v'), d = doors[id]; put(el('dr' + (kk && d.on ? ' red' : ''), '<span' + (kk && d.on ? ' data-k="ro"' : '') + '>' + rich(show(d.a)) + '</span>', v ? 'vd' : 'hd'), a * 2 + (v ? 2 : 1), c * 2 + (v ? 1 : 2)); }
+        const ec = path[k - 1][1] * 2 + 1, lf = last.p.seed % 2, D2 = [['Dead end', PHOUSE, trap], ['You’re out!', PCUP, last.p.a, 1]]; if (lf) D2.reverse(); const use = D2.filter(x => x[2]);
+        const ex = el('ex', use.map(x => '<div class="dr' + (kk && x[3] ? ' red' : '') + '" style="min-height:40px" data-k="vd"><span' + (kk && x[3] ? ' data-k="ro"' : '') + '>' + rich(show(x[2])) + '</span></div>').join('') + use.map(x => '<div>' + x[1] + x[0] + '</div>').join('')); if (use.length < 2) ex.style.gridTemplateColumns = '1fr'; put(ex, R * 2, ec);
+        b.appendChild(el('', '<h2 style="margin-bottom:-6px">START <span style="font-family:Patrick Hand">&#8628;</span></h2>')); b.appendChild(g);
+        if (C > 1) b.appendChild(el('strip', (long ? 'Rooms I visited, in order: ' : 'My answers, in order: ') + path.map((q, i) => '<i data-k="box" class="' + (kk ? 'red' : '') + '"' + (long ? '' : ' style="width:' + (strip ? 52 : 74) + 'px"') + '><small>' + (i + 1) + '</small>' + (kk ? long ? L(q[0] * C + q[1]) : rich(show(list[i].a)) : '') + '</i>').join('')));
+      }
+      return pages;
+    };
+    const start = D.children.length;
+    for (const [C, max] of [[3, 10], [2, 7], [2, 6], [2, 4], [1, 6], [1, 5], [1, 4], [1, 3], [1, 2]]) {
+      while (D.children.length > start) D.lastChild.remove(); info.length = 0;
+      const parts = pParts(all, max), long = C < 3, bad = [];
+      parts.forEach((l, i) => one(l, C, long, parts.length > 1 ? i + 1 : 0).forEach(b => { if (C === 1) squeeze(b); for (const h of [160, 145, 130, 115, 100, 85, 0]) { b.querySelectorAll('.rm').forEach(e => { e.style.minHeight = h + 'px'; }); if (!over(b) && !over(b.querySelector('.mz'))) break; } if (over(b) || over(b.querySelector('.mz')) || wide(b) || [...b.querySelectorAll('.strip i')].some(e => e.scrollWidth > e.clientWidth + 1)) bad.push(b); }));
+      if (!bad.length) break;
+      info.bad = max === 2;
+    }
+    if (withKey) { const pg = [...D.children].slice(start); pg.filter((_, i) => i % 2).forEach(p => D.appendChild(p)); } // answer keys go last
+    return info;
+  }
+
+  const keyPages = [], later = fn => { if (withKey) keyPages.push(fn); }, done = x => { keyPages.forEach(f => f()); return x; };
+
+  if (kind === 'case') {
+    const out = [], parts = pParts(pPad(fails(), 3), 12);
+    parts.forEach((l, ci) => {
+      const rr = G.rng((l[0].seed ^ 0xc10e5) >>> 0), part = parts.length > 1 ? ci + 1 : 0, uniq = pDistinct(l), list = uniq || l, n = list.length;
+      const size = [0, 1, 2].map(g => Math.ceil((n + 3 - g) / 3)), cols = [PETS, SPOTS, TRACES].map((L, g) => rr.shuffle(L).slice(0, size[g]).map(x => ({ x })));
+      cols.forEach(c => { rr.pick(c).guilty = true; }); rr.shuffle(cols.flat().filter(c => !c.guilty)).forEach((c, i) => { c.i = i; c.a = list[i].a; });
+      if (uniq) { const taken = list.map(p => p.a); cols.flat().filter(c => c.guilty).forEach((c, k) => { for (let t = 0; !c.a && t < 60; t++) { const p = pMore(list[(t + k) % n], 50 + t), a = t < 30 ? G.choices(list[(t + k) % n]).opts.concat(p.a).find(a => !taken.some(b => pSame(a, b))) : p.a; if (a && !taken.some(b => pSame(a, b))) { c.a = a; taken.push(a); } } }); }
+      const bank = uniq && cols.flat().every(c => c.a), flat = cols.flat(), who = i => flat.find(c => c.i === i), G3 = cols.map(c => c.find(x => x.guilty).x);
+      out.push({ list, flat, bank });
+      const cards = key => el('cards', cols.map((c, g) => '<div class="card" data-k="box"><h2 data-k="u">' + ['Who did it?', 'Where?', 'Left behind'][g] + '</h2>' + c.map(x => '<div class="cd"' + (key ? ' data-k="' + (x.guilty ? 'rb' : 'x') + '"' : '') + '><span>' + x.x + '</span>' + (bank ? '<span>' + rich(x.a) + '</span>' : '') + '</div>').join('') + '</div>').join(''));
+      const end = key => el('panel ln', '<b>Case closed!</b>&nbsp; It was <i data-k="u" class="red">' + (key ? G3[0] : '') + '</i> in <i data-k="u" class="red">' + (key ? G3[1] : '') + '</i> who left <i data-k="u" class="red">' + (key ? G3[2] : '') + '</i>');
+      const b = page(bank ? 'Solve each problem. Find your answer in the case file and cross that card off. The three cards left over solve the mystery!' : 'Solve each problem and pick an answer. Cross off the card named next to it in the case file. The three cards left over solve the mystery!', { part });
+      b.appendChild(cards(0)); b.appendChild(end(0)); squeeze(b);
+      flow(b, list.map((p, i) => bank ? '<div>' + num(i) + ask(p) + '</div><div class="work"></div>' : optBox(p, i, choiceList(p, (() => { const w = rr.shuffle(flat.filter(c => c.i !== i)); return (k, ok) => ({ tok: ok ? who(i).x : w[k].x }); })()))), { part });
+      later(() => { const kb = page('Each right answer crosses off one card. The three left over solve the mystery.', { key: 1, part }); kb.appendChild(cards(1)); kb.appendChild(end(1)); squeeze(kb); flow(kb, list.map((p, i) => keyLine(p, i, 'cross off ' + who(i).x)), { key: 1, part }); });
+    });
+    return done(out);
+  }
+
+  if (kind === 'riddle') {
+    const out = [], used = new Set(), parts = pParts(pPad(fails(), 5), 14);
+    parts.forEach((l, ci) => {
+      const rr = G.rng((l[0].seed ^ 0x1d1e) >>> 0), part = parts.length > 1 ? ci + 1 : 0, n = l.length, lets = x => x.a.toUpperCase().replace(/[^A-Z]/g, ''), fits = G.RIDDLES.filter(x => new Set(lets(x)).size <= n && lets(x).length >= n), fresh = fits.filter(x => !used.has(x)), rid = rr.pick(fresh.length ? fresh : fits); used.add(rid);
+      const word = lets(rid), own = new Array(word.length).fill(-1), order = rr.shuffle(l.map((_, i) => i)); let o = 0;
+      [...new Set(word)].forEach(ch => { own[word.indexOf(ch)] = order[o++]; }); // each letter first gets one problem, and spare problems share the repeats
+      rr.shuffle([...word].map((_, i) => i).filter(i => own[i] < 0)).forEach(i => { own[i] = o < n ? order[o++] : own[word.indexOf(word[i])]; });
+      const letter = l.map((_, i) => word[own.indexOf(i)]), uniq = pDistinct(l), list = uniq || l, abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      let bank = null; if (uniq) { bank = list.map((p, i) => ({ a: p.a, ch: letter[i] })); for (const p of rr.shuffle(list).slice(0, 4)) { const a = G.choices(p).opts.find(a => !bank.some(b => pSame(a, b.a))); if (a) bank.push({ a, ch: rr.pick(abc) }); } bank = rr.shuffle(bank); }
+      out.push({ list, letter, rid, own, bank });
+      const line = key => { let k = 0; return '<div class="slots">' + rid.a.split(' ').map(w => '<span class="w">' + [...w].map(ch => /[A-Za-z]/.test(ch) ? slot(key ? word[k] : '', own[k++] + 1) : '<span class="pt">' + ch + '</span>').join('') + '</span>').join('') + '</div>'; };
+      const top = key => el('panel', '<h2 style="margin-bottom:10px">' + esc(rid.q) + '</h2>' + line(key), 'box');
+      const b = page(bank ? 'Solve each problem and find your answer in the decoder. Write its letter on every blank with that problem’s number. A few answers in the decoder don’t belong!' : 'Solve each problem and pick an answer. Write its letter on every blank with that problem’s number to read the punchline.', { part });
+      b.appendChild(top(0)); if (bank) { b.appendChild(el('panel', '<div class="bank"><h2>Decoder</h2>' + bank.map(x => '<span class="e"><span>' + rich(x.a) + '</span>&rarr;<span style="font-size:21px">' + x.ch + '</span></span>').join('') + '</div>', 'box')); squeeze(b); }
+      flow(b, list.map((p, i) => bank ? '<div>' + num(i) + ask(p) + '</div><div class="work"></div>' : optBox(p, i, choiceList(p, (() => { const w = rr.shuffle(abc.filter(c => c !== letter[i])); return (k, ok) => ({ chip: ok ? letter[i] : w[k] }); })()))), { part });
+      later(() => { const kb = page('Each problem gives one letter of the punchline.', { key: 1, part }); kb.appendChild(top(1)); flow(kb, list.map((p, i) => keyLine(p, i, '→ ' + letter[i])), { key: 1, part }); });
+    });
+    return done(out);
+  }
+
+  if (kind === 'escape' || kind === 'lock') {
+    const esc1 = kind === 'escape', list = pPad(fails(), esc1 ? 3 : 1), n = list.length; let code = [], groups = [];
+    if (esc1) { const has = k => ESC_WORDS.some(w => w.length === k), k = has(n) ? 1 : Math.ceil(n / 8), bag = r.shuffle(ESC_WORDS); groups = pParts(list, Math.ceil(n / k)).map(g => { const i = bag.findIndex(w => w.length === g.length), w = i < 0 ? r.pick(ESC_WORDS.filter(w => w.length === g.length)) : bag.splice(i, 1)[0]; code.push(...w); return w; }); }
+    else for (let i = 0; i < n; i += 4) groups.push(list.slice(i, i + 4));
+    const abc = 'ABCDEFGHIJKLMNOPRSTUVWY'.split(''), opts = list.map((p, i) => { const L = esc1 ? r.shuffle(abc.filter(c => c !== code[i])) : G.rng((p.seed ^ 0x2545f491) >>> 0).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); return choiceList(p, (k, ok) => ({ chip: String(esc1 && ok ? code[i] : L[k]) })); });
+    if (!esc1) code = opts.map(o => o.find(x => x.ok).chip);
+    const top = key => { let k = 0; return el('panel', '<div class="slots" style="gap:14px 34px">' + groups.map((g, gi) => { const from = k, s = [...g].map(() => slot(key ? code[k] : '', ++k)).join(''); return '<span style="display:inline-flex;gap:10px;align-items:flex-end"><h2 style="padding-bottom:14px;font-size:20px">' + (esc1 ? groups.length > 1 ? 'Code word ' + (gi + 1) : 'Escape code' : 'Lock ' + (gi + 1)) + '</h2><span class="w">' + s + '</span>' + (esc1 ? '' : '<span style="font-size:15px;padding-bottom:16px">adds up to ' + code.slice(from, k).reduce((a, b) => a + +b, 0) + '</span>') + '</span>'; }).join('') + '</div>', 'box'); };
+    const b = page(esc1 ? 'You’re locked in! Each problem is a door. Solve it, pick your answer, and write its letter on the blank with that number. The letters spell ' + (groups.length > 1 ? 'the code words' : 'a code word') + ' that will set you free.' : 'Solve each problem and pick your answer. Its number goes on the dial with that problem’s number. If the dials don’t add up to the total beside the lock, check your work!');
+    b.appendChild(top(0)); flow(b, list.map((p, i) => optBox(p, i, opts[i])));
+    later(() => { const kb = page(esc1 ? 'Each right answer gives one letter.' : 'Each right answer sets one dial.', { key: 1 }); kb.appendChild(top(1)); flow(kb, list.map((p, i) => keyLine(p, i, '→ ' + code[i])), { key: 1 }); });
+    return done({ list, opts, code, groups });
+  }
+
+  if (kind === 'quiz') {
+    const list = fails(), nm = title(), opts = list.map(p => choiceList(p, k => ({ chip: LET[k] }))), code = opts.map(o => o.find(x => x.ok).chip);
+    const b = page('Solve each problem, show your work, and circle the letter of your answer.', { name: nm });
+    b.appendChild(el('ln', '<span style="margin-left:auto;font-size:20px">Score:</span><i data-k="u" style="max-width:60px"></i><span style="font-size:20px">out of ' + list.length + '</span>'));
+    flow(b, list.map((p, i) => optBox(p, i, opts[i])), { name: nm });
+    later(() => { const kb = page('One point for each right answer.', { key: 1, name: nm }); flow(kb, list.map((p, i) => '<b>' + (i + 1) + '.</b> <span class="red">' + code[i] + '</span> &nbsp;' + rich(p.a)), { key: 1, name: nm }); });
+    return done({ list, opts, code });
+  }
+
+  if (kind === 'ship') {
+    const all = fails(), rows = [9, 12, 16, 20].find(k => k >= all.length) || 20, C = rows === 12 || rows === 16 ? 4 : rows === 9 ? 3 : 5, R = rows / C, fleet = { 9: [3, 2], 12: [3, 2, 2], 16: [3, 3, 2], 20: [4, 3, 2, 2] }[rows];
+    const one = pPad(all.slice(0, 20), rows), seen = new Set(one.map(p => p.q + (p.m || ''))), two = one.map((p, i) => { let q; for (let t = 0; t < 40; t++) { q = pMore(p, 500 + i + t * 41); if (!seen.has(q.q + (q.m || ''))) break; } seen.add(q.q + (q.m || '')); return q; });
+    const sets = [one, two], lab = i => cellName(i, C), sea = (cell, h) => { const g = el('sea', '<span></span>' + Array.from({ length: C }, (_, c) => '<b>' + (c + 1) + '</b>').join('') + Array.from({ length: R }, (_, a) => '<b>' + String.fromCharCode(65 + a) + '</b>' + Array.from({ length: C }, (_, c) => '<div class="cellx" data-k="box" style="min-height:' + h + 'px">' + cell(a * C + c) + '</div>').join('')).join('')); g.style.gridTemplateColumns = '22px repeat(' + C + ',minmax(0,1fr))'; return g; };
+    [0, 1].forEach(me => {
+      const foe = 1 - me, s = page('<b>Keep this page secret!</b> It shows where your ships are, and the answers to Player ' + (foe + 1) + '’s problems.', { name: 'Battleship: Player ' + (me + 1) + '’s fleet' });
+      s.appendChild(el('', '<h2>How to play</h2><ol class="rules"><li>Hide your ships below. Circle squares in a straight line, across or down: ' + fleet.map(k => k + ' squares').join(', ') + '. Ships can’t overlap.</li><li>Take turns. On your turn, pick a square on your firing page, solve its problem, and read your answer out loud.</li><li>Your partner looks up that square on their fleet page. If your answer matches, they say “hit” or “miss,” and you mark it. If not, your shot is lost, and you can try that square again on a later turn.</li><li>The first player to sink every ship wins.</li></ol>'));
+      const g = sea(i => '<span class="ans2">' + rich(sets[foe][i].a) + '</span>', 104); s.appendChild(g); g.querySelectorAll('.cellx').forEach((e, i) => { if (e.scrollWidth > e.clientWidth * 1.6) e.firstChild.textContent = plainText(sets[foe][i].a); }); squeeze(s);
+      for (let z = 17; over(s) && z > 9; z--) g.querySelectorAll('.cellx').forEach(e => { e.style.fontSize = z + 'px'; e.style.minHeight = Math.max(30, z * 3) + 'px'; });
+      const f = page('Pick a square, solve its problem, and tell your partner your answer. Mark X for a hit and O for a miss.', { name: 'Battleship: Player ' + (me + 1) + ' fires' });
+      f.appendChild(sea(() => '', 40)); flow(f, sets[me].map((p, i) => plainBox(p, lab(i))), { name: 'Battleship: Player ' + (me + 1) + ' fires' });
+    });
+    later(() => [0, 1].forEach(me => { const nm = 'Battleship: Player ' + (me + 1) + ' fires', kb = page('The answers to Player ' + (me + 1) + '’s problems.', { key: 1, name: nm }); flow(kb, sets[me].map((p, i) => '<b>' + lab(i) + '.</b> ' + rich(p.a)), { key: 1, name: nm }); }));
+    return done({ sets, C, R, fleet });
+  }
+
+  if (kind === 'match') {
+    const src = fails().slice(0, 12), list = pDistinct(src) || src, n = list.length, same = list !== src || pDistinct(src) ? 0 : 1, deck = r.shuffle(list.flatMap((_, i) => [[i, 'q'], [i, 'a']])), at = {};
+    let q = 0, a = 0; deck.forEach(c => { c[2] = c[1] === 'q' ? String(++q) : String.fromCharCode(65 + a++); (at[c[0]] = at[c[0]] || {})[c[1]] = c[2]; });
+    const per = 12; for (let i = 0; i < deck.length; i += per) {
+      const b = page('Cut out the cards on the dotted lines and mix them up face down. Take turns flipping two cards. If a problem and its answer match, keep the pair. If not, flip them back. Most pairs wins!' + (same ? ' Any card with the right answer counts as a match.' : ''), { cont: i > 0, anon: 1 });
+      const g = el('deck', deck.slice(i, i + per).map(c => '<div class="mc"><small>' + (c[1] === 'q' ? 'Problem ' : 'Answer ') + c[2] + '</small><div class="mx">' + (c[1] === 'q' ? '<div>' + ask(list[c[0]]) + '</div>' : '<span style="font-size:1.2em">' + rich(list[c[0]].a) + '</span>') + '</div></div>').join('')); b.appendChild(g);
+      g.querySelectorAll('.mc').forEach(e => { const x = e.querySelector('.mx'), big = () => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1; for (let z = 18; big() && z > 9; z -= 0.5) x.style.fontSize = z + 'px'; });
+    }
+    later(() => { const kb = page('Each problem card with its answer card.', { key: 1 }), o = list.map((p, i) => [+at[i].q, 'Problem <b>' + at[i].q + '</b> and answer <b>' + at[i].a + '</b>: <span class="red">' + rich(p.a) + '</span>']).sort((x, y) => x[0] - y[0]); flow(kb, o.map(x => x[1]), { key: 1 }); });
+    return done({ list, deck, at });
+  }
+
+  if (kind === 'tug') {
+    const src = fails(), list = pPad(src, Math.max(6, src.length + src.length % 2)), team = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2)], names = ['Team Paws', 'Team Tails'], I = inkOn(r), side = Math.min(5, team[0].length);
+    const b = page('Two teams, one rope, and one judge. Every right answer pulls the marker your way!', { anon: 1 }), W = 720, gap = 580 / (side * 2), X = i => W / 2 + i * gap; let o = '';
+    o += I.line(34, 74, W - 34, 74, { w: 2, k: 0.6 }) + I.line(34, 90, W - 34, 90, { w: 2, k: 0.6 }); for (let x = 40; x < W - 40; x += 13) o += '<path d="M' + x + ' 89q5 -3 8 -14" fill="none" stroke="#8a8a8a" stroke-width="1.3"/>';
+    for (let i = -side; i <= side; i++) o += I.oval(X(i), 82, 21, 21, { f: '#fff', w: i ? 1.7 : 3 }) + '<text x="' + X(i) + '" y="88" text-anchor="middle" font-size="19">' + (i ? Math.abs(i) : 'GO') + '</text>';
+    b.appendChild(el('center', '<svg width="720" height="118" viewBox="0 0 720 118" font-family="Patrick Hand">' + o + '</svg>'));
+    b.appendChild(el('teams', '<div>' + PDOG + '<h2>&larr; ' + names[0] + '</h2></div><div><h2>' + names[1] + ' &rarr;</h2>' + PDOG + '</div>'));
+    b.appendChild(el('panel', '<h2>How to play</h2><ol class="rules" style="font-size:20px"><li>Put a coin or an eraser on GO.</li><li>Give each team its problem sheet, and give the judge the answer sheet. The judge can be a student or the teacher.</li><li>In each round, both teams solve their next problem and show the judge.</li><li>Every right answer pulls the marker one step toward that team. If both teams are right, it stays put.</li><li>Pull it all the way to your end to win. If the problems run out first, the team with the marker on its side wins. If it’s on GO, it’s a tie!</li></ol>', 'box'));
+    b.appendChild(el('panel', '<h2 style="margin-bottom:8px">Scoreboard <span style="font:17px Patrick Hand">(check off each right answer)</span></h2>' + names.map((nm, t) => '<div class="score"><span>' + nm + '</span>' + team[t].map((_, i) => '<i data-k="box">' + (i + 1) + '</i>').join('') + '</div>').join(''), 'box'));
+    team.forEach((l, t) => { const nm = 'Tug-of-War: ' + names[t]; flow(page('Solve these in order, one each round. Show the judge your answer before you go on.', { name: nm }), l.map(plainBox), { name: nm }); });
+    { const nm = 'Tug-of-War: answers', kb = page('For the judge only. Don’t let either team see this page!', { key: 'JUDGE’S SHEET', name: nm }); let c = kb; names.forEach((x, t) => { c.appendChild(el('', '<h2>' + x + '</h2>')); c = flow(c, team[t].map((p, i) => keyLine(p, i)), { key: 'JUDGE’S SHEET', name: nm }); }); }
+    return { list, team, side };
+  }
+
+  /* the three picture games */
+  const pic = S.pic === 's' ? PICS[S.code % PICS.length] : PICS[+S.pic] || PICS[0], crayon = c => CRAYON[pic.pal[c]] || 'gray', I = inkOn(r), cells = pic.rows.map(q => [...q]);
+  const grid = (N, u, step, inner) => { let o = ''; for (let v = 0; v <= N; v++) { const g = { c: v % step ? '#aaa' : '#777', w: v % step ? 0.7 : 1, k: 0.25, once: true }; o += I.line(v * u, 0, v * u, N * u, g) + I.line(0, v * u, N * u, v * u, g); if (v % step === 0) o += '<text x="' + v * u + '" y="' + (N * u + 15) + '" text-anchor="middle" font-size="13">' + v + '</text><text x="-6" y="' + ((N - v) * u + 4) + '" text-anchor="end" font-size="13">' + v + '</text>'; } return '<svg width="' + (N * u + 34) + '" height="' + (N * u + 26) + '" viewBox="-26 -6 ' + (N * u + 34) + ' ' + (N * u + 26) + '" font-family="Patrick Hand">' + inner[0] + o + inner[1] + I.line(0, 0, 0, N * u, { w: 1.8, k: 0.5 }) + I.line(0, N * u, N * u, N * u, { w: 1.8, k: 0.5 }) + '</svg>'; };
+  const fill = (u, only) => cells.map((q, y) => q.map((c, x) => !only || only(x, y) ? '<rect x="' + x * u + '" y="' + y * u + '" width="' + (u + 0.4) + '" height="' + (u + 0.4) + '" fill="' + pic.pal[c] + '"/>' : '').join('')).join('');
+
+  if (kind === 'mystery') {
+    const count = {}; cells.flat().forEach(c => { const k = crayon(c); count[k] = (count[k] || 0) + 1; });
+    const names = Object.keys(count).sort((a, b) => count[b] - count[a]), list = pPad(fails(), names.length), n = list.length, share = names.map(() => 1), total = 256;
+    for (let k = names.length; k < n; k++) { let b = 0; names.forEach((c, i) => { if (count[c] / share[i] > count[names[b]] / share[b]) b = i; }); share[b]++; }
+    const color = r.shuffle(names.flatMap((c, i) => Array(share[i]).fill(c))), by = {}; color.forEach((c, i) => { (by[c] = by[c] || []).push(i); });
+    const bag = {}, map = cells.map(q => q.map(c => { const k = crayon(c); if (!bag[k] || !bag[k].length) bag[k] = r.shuffle(by[k]); return bag[k].pop(); })), pool = [...new Set(names.concat(['green', 'purple', 'orange', 'blue', 'pink']))];
+    const opts = list.map((p, i) => { const w = r.shuffle(pool.filter(c => c !== color[i])); return choiceList(p, (k, ok) => ({ tok: ok ? color[i] : w[k] })); });
+    const u = 27, board = key => { const g = Array.from({ length: 17 }, (_, v) => I.line(v * u, 0, v * u, 16 * u, { c: '#777', w: 0.9, k: 0.3, once: true }) + I.line(0, v * u, 16 * u, v * u, { c: '#777', w: 0.9, k: 0.3, once: true })).join(''); return el('center', '<svg width="' + (16 * u + 8) + '" height="' + (16 * u + 8) + '" viewBox="-4 -4 ' + (16 * u + 8) + ' ' + (16 * u + 8) + '" font-family="Patrick Hand">' + (key ? fill(u) : '') + g + (key ? '' : map.map((q, y) => q.map((v, x) => '<text x="' + (x + 0.5) * u + '" y="' + ((y + 0.5) * u + 5) + '" text-anchor="middle" font-size="14" fill="#555">' + (v + 1) + '</text>').join('')).join('')) + '</svg>'); };
+    const b = page('Solve each problem and pick your answer. The color next to it is the color for every square with that problem’s number. Solve them all to reveal the hidden picture!'); b.appendChild(board(0)); b.appendChild(el('', '<div style="text-align:center">You need these colors: ' + [...pool].sort().filter(c => c !== 'white').join(', ') + '.' + (names.includes('white') ? ' White squares stay blank.' : '') + '</div>'));
+    flow(b, list.map((p, i) => optBox(p, i, opts[i])));
+    later(() => { const kb = page('The hidden picture is: ' + esc(pic.name) + '.', { key: 1 }); kb.appendChild(board(1)); flow(kb, list.map((p, i) => keyLine(p, i, '→ ' + color[i])), { key: 1 }); });
+    return done({ list, opts, color, map, cells, crayon });
+  }
+
+  if (kind === 'portrait') {
+    const own = ownProbs(), src = own ? null : fails().slice(0, 30), reg = decompose(pic, own ? S.pn : src.length), n = reg.length, u = 25;
+    const list = own ? reg.map((g, i) => G.region((Math.imul(S.code, 2654435761) ^ G.strHash('r' + i)) >>> 0, S.d, g.x1, g.x2, g.y1, g.y2)) : src.slice(0, n), hue = reg.map(g => crayon(g.ch));
+    const span = g => 'x: ' + g.x1 + ' to ' + g.x2 + ', y: ' + g.y1 + ' to ' + g.y2, inR = (x, y) => reg.some(g => x >= g.c1 && x < g.c2 && y >= g.r1 && y < g.r2);
+    const left = [...new Set(cells.flatMap((q, y) => q.filter((c, x) => !inR(x, y)).map(crayon)))], tag = {}; left.forEach((c, i) => { tag[c] = 'abcdefghij'[i]; });
+    const opts = own ? null : list.map((p, i) => { const g = reg[i], seen = new Set([span(g)]), wr = []; for (let t = 0; wr.length < 3 && t < 200; t++) { const dx = r.int(-3, 3), dy = r.int(-3, 3), h = { x1: g.x1 + dx, x2: g.x2 + dx + r.int(-1, 1), y1: g.y1 + dy, y2: g.y2 + dy + r.int(-1, 1) }; if (h.x1 >= 0 && h.y1 >= 0 && h.x2 <= 16 && h.y2 <= 16 && h.x2 > h.x1 && h.y2 > h.y1 && !seen.has(span(h))) { seen.add(span(h)); wr.push(span(h)); } } let w = 0; for (; wr.length < 3;) { const a = r.int(0, 12), c = r.int(0, 12), s = span({ x1: a, x2: a + r.int(1, 4), y1: c, y2: c + r.int(1, 4) }); if (!seen.has(s)) { seen.add(s); wr.push(s); } } return choiceList(p, (k, ok) => ({ tok: ok ? span(g) : wr[w++] })); });
+    const board = key => el('center', grid(16, u, 2, key ? [fill(u), ''] : ['', cells.map((q, y) => q.map((c, x) => inR(x, y) ? '' : '<text x="' + (x + 0.5) * u + '" y="' + ((y + 0.5) * u + 4) + '" text-anchor="middle" font-size="13" fill="#555">' + tag[crayon(c)] + '</text>').join('')).join('')]));
+    const b = page((own ? 'Solve the inequalities to find where each rectangle goes on the grid, then color it in.' : 'Solve each problem and pick your answer. The rectangle next to it is the one to color on the grid.') + ' Each problem tells you which color to use. Finish them all to see the picture!'); b.appendChild(board(0));
+    if (left.length) b.appendChild(el('', '<div style="text-align:center">Color the lettered squares too: ' + left.map(c => tag[c] + ' = ' + c).join(', ') + '.</div>'));
+    const say = i => hue[i] === 'white' ? 'Leave it <b>white</b>:' : 'Color it <b>' + hue[i] + '</b>:';
+    flow(b, list.map((p, i) => own ? '<div>' + num(i) + rich(p.q.replace(/^Find the region to shade by solving /, 'Solve ').replace(/^Find the region to shade\. /, '')) + '</div><div class="work"></div><div>' + say(i) + '<div class="ln"><i data-k="u" style="max-width:32px"></i>≤ x ≤<i data-k="u" style="max-width:32px"></i>&nbsp;<i data-k="u" style="max-width:32px"></i>≤ y ≤<i data-k="u" style="max-width:32px"></i></div></div>' : optBox(p, i, opts[i]).replace('<div class="opts">', '<div>' + say(i) + '</div><div class="opts">')));
+    later(() => { const kb = page('The hidden picture is: ' + esc(pic.name) + '.', { key: 1 }); kb.appendChild(board(1)); flow(kb, list.map((p, i) => keyLine(p, i, (own ? '' : '→ ' + span(reg[i]) + ', ') + hue[i])), { key: 1 }); });
+    return done({ list, opts, reg, span });
+  }
+
+  { // coordinate art
+    const own = ownProbs(), A = ART[S.art] || ART[0], m = A.pts.length, u = 21, list = own ? A.pts.map((q, i) => G.point((Math.imul(S.code, 2654435761) ^ G.strHash('r' + i)) >>> 0, S.d, q[0], q[1], i + 1)) : pPad(fails(), Math.ceil(m / 2)).slice(0, m), n = list.length;
+    const runs = list.map((_, i) => A.pts.filter((_, j) => own ? j === i : artOwner(j, n, m) === i)), say = run => run.map(q => '(' + q[0] + ', ' + q[1] + ')').join(' then ');
+    const opts = own ? null : list.map((p, i) => { const seen = new Set([say(runs[i])]), wr = []; while (wr.length < 3) { const s = say(runs[i].map(q => [Math.max(0, Math.min(20, q[0] + r.int(-3, 3))), Math.max(0, Math.min(20, q[1] + r.int(-3, 3)))])); if (!seen.has(s)) { seen.add(s); wr.push(s); } } let w = 0; return choiceList(p, (k, ok) => ({ tok: ok ? say(runs[i]) : wr[w++] })); });
+    const board = key => el('center', grid(20, u, 2, key ? ['<polygon points="' + A.pts.map(q => q[0] * u + ',' + (20 - q[1]) * u).join(' ') + '" fill="' + A.color + '" fill-opacity=".45" stroke="#c0121f" stroke-width="2.2" stroke-linejoin="round"/>', A.pts.map((q, i) => '<circle cx="' + q[0] * u + '" cy="' + (20 - q[1]) * u + '" r="3.4" fill="#c0121f"/>').join('')] : ['', '']));
+    const b = page((own ? 'Solve each problem to find a point.' : 'Solve each problem and pick your answer to get your next ' + (n < m ? 'point or points' : 'point') + '.') + ' Plot the points in order, connecting each one to the next with a ruler. At the end, connect the last point to the first and color your drawing!'); b.appendChild(board(0));
+    flow(b, list.map((p, i) => own ? '<div>' + num(i) + rich(p.q.replace(/^Find point \d+\. Its x-coordinate solves /, 'For x: ').replace(/, and its y-coordinate solves /, '\n').replace(/\.$/, '')).replace('\n', '<br>For y: ') + '</div><div class="work"></div><div>Point ' + (i + 1) + ': (<span style="letter-spacing:34px">&nbsp;</span>,<span style="letter-spacing:34px">&nbsp;</span>)</div>' : optBox(p, i, opts[i])));
+    later(() => { const kb = page('The drawing is: ' + esc(A.name) + '.', { key: 1 }); kb.appendChild(board(1)); flow(kb, list.map((p, i) => keyLine(p, i, own ? '' : '→ ' + say(runs[i]))), { key: 1 }); });
+    return done({ list, opts, runs, A, say });
+  }
+}
+function pgcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
+/* ink the outlines once everything has its final place */
+function inkPages(doc) {
+  doc.querySelectorAll('.pg').forEach((pg, pi) => {
+    const o = pg.getBoundingClientRect(), I = inkOn(G.rng(91 + pi)); let s = '', over = '';
+    pg.querySelectorAll('[data-k]').forEach(e => {
+      const b = e.getBoundingClientRect(), x = b.left - o.left, y = b.top - o.top, w = b.width, h = b.height, red = { c: '#c0121f', w: 2 };
+      switch (e.dataset.k) {
+        case 'box': s += I.box(x, y, w, h); break; case 'bold': s += I.box(x, y, w, h, { w: 2.8 }); break;
+        case 'u': s += I.line(x, y + h, x + w, y + h, { w: 1.2, k: 0.7 }); break; case 'hr': s += I.line(x, y + h, x + w, y + h, { w: 2.4 }); break;
+        case 'o': s += I.oval(x + w / 2, y + h / 2, w / 2, h / 2); break; case 'ro': over += I.oval(x + w / 2, y + h / 2, w / 2 + 3, h / 2 + 2, red); break;
+        case 'x': for (let n = Math.max(1, Math.round((h - 6) / 23)), i = 0; i < n; i++) { const Y = y + 3 + (i + 0.5) * (h - 6) / n; over += I.line(x + 2, Y, x + w - 2, Y, { c: '#c0121f', w: 1.6 }); } break; case 'rb': over += I.box(x, y, w, h, red); break;
+        case 'hd': { const m = Math.min(h / 2 - 2, Math.max(24, e.firstChild.getBoundingClientRect().height / 2 + 1)); s += I.line(x, y + h / 2 - m, x + w, y + h / 2 - m) + I.line(x, y + h / 2 + m, x + w, y + h / 2 + m); break; }
+        case 'vd': { const t = e.firstChild.getBoundingClientRect().width, m = Math.min(w / 2 - 2, Math.max(25, t / 2 + 3)); s += I.line(x + w / 2 - m, y, x + w / 2 - m, y + h) + I.line(x + w / 2 + m, y, x + w / 2 + m, y + h); break; }
+      }
+    });
+    pg.insertAdjacentHTML('afterbegin', '<svg class="ink" width="816" height="1056">' + s + '</svg>');
+    if (over) pg.insertAdjacentHTML('beforeend', '<svg class="ink" width="816" height="1056">' + over + '</svg>');
+  });
+}
+function paperHead(t) {
+  const off = document.querySelector('style[data-off]');
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(t) + '</title>' +
+    (off ? '<style>' + [...document.querySelectorAll('style[data-off]')].map(x => x.textContent).join('') + '</style>' : '<link rel="stylesheet" href="' + esc(PAPER_FONTS) + '"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">') + '<style>' + PAPER_CSS + '</style></head><body></body></html>';
+}
+async function makePaper(doc, kind) {
+  doc.open(); doc.write(paperHead(PAPER[kind] + ' ' + S.code)); doc.close();
+  const wait = (p, ms) => Promise.race([p, new Promise(res => setTimeout(res, ms))]);
+  await Promise.all([...doc.querySelectorAll('link[rel=stylesheet]')].map(l => l.sheet ? 0 : wait(new Promise(res => { l.onload = l.onerror = res; }), 6000)));
+  await wait(Promise.all(['18px "Patrick Hand"', '700 18px "Cabin Sketch"', '18px KaTeX_Main', '18px KaTeX_Size1', '18px KaTeX_Size2', '18px KaTeX_AMS'].map(f => doc.fonts.load(f).catch(() => 0))), 6000);
+  const info = buildPaper(doc, kind); inkPages(doc); return info;
+}
+$('#ppaper').addEventListener('click', async () => {
+  const w = window.open('', '_blank'); if (!w) { status('Allow pop-ups for this page to print.'); return; }
+  try {
+    await makePaper(w.document, S.ptype); const n = w.document.querySelectorAll('.pg').length, bar = w.document.createElement('div'); bar.className = 'bar';
+    bar.innerHTML = '<button type="button">Print</button><span>' + n + ' page' + (n === 1 ? '' : 's') + (S.keyPage ? ', answer key last' : '') + '. For a PDF, choose “Save as PDF” as the printer.</span>';
+    bar.firstChild.onclick = () => w.print(); w.document.body.prepend(bar);
+  } catch (e) { w.close(); status('The paper version couldn’t be made. Try a new set, or fewer problems.'); }
 });
 
 /* ---- offline game pack: one HTML file (math display and fonts built in) inside a .zip, for TpT or any download ---- */
