@@ -8,8 +8,9 @@ Teacher’s Pet is a homework and puzzle generator for middle and high school ma
 
 - Builds worksheets from curriculum units, with answer keys, up to four versions (A–D), and PDF export.
 - Turns any worksheet into a Google Form: a graded multiple-choice quiz, or a self-checking escape room, code lock, riddle decoder, path maze, detective mystery or line golf game, made right in the teacher’s Google Drive after a Google sign-in. Site owner’s one-time setup: [docs/google-forms-setup.md](docs/google-forms-setup.md).
-- Turns any worksheet into a Google Sheets puzzle: students type or pick answers, and the score shows at the top. In Mystery picture, each right answer colors in a bunch of cells until a pixel picture appears; in Code lock, right answers open the locks on a treasure chest. Made in the teacher’s Google Drive, or downloaded as an .xlsx. It uses plain formulas, no scripts.
-- Turns any worksheet into a student puzzle link: mystery picture, code lock, riddle decoder, path maze, picture portrait, or coordinate art.
+- Turns any worksheet into a Google Sheets puzzle: students type or pick answers, and the score shows at the top. In Mystery picture, each right answer colors in a bunch of cells until a pixel picture appears; in Code lock, right answers open the locks on a treasure chest; Riddle decoder, Escape room, Detective mystery, Coordinate art and Picture portrait have pictures of their own. Made in the teacher’s Google Drive, or downloaded as an .xlsx. It uses plain formulas, no scripts.
+- Turns any worksheet into a student puzzle link: mystery picture, code lock, riddle decoder, path maze, picture portrait, or coordinate art. Difficulty and the units to cover can be picked right in Make a puzzle; they are the same settings as the worksheet’s.
+- Makes a hand-drawn paper version of every puzzle, for classrooms where student devices can’t open the links. Pick **On paper** in Make a puzzle; each one comes with an answer key. Battleship is a partner game, Memory match is cut-out cards, and Tug-of-war has a rope board and a judge’s sheet.
 - When a student misses a question, it shows the correct answer with the work, then gives a fresh question of the same type.
 - Students can use their own photo as the hidden picture. Photos are processed in the student's browser and are never uploaded.
 
