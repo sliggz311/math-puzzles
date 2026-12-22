@@ -195,6 +195,10 @@ select.field option{color:#161616;background:#fff}
     <p id="shdesc"></p>
     <p class="note" id="shver" hidden></p>
     <p class="note">The first time, Google asks you to sign in and lets Teacher’s Pet make files in your Drive. It can only see the files it makes, not the rest of your Drive. The new sheet is shared so that anyone with its link can view and copy it.</p>
+    <div id="shgo" hidden>
+      <p>Google only lets the main Teacher’s Pet site make links, and this is a different copy of it. Open this puzzle on the main site, then click <b>Make the Google Sheet</b> there. Your topics and settings come along, but not any problems you swapped.</p>
+      <div class="tools"><a class="btn primary" id="shgoa" target="_blank" rel="noopener">Open on the main site to get a Google link</a></div>
+    </div>
     <div class="tools"><button type="button" class="btn primary" id="shmake">Make the Google Sheet</button><button type="button" class="btn" id="shdown">Download it instead (.xlsx)</button></div>
     <p class="note" id="shnote" role="status"></p>
     <div id="shres" hidden>
@@ -215,6 +219,10 @@ select.field option{color:#161616;background:#fff}
   <div class="gpanel" id="gpanel" hidden>
     <p class="note" id="gver" hidden></p>
     <p class="note">The first time, Google asks you to sign in and lets Teacher’s Pet make files in your Drive. It can only see the files it makes, not the rest of your Drive.</p>
+    <div id="ggo" hidden>
+      <p>Google only lets the main Teacher’s Pet site make links, and this is a different copy of it. Open this puzzle on the main site, then click <b>Make the Google Form</b> there. Your topics and settings come along, but not any problems you swapped.</p>
+      <div class="tools"><a class="btn primary" id="ggoa" target="_blank" rel="noopener">Open on the main site to get a Google link</a></div>
+    </div>
     <div class="tools"><button type="button" class="btn primary" id="gmake">Make the Google Form</button></div>
     <p class="note" id="gnote" role="status"></p>
     <div id="gres" hidden>
@@ -244,7 +252,7 @@ select.field option{color:#161616;background:#fff}
 .ppanel h3{font:800 22px/1.1 Archivo,"Arial Black",sans-serif;margin:0 0 6px}.ppanel p{margin:0 0 12px}
 .gpanel .note{margin:0 0 12px}.gpanel a.btn{text-decoration:none}
 #pwayrow .seg{max-width:420px}#pwayrow .seg button:disabled{opacity:.45;cursor:not-allowed}#pwaynote{margin:-4px 0 14px}
-.shpanel .note{margin:0 0 12px}#shnote.bad{color:#b3261e;font-weight:700}.shpanel a.btn{text-decoration:none}.shsteps{margin:8px 0 10px;padding-left:22px}.shsteps li{margin:4px 0}
+.shpanel .note{margin:0 0 12px}#shnote.bad{color:#b3261e;font-weight:700}.shpanel a.btn,.gpanel a.btn{text-decoration:none}.shsteps{margin:8px 0 10px;padding-left:22px}.shsteps li{margin:4px 0}
 .pics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .pics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid var(--grid);border-radius:8px;background:var(--paper);cursor:pointer;font-weight:700;font-size:14px;min-width:92px}
 .pics button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -2825,7 +2833,7 @@ function fixSvgs(root) {
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
 /* Bump APP_VERSION with every change, so a screenshot shows which copy of the page someone has. */
-const APP_VERSION = '2026-12-21.8';
+const APP_VERSION = '2026-12-21.9';
 const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
 /* GitHub Pages lets browsers keep a page for up to 10 minutes. When a newer version is on the site, load it once,
    through a fresh address so the browser can't hand back its saved copy. The hash (student links) is kept. */
@@ -2946,8 +2954,7 @@ function renderFormPanel() {
   $('#gver').hidden = S.versions < 2 || gmode() === 'golf';
   $('#gver').textContent = 'This makes a form from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
   if (!GOOGLE_CLIENT_ID) $('#gnote').textContent = 'Google Forms isn’t switched on for this site yet.';
-  else if (!/^https?:$/.test(location.protocol) || HOST) $('#gnote').textContent = 'To make Google Forms, open Teacher’s Pet at sliggz311.github.io/math-puzzles.';
-  else loadGis();
+  else googleButtons('#gmake', '#ggo');
 }
 const one = s => plainText(s).replace(/\s*\n\s*/g, '; ').trim();
 /* Choices as plain text with no repeats (Forms refuses two the same), keeping each one's place in the original list. */
@@ -3051,6 +3058,35 @@ function formData() {
 }
 
 /* ---- Google sign-in and the Forms API ---- */
+/* Google only allows sign-in from the main site. Other copies (the Google Apps Script one, a downloaded file, a Claude preview) link there instead,
+   and the link carries the worksheet and puzzle settings, so the same puzzle is waiting. */
+const MAIN_SITE = 'https://sliggz311.github.io/math-puzzles/';
+const canGoogle = () => !!GOOGLE_CLIENT_ID && /^https?:$/.test(location.protocol) && !HOST && !framed && !window.TP_OFFLINE;
+const CARRY = { state: 's', district: 's', course: 's', title: 's', ptype: 's', n: 'n', d: 'n', versions: 'n', view: 'n', code: 'n', shpic: 'n', mixed: 'b', footer: 'b' };
+function setupLink() {
+  const o = { sel: selected() }; Object.keys(CARRY).forEach(k => { if (S[k] != null) o[k] = S[k]; });
+  return MAIN_SITE + '#setup-' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+/* Open a link made by setupLink: the settings in it replace the current ones, and Undo brings those back. */
+function openSetup() {
+  const m = location.hash.match(/^#setup-([A-Za-z0-9_-]+)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let o; try { o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch (e) {}
+  if (!o || typeof o !== 'object') { status('That link is incomplete. Copy it again.'); return; }
+  pushHist();
+  Object.keys(CARRY).forEach(k => { const v = o[k], t = CARRY[k]; if (t === 's' && typeof v === 'string') S[k] = v.slice(0, 200); else if (t === 'n' && Number.isInteger(v) && v >= 0) S[k] = v; else if (t === 'b') S[k] = v === true; });
+  S.n = Math.min(40, Math.max(1, S.n)); S.d = Math.min(3, Math.max(1, S.d)); S.versions = Math.min(4, Math.max(1, S.versions)); S.view = Math.min(S.view, S.versions - 1); if (!(S.code > 0)) S.code = newCode();
+  if (!FORMATS.some(f => f[0] === S.ptype) && S.ptype !== 'quiz') S.ptype = 'mystery';
+  fixChoices(); if (Array.isArray(o.sel)) S.sel[selKey()] = o.sel.filter(x => topicIds().includes(x));
+  S.pway = 'google'; renderControls(); regen();
+  $('#ppanel').hidden = true; $('#puzbtn').click();
+}
+/* Show the button that makes the file, or the link to the main site where it can't work. */
+function googleButtons(make, go) {
+  const ok = canGoogle(); $(make).hidden = !ok; $(go).hidden = ok;
+  if (!ok) { const a = $(go + 'a'); a.href = setupLink(); a.onclick = () => { a.href = setupLink(); }; }
+  if (ok) loadGis().catch(() => {});
+}
 let gisLoad = null, gToken = null, gTokenAt = 0, gBusy = false;
 function loadGis() {
   if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
@@ -3917,8 +3953,7 @@ function renderSheetPanel() {
   const n = probs().length, pick = probs().filter(p => sheetAnswer(p).kind === 'pick').length;
   $('#shdesc').textContent = !n ? 'Pick at least one topic first.' : 'It uses the ' + n + ' problem' + (n === 1 ? '' : 's') + ' below. ' + (pick === 0 ? 'Students type every answer.' : pick === n ? 'Students pick each answer from a short list, because these answers can be written many ways.' : 'Students type ' + (n - pick) + ' of the answers and pick ' + pick + ' from a short list.');
   $('#shver').hidden = S.versions < 2; $('#shver').textContent = 'This makes a sheet from Version ' + LET[S.view] + ', the one showing. Switch versions above to make the others.';
-  const web = GOOGLE_CLIENT_ID && /^https?:$/.test(location.protocol) && !HOST;
-  $('#shmake').hidden = !web; if (web) loadGis().catch(() => {});
+  googleButtons('#shmake', '#shgo');
 }
 $('#shpics').addEventListener('click', e => { const b = e.target.closest('[data-shpic]'); if (!b) return; S.shpic = +b.dataset.shpic; save(); renderSheetPanel(); $('[data-shpic="' + S.shpic + '"]').focus(); });
 $('#shdown').addEventListener('click', () => {
@@ -4260,7 +4295,7 @@ function route() {
   if (spec) { if (!P || P.key !== spec.key) enterPlay(spec); }
   else { if (P) exitPlay(); if (/^#?play-/.test(location.hash)) status('That puzzle link is incomplete. Ask your teacher for a new link.'); }
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { openSetup(); route(); });
 
 /* ---- start ---- */
 function start(data) {
@@ -4280,7 +4315,7 @@ function hostStart() {
   /* An old-style link pasted onto the Google address (…/exec#play-…) works too. */
   else if (!HOST.p) { try { google.script.url.getLocation(loc => { if (okSpec(loc.hash)) location.hash = '#' + loc.hash.replace(/^#/, ''); }); } catch (e) {} }
 }
-function boot(data) { hostStart(); start(data); if (OFF) { offStart(); if (!parseSpec(location.hash)) showHome(); } route(); }
+function boot(data) { hostStart(); start(data); if (OFF) { offStart(); if (!parseSpec(location.hash)) showHome(); } openSetup(); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 
 (async () => {
