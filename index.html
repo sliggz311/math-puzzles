@@ -235,7 +235,8 @@ select.field option{color:#161616;background:#fff}
     <div class="tools"><button type="button" class="btn primary" id="gmake">Make the Google Form</button></div>
     <p class="note" id="gnote" role="status"></p>
     <div id="gres" hidden>
-      <div class="tools"><a class="btn primary" id="gedit" target="_blank" rel="noopener">Open the form</a></div>
+      <div class="tools"><a class="btn primary" id="gtry" target="_blank" rel="noopener">Try it as a student</a><a class="btn" id="gedit" style="color:inherit" target="_blank" rel="noopener">Edit the form</a></div>
+      <p class="note">Give students the student link. The editing page is only for you: it lists every question and page at once, and in a quiz it shows the answer key.</p>
       <label class="row" for="glink"><span>Student link</span><span class="codeRow"><input class="field" id="glink" readonly><button type="button" class="btn" data-gcopy="glink">Copy</button></span></label>
       <label class="row" for="gcopy"><span>“Make a copy” link, for sharing with other teachers (TpT)</span><span class="codeRow"><input class="field" id="gcopy" readonly><button type="button" class="btn" data-gcopy="gcopy">Copy</button></span></label>
       <p class="note">For the copy link to work for others, open the form, click ⋮, choose <b>Add collaborators</b>, and set General access to <b>Anyone with the link</b>.</p>
@@ -2684,7 +2685,7 @@ function plain(t) {
     else if (t.startsWith('^{', i)) { const [a, j] = grab(t, i + 1); const p = plain(a); out += [...p].every(c => SUP[c]) ? [...p].map(c => SUP[c]).join('') : '^(' + p + ')'; i = j; }
     else if (t.startsWith('_{', i)) { const [a, j] = grab(t, i + 1); const p = plain(a); out += [...p].every(c => SUB[c]) ? [...p].map(c => SUB[c]).join('') : '_(' + p + ')'; i = j; }
     else if (t[i] === '_' && SUB[t[i + 1]]) { out += SUB[t[i + 1]]; i += 2; }
-    else if (t[i] === '\\' && /[{}$%,; ]/.test(t[i + 1] || '')) { out += t[i + 1] === ',' || t[i + 1] === ';' ? ' ' : t[i + 1]; i += 2; }
+    else if (t[i] === '\\' && /[{}$%,;_ ]/.test(t[i + 1] || '')) { out += t[i + 1] === ',' || t[i + 1] === ';' ? ' ' : t[i + 1]; i += 2; }
     else if (t[i] === '\\' && /[A-Za-z]/.test(t[i + 1] || '')) { const w = t.slice(i + 1).match(/^[A-Za-z]+/)[0]; out += w in SYM ? SYM[w] : w; i += 1 + w.length; }
     else { if (t[i] !== '{' && t[i] !== '}') out += t[i]; i++; } // bare braces only group things
   }
@@ -2980,7 +2981,8 @@ function formChoices(p) {
   c.opts.forEach((o, k) => { const t = one(o); if (!seen.has(t)) { seen.add(t); keep.push(k); } });
   return { c, keep, choices: keep.map(k => one(c.opts[k])), correct: keep.map(k => one(c.opts[k])).indexOf(right) };
 }
-const formQ = p => ({ q: one(p.q), help: p.m ? plain(p.m).replace(/^\n+/, '') : '' });
+/* Students can't draw in a form; the choices already describe the graph, so ask for that. */
+const formQ = p => ({ q: one(p.q).replace(/Then graph the solution( on a number line)?\./, 'Then pick the description of its graph.'), help: p.m ? plain(p.m).replace(/^\n+/, '') : '' });
 const strike = list => list.length ? list.join(', ') : 'none';
 /* Line golf: a picture of the hole, and of a missed line, as a PNG (base64). */
 function golfPng(h, miss) {
@@ -3243,7 +3245,7 @@ $('#gmake').addEventListener('click', () => {
     if (gStamp !== stamp) { status('Your ' + label + ' form is in your Google Drive.', true); return; }
     note(r.picsFailed ? 'Your form is ready, but Google wouldn’t take the pictures, so the holes are described in words.' : 'Your form is ready. It’s in your Google Drive.');
     $('#gedit').href = 'https://docs.google.com/forms/d/' + r.id + '/edit';
-    $('#glink').value = r.url; $('#gcopy').value = 'https://docs.google.com/forms/d/' + r.id + '/copy';
+    $('#gtry').href = r.url; $('#glink').value = r.url; $('#gcopy').value = 'https://docs.google.com/forms/d/' + r.id + '/copy';
     $('#gres').hidden = false;
   }, e => note('The form couldn’t be made. ' + (e && e.message ? e.message : '') + ' (Teacher’s Pet version ' + APP_VERSION + ')')).finally(() => { gBusy = false; $('#gmake').disabled = false; });
 });
