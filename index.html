@@ -175,6 +175,7 @@ select.field option{color:#161616;background:#fff}
     <p class="note" id="pwaynote"></p>
     <p id="pdesc"></p>
     <div class="row" id="pnrow" hidden><span>Regions to shade</span><div class="seg" role="group" aria-label="Regions to shade"><button type="button" data-pn="9">9</button><button type="button" data-pn="12">12</button><button type="button" data-pn="16">16</button><button type="button" data-pn="20">20</button></div></div>
+    <div class="row" id="pstoryrow" hidden><span id="pstorylab">Story</span><div class="pics" id="pstory" role="group" aria-labelledby="pstorylab"></div><p class="note" id="pstorynote" role="status"></p></div>
     <div class="pics" id="pics" role="group" aria-label="Hidden picture"></div>
     <p class="note" id="pselfie" hidden>Each student picks a photo of themselves, or any picture they like, when they open the link. It becomes a small pixel picture inside their own browser. It is never uploaded or shared, and it isn’t part of the link.</p>
     <div id="ppap" hidden>
@@ -341,6 +342,11 @@ select.field option{color:#161616;background:#fff}
 .bcell.miss{background:#a9c7f2;color:#fff;font-size:26px}.bcell.hit{background:#f28c28;color:#fff;font-size:24px}.bcell.sunk{background:#d4261b;color:#fff;font-size:24px}.bcell:disabled{cursor:default}
 .ccols{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}.ccols h4{margin:0 0 6px;font:800 15px/1.2 Archivo,sans-serif}.ccols ul{list-style:none;margin:0;padding:0}
 .ccols li{padding:5px 8px;border:2px solid var(--grid);border-radius:6px;margin-bottom:6px;font-weight:700}.ccols li.out{text-decoration:line-through;opacity:.45}.ccols li.it{border-color:#1f8a4c;background:#e3f4ea}
+.story h4{margin:14px 0 6px;font:800 15px/1.2 Archivo,sans-serif}.story ul{list-style:none;margin:0;padding:0}.scards{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.scards.who{grid-template-columns:repeat(2,1fr);gap:8px}
+.scard{position:relative;border:2px solid var(--grid);border-radius:6px;padding:6px;text-align:center;font-size:13px;line-height:1.2}.scard svg{width:100%;max-width:52px;display:block;margin:0 auto 4px;padding:4px;border-radius:4px;background:#f6e3c0}.scards.who svg{background:#cfe0f2}.scards.where svg{background:#d6ead2}.who .scard{display:flex;gap:9px;text-align:left;align-items:center;line-height:1.3}.who .scard svg{width:52px;max-width:none;flex:none;margin:0}.scard i,.scard b{display:block}.who .scard b{font-size:15px}.scard i{color:var(--muted)}
+.scard.out{background:repeating-linear-gradient(45deg,transparent 0 7px,rgba(0,0,0,.05) 7px 9px)}.scard.out>*{opacity:.42}.scard.out b{text-decoration:line-through}.scard.out svg{filter:grayscale(1)}.scard.it{border-color:#1f8a4c;background:#e3f4ea;color:#1a1a1a}
+.snote{border-left:5px solid #f7c600;padding:2px 0 2px 12px;margin:0 0 6px}.snote h4{margin-top:0}.snote p,.story details p{margin:0 0 6px}.story details{margin-top:12px}.story summary{cursor:pointer;font-weight:700;justify-content:flex-start;gap:10px}.sintro p{margin:0 0 12px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:860px){#play:has(#pbegin) #pboard{display:none}}@media(max-width:520px){.scards{grid-template-columns:repeat(3,1fr)}.scards.who{grid-template-columns:1fr}}
 .tteams{display:flex;justify-content:space-between;gap:10px;font:800 18px/1.2 Archivo,sans-serif}.tred{color:#d4261b}.tblue{color:#24529e}.tteams .up{text-decoration:underline;text-underline-offset:5px}
 .rope{position:relative;height:14px;margin:34px 6px 20px;background:repeating-linear-gradient(45deg,#c9a26b 0 6px,#a77d43 6px 12px);border-radius:7px}
 .rope .mid{position:absolute;left:50%;top:-18px;bottom:-18px;width:3px;background:var(--ink)}.rope .knot{position:absolute;top:-10px;width:16px;height:34px;margin-left:-8px;background:#f7c600;border:3px solid var(--ink);border-radius:4px;transition:left .6s}
@@ -2844,7 +2850,7 @@ function fixSvgs(root) {
 
 /* Google Apps Script copy: Code.gs puts TP_HOST on the page, with the web app's own address and the student link's puzzle (?p=). */
 /* Bump APP_VERSION with every change, so a screenshot shows which copy of the page someone has. */
-const APP_VERSION = '2026-12-22.3';
+const APP_VERSION = '2026-12-23.1';
 const HOST = window.TP_HOST && /^https:\/\/script\.google\.com\//.test(window.TP_HOST.url || '') ? window.TP_HOST : null;
 /* GitHub Pages lets browsers keep a page for up to 10 minutes. When a newer version is on the site, load it once,
    through a fresh address so the browser can't hand back its saved copy. The hash (student links) is kept. */
@@ -3073,9 +3079,9 @@ function formData() {
    and the link carries the worksheet and puzzle settings, so the same puzzle is waiting. */
 const MAIN_SITE = 'https://sliggz311.github.io/math-puzzles/';
 const canGoogle = () => !!GOOGLE_CLIENT_ID && /^https?:$/.test(location.protocol) && !HOST && !framed && !window.TP_OFFLINE;
-const CARRY = { state: 's', district: 's', course: 's', title: 's', ptype: 's', n: 'n', d: 'n', versions: 'n', view: 'n', code: 'n', shpic: 'n', shart: 'n', shport: 'n', mixed: 'b', footer: 'b' };
+const CARRY = { state: 's', district: 's', course: 's', title: 's', ptype: 's', n: 'n', d: 'n', versions: 'n', view: 'n', code: 'n', shpic: 'n', shart: 'n', shport: 'n', story: 'n', mixed: 'b', footer: 'b' };
 function setupLink() {
-  const o = { sel: selected() }; Object.keys(CARRY).forEach(k => { if (S[k] != null) o[k] = S[k]; });
+  const o = { sel: selected() }; Object.keys(CARRY).forEach(k => { if (S[k] != null) o[k] = S[k]; }); if (S.ptype === 'case') o.story = storyPick();
   return MAIN_SITE + '#setup-' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 /* Open a link made by setupLink: the settings in it replace the current ones, and Undo brings those back. */
@@ -3253,7 +3259,7 @@ const FORMATS = [
   ['escape', 'Escape room', 'Each right answer unlocks the next door'], ['golf', 'Line golf', 'Pick the line that sinks the ball'],
   ['ship', 'Battleship', 'Pick a square; a right answer fires a shot'], ['case', 'Detective mystery', 'Each right answer rules out a suspect, place, or clue'],
   ['tug', 'Tug-of-war', 'Two teams take turns on the projector'], ['match', 'Memory match', 'Flip cards to pair problems with answers']];
-const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1', ship: 'b1', case: 'c1', tug: 't1', match: 'm1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape', b1: 'ship', c1: 'case', t1: 'tug', m1: 'match' };
+const FMT = { mystery: 'p1', lock: 'k1', riddle: 'd1', maze: 'z1', portrait: 'q2', art: 'g2', escape: 'e1', ship: 'b1', case: 'c1', tug: 't1', match: 'm1' }, KIND = { p1: 'mystery', k1: 'lock', d1: 'riddle', z1: 'maze', q2: 'portrait', g2: 'art', e1: 'escape', b1: 'ship', c1: 'case', c2: 'case', t1: 'tug', m1: 'match' };
 /* The kind of Google file each puzzle type can become. Types not listed have only the regular link; the quiz has only the Google one. */
 const GOOGLE_KIND = { mystery: 'sheet', lock: 'sheet', riddle: 'sheet', portrait: 'sheet', art: 'sheet', escape: 'sheet', case: 'sheet', quiz: 'form', maze: 'form', golf: 'form' };
 const pway = () => S.pway === 'paper' && PAPER[S.ptype] ? 'paper' : S.ptype === 'quiz' ? 'google' : GOOGLE_KIND[S.ptype] && S.pway === 'google' ? 'google' : 'web';
@@ -3303,6 +3309,212 @@ const XK = {
 };
 
 const SUSPECTS = ['Coach Rivera', 'Ms. Patel', 'Mr. Okafor', 'Dr. Lin', 'Chef Romano', 'Librarian Hayes'], PLACES = ['library', 'gym', 'cafeteria', 'science lab', 'music room', 'art room'], CLUES = ['calculator', 'protractor', 'whistle', 'paintbrush', 'sticky note', 'glitter'];
+/* Stories for Detective mystery. Suspects, places and clues keep the order of SUSPECT_ART, PLACE_ART and CLUE_ART, so every story can use the same pictures.
+   A student link holds the story's number, so never reorder or remove a story; add new ones at the end.
+   Anyone can be the thief, in any place, with any clue, so a "clear" line may only say why that one card is ruled out. */
+const STORIES = [
+  {
+    name: 'The Pickle Fortune', loot: 'the golden pickle jar', tag: 'Pickle jar', blurb: 'A pickle millionaire’s secret recipe vanishes at her birthday party.',
+    art: ['..DDDDDD..', '..DDDDDD..', '..YYYYYY..', '.YLGLLGLY.', 'YLGGLGGLLY', 'YLGGLGGLGY', 'YLGGLGGLGY', 'YLGLLGGLGY', 'YLLLLGLLLY', '.YYYYYYYY.', '..........'],
+    heads: ['Who took it?', 'Where is it hidden?', 'What did the thief drop?'],
+    intro: ['Winifred Brine, the richest pickle maker in America, is turning 80. Tonight, at her party in Brinewood Manor, she will announce who gets the family company.',
+      'At 9:00 she holds up a golden jar. Inside is the secret Brine recipe, which nobody else has ever read. Then the lights go out.',
+      'When they come back on, the jar is gone. The front doors are locked. Everyone is staring at each other, and every one of them had a reason to take it.',
+      'You’re the detective. Each problem you solve checks out one part of the story.'],
+    suspects: [
+      { n: 'Rex Brine', r: 'The grandson', why: 'His pro pickleball team is out of money.', clear: 'Rex was outside, begging his players not to quit. All of them back him up.', caught: '“I was only going to borrow it!” says Rex. “One sale, and my team could have kept its court.”' },
+      { n: 'Vivian Brine', r: 'The daughter', why: 'She runs the company, but her mother gets the credit.', clear: 'Vivian was stuck in the elevator when the power went out. It took two people to pry her out.', caught: '“I ran that company for twenty years while she took the bows,” says Vivian. “I wasn’t going to watch her hand it to somebody else.”' },
+      { n: 'Professor Fitch', r: 'The family historian', why: 'His book about the Brines has no last chapter.', clear: 'Professor Fitch was asleep behind the sofa. Three guests heard him snoring.', caught: '“That recipe belongs to history!” says Professor Fitch. “And to chapter twelve of my book.”' },
+      { n: 'Dr. Vale', r: 'The pickle scientist', why: 'He has tried to copy the recipe for years and always failed.', clear: 'Dr. Vale was hiding in a closet, eating store-bought pickles. He begs you not to tell anyone.', caught: '“Twenty years of experiments, and I was always one ingredient short,” says Dr. Vale. “I had to know.”' },
+      { n: 'Chef Marlow', r: 'The cook', why: 'Winifred promised him a restaurant and never paid for it.', clear: 'Chef Marlow was carrying a cake with 80 lit candles. It was the only light in the house, and everyone saw him.', caught: '“She promised me a restaurant thirty years ago,” says Chef Marlow. “I got tired of waiting.”' },
+      { n: 'Juniper Reed', r: 'The secretary', why: 'She keeps getting letters from a rival pickle company.', clear: 'Juniper was writing back to the rival company. Her letter says “No” eleven times.', caught: '“The other company offered me a fortune,” says Juniper. “I said no nine times. Tonight I said yes.”' }],
+    places: [
+      { n: 'library', clear: 'The dust on the library door handle hasn’t been touched in weeks.' }, { n: 'gym', clear: 'The gym floor was waxed this morning, and there isn’t one footprint on it.' },
+      { n: 'kitchen', clear: 'The kitchen was full of waiters all night. Nobody could have slipped in.' }, { n: 'pickle lab', clear: 'The pickle lab has an alarm that goes off if you sneeze. It never made a sound.' },
+      { n: 'music room', clear: 'The music room door squeaks in B flat. Nobody heard it.' }, { n: 'art studio', clear: 'The paint on the art studio floor is still wet, and it’s perfectly smooth.' }],
+    clues: [
+      { n: 'calculator', a: 'a calculator', clear: 'The calculator belongs to a guest who was working out how to cut the cake fairly.' }, { n: 'protractor', a: 'a protractor', clear: 'The protractor has been holding up a wobbly table since 1987.' },
+      { n: 'whistle', a: 'a whistle', clear: 'The whistle belongs to Winifred’s parrot. Nobody will explain why.' }, { n: 'paintbrush', a: 'a paintbrush', clear: 'The paintbrush was left behind by the man who painted Winifred’s portrait.' },
+      { n: 'sticky note', a: 'a sticky note', clear: 'The sticky note is a shopping list. It says “cucumbers” nine times.' }, { n: 'glitter', a: 'a trail of glitter', clear: 'The glitter fell out of a birthday card. It’s on everybody.' }],
+    turn: 'The power never failed. Somebody switched the lights off on purpose, and the only switch is under Winifred’s own chair.',
+    extras: ['A guest swears the parrot said “dill” right before the lights went out.', 'Every portrait in the hallway is of the same pickle.', 'Winifred hasn’t asked about the jar once. She’s on her second slice of cake.', 'The butler quit an hour ago, so for once the butler didn’t do it.',
+      'Someone has been practicing a surprised face in the hall mirror.', 'The rival company’s owner is on the guest list, under a fake mustache.', 'Winifred’s will has been rewritten fourteen times, always in green ink.', 'The guests have started a betting pool. You’re the favorite to solve it.'],
+    twist: ['Then Winifred starts to laugh. She opens the jar and holds up the recipe. The paper is blank.',
+      '“There is no secret recipe,” she says. “It’s cucumbers, salt, water and dill. I turned the lights off myself, to see which of you would grab the jar.”',
+      'She puts the jar in your hands. “And you, detective, are the only person here who showed your work. How would you like to run a pickle company?”']
+  },
+  {
+    name: 'The Vanishing Violin', loot: 'the famous violin', tag: 'Violin', blurb: 'A star violinist’s priceless violin is gone minutes before her last concert.',
+    heads: ['Who took it?', 'Where is it hidden?', 'What did the thief drop?'],
+    art: ['....DD....', '....KK....', '....KK....', '....KK....', '..OOKKOO..', '.OOOKKOOO.', '..OOKKOO..', '.OOKKKKOO.', '.OOOKKOOO.', '.OOOWWOOO.', '..OOOOOO..'],
+    intro: ['Lucinda Bell, the most famous violinist in the world, is retiring. She has invited a few guests to Bell Hall for her very last concert.',
+      'Her violin is said to be worth four million dollars. At 7:45 she sets it on its stand and goes to change her shoes.',
+      'At 8:00 the curtain opens, and the stand is empty. Snow has buried the road, so nobody has left and nobody can.',
+      'You’re the detective. Each problem you solve checks out one part of the story.'],
+    suspects: [
+      { n: 'Duke Harlan', r: 'The tour driver', why: 'He drove her for thirty years and never once got a ticket.', clear: 'Duke was digging his bus out of the snow. His boots are still full of it.', caught: '“I drove that violin around for thirty years,” says Duke. “I just wanted to hold it once.”' },
+      { n: 'Serena Bell', r: 'The niece', why: 'Her aunt told a newspaper that Serena “plays like a goose.”', clear: 'Serena was on the phone, reading that newspaper story to her mother for the fifth time.', caught: '“She called me a goose in front of the whole world,” says Serena. “Let’s see her play without it.”' },
+      { n: 'Mr. Abernathy', r: 'The violin collector', why: 'He has tried to buy it twelve times. She said no twelve times.', clear: 'Mr. Abernathy was writing offer number thirteen. He made a guest check the spelling.', caught: '“I asked nicely twelve times,” says Mr. Abernathy. “Twelve is a lot of times.”' },
+      { n: 'Dr. Sorrel', r: 'Her doctor', why: 'He bought a boat that he can’t pay for.', clear: 'Dr. Sorrel was helping a guest who had a cough drop stuck to his forehead.', caught: '“Do you know what a boat costs?” says Dr. Sorrel. “I didn’t either, until I bought one.”' },
+      { n: 'Chef Bruno', r: 'The cook', why: 'Her practicing has ruined forty of his soufflés.', clear: 'Chef Bruno was guarding a soufflé. Two waiters say he didn’t even blink.', caught: '“Forty soufflés!” says Chef Bruno. “Every time she hits a high note, another one falls flat.”' },
+      { n: 'Posy Finch', r: 'The student', why: 'Lucinda promised her the violin, then changed her mind.', clear: 'Posy was handing out programs at the front door. Every guest remembers her.', caught: '“She promised it to me,” says Posy. “Then she said I wasn’t ready. I’ve been ready for years.”' }],
+    places: [
+      { n: 'library', clear: 'The library is so quiet that you can hear a page turn. Nobody heard a thing.' }, { n: 'gym', clear: 'The gym door has been frozen shut since Tuesday.' },
+      { n: 'dining room', clear: 'The dining room is set for fifty guests, and not one fork is out of place.' }, { n: 'varnish room', clear: 'The varnish room floor is covered in fresh, sticky varnish. Nobody is stuck to it.' },
+      { n: 'music room', clear: 'The music room is the first place everybody looked. All they found was a tuba.' }, { n: 'art studio', clear: 'A painter was working in the art studio all evening, and nobody came in.' }],
+    clues: [
+      { n: 'calculator', a: 'a calculator', clear: 'The calculator belongs to the piano player, who has some very long rests to count.' }, { n: 'protractor', a: 'a protractor', clear: 'The protractor is for opening the piano lid to exactly 45 degrees.' },
+      { n: 'whistle', a: 'a whistle', clear: 'The whistle belongs to the ticket taker, who takes the job very seriously.' }, { n: 'paintbrush', a: 'a paintbrush', clear: 'The paintbrush is for dusting between the strings of the harp.' },
+      { n: 'sticky note', a: 'a sticky note', clear: 'The sticky note says “Buy more strings.” It has been there since spring.' }, { n: 'glitter', a: 'a trail of glitter', clear: 'The glitter came off the opera singer’s dress. It will never be gone.' }],
+    turn: 'Lucinda hasn’t asked about the violin once. She only asked if anybody touched the dusty old one hanging in the hallway.',
+    extras: ['The tuba player says he isn’t surprised. He is never surprised.', 'Lucinda has practiced the same four notes since breakfast.', 'One guest came all this way by dogsled. The dogs would like seats too.', 'The front row has started humming to pass the time.', 'The concert program has a typing mistake. It says “Bell Hall, home of the violent.”', 'Everyone agrees that the goose comment went too far.'],
+    twist: ['Lucinda looks at the violin and shrugs. “Oh, that one. I borrowed it from a school in 1961 and forgot to give it back. It’s worth forty dollars.”',
+      'She walks into the hallway and takes down the dusty old violin that everyone has been hanging their coats next to. “This is the one worth four million.”',
+      '“You all believed the price,” she says. “Only the detective checked.” Then she plays, and nobody coughs even once.']
+  },
+  {
+    name: 'The Toymaker’s Robot', loot: 'Pip the robot', tag: 'Pip', blurb: 'A clever little robot disappears the night before it goes to a museum.',
+    heads: ['Who took Pip?', 'Where is Pip hidden?', 'What did they drop?'],
+    art: ['....RR....', '....gg....', '.gggggggg.', '.gLLggLLg.', '.gLKggKLg.', '.gggggggg.', '.ggKKKKgg.', '...gggg...', '.BBBBBBBB.', 'g.BYBBRB.g', '..BBBBBB..'],
+    intro: ['Barnaby Quill has made ten thousand toys, but only one that can think. Pip is a small robot who tells jokes and is very good at checkers.',
+      'Tomorrow a museum will pay Barnaby a fortune and put Pip in a glass case forever. Tonight there is a goodbye party at Quill House.',
+      'At 10:00 Barnaby pulls the cover off Pip’s table. There is nothing under it but one loose screw.',
+      'You’re the detective. Each problem you solve checks out one part of the story.'],
+    suspects: [
+      { n: 'Coach Dunn', r: 'The neighbor', why: 'He wants a robot to pitch for his baseball team.', clear: 'Coach Dunn was showing the guests 212 photos of his team. They all wish he had been somewhere else.', caught: '“I was going to teach him to pitch,” says Coach Dunn. “Then he asked me for help, and I forgot all about baseball.”' },
+      { n: 'Marisol Quill', r: 'The daughter', why: 'She wants to sell everything and move to the beach.', clear: 'Marisol was on a video call, looking at beach houses. The seller remembers her.', caught: '“I wanted to sell the shop, not Pip,” says Marisol. “He asked me for help. What was I supposed to say?”' },
+      { n: 'Mr. Whitlock', r: 'The museum man', why: 'He would do anything to get Pip into his museum early.', clear: 'Mr. Whitlock was measuring the front door to see if his glass case would fit. It won’t.', caught: '“I have locked up a thousand beautiful things,” says Mr. Whitlock. “This was the first one that asked me not to.”' },
+      { n: 'Dr. Krill', r: 'The rival inventor', why: 'His own robot only knows how to fall over.', clear: 'Dr. Krill was in the driveway, picking up his own robot. It had fallen over again.', caught: '“I came here to copy him,” says Dr. Krill. “Then he said please. My robot has never said please.”' },
+      { n: 'Chef Pascal', r: 'The cook', why: 'Pip told everybody that his soup needed salt.', clear: 'Chef Pascal was asking every guest about his soup. They all said it needed salt.', caught: '“He was right about the soup,” says Chef Pascal. “So when he asked me for help, I listened.”' },
+      { n: 'Wren Tully', r: 'The apprentice', why: 'She built half of Pip and got none of the credit.', clear: 'Wren was fixing the doorbell. Four guests were stuck outside until she finished.', caught: '“I built his voice,” says Wren. “I couldn’t ignore it when he asked me for help.”' }],
+    places: [
+      { n: 'library', clear: 'The library door squeaks like a mouse, and nobody heard a squeak.' }, { n: 'gym', clear: 'The gym is packed with bouncy balls. If anyone had opened the door, you would know.' },
+      { n: 'snack room', clear: 'The snack room had a line out the door all night.' }, { n: 'robot lab', clear: 'The robot lab needs a password, and Barnaby forgot it in March.' },
+      { n: 'music room', clear: 'The music room is full of wind-up monkeys with cymbals. It was quiet all night.' }, { n: 'paint room', clear: 'Everything in the paint room is covered in wet blue paint, and nobody at the party is blue.' }],
+    clues: [
+      { n: 'calculator', a: 'a calculator', clear: 'The calculator is Barnaby’s. He uses it to count his toys, and he’s up to 9,994.' }, { n: 'protractor', a: 'a protractor', clear: 'The protractor is the steering wheel of a toy pirate ship.' },
+      { n: 'whistle', a: 'a whistle', clear: 'The whistle fell off a toy train.' }, { n: 'paintbrush', a: 'a paintbrush', clear: 'The paintbrush is for painting eyebrows on dolls.' },
+      { n: 'sticky note', a: 'a sticky note', clear: 'The sticky note says “Do not press the red button.” Somebody already did.' }, { n: 'glitter', a: 'a trail of glitter', clear: 'The glitter came from the unicorn shelf. It always does.' }],
+    turn: 'There are tiny footprints in the dust, leading away from the table. Nobody carried Pip. Pip walked.',
+    extras: ['A toy duck has been following you for ten minutes.', 'Barnaby keeps looking at the empty table and sighing.', 'The checkers board is still set up. It’s your move.', 'Every clock in Quill House is also a bird.', 'Somebody wound up all the toy soldiers. They are marching into a wall.', 'A guest asked a doll for directions, and the doll was wrong.'],
+    twist: ['Pip’s eyes light up. “Please don’t be angry,” he says. “I wasn’t stolen. I ran away. I asked everybody at the party to hide me, and only one person said yes.”',
+      'Barnaby is quiet for a long time. Then he tears the museum papers into very small pieces.',
+      'Pip rolls over to you. “You explained every step,” he says. “I like that. Do you play checkers?”']
+  },
+  {
+    name: 'The Crimson Comet', loot: 'the giant ruby', tag: 'Ruby', blurb: 'A private train, a dark tunnel, and a ruby the size of a plum.',
+    heads: ['Who took it?', 'Where is it hidden?', 'What did the thief drop?'],
+    art: ['..........', '..RRRRRR..', '.RPPRRRRR.', 'RRPRRRRRRR', 'RRRRRRRRRR', '.RRRRRRRR.', '..RRRRRR..', '...RRRR...', '....RR....', '..........', '..........'],
+    intro: ['Cordelia Vance owns a private train and a ruby the size of a plum. It’s called the Crimson Comet, and tonight she is showing it to a few guests.',
+      'At 11:15 the train goes into a tunnel, and everything turns black. Forty seconds later, the light comes back.',
+      'The glass case is open, and the ruby is gone. The train never stopped, so the thief is still on board.',
+      'You’re the detective. Each problem you solve checks out one part of the story.'],
+    suspects: [
+      { n: 'Ace Calloway', r: 'The retired ballplayer', why: 'He spent all his money on a giant statue of himself.', clear: 'Ace was stuck in the tiny train bathroom. The conductor had to unscrew the door.', caught: '“The statue people want their money,” says Ace. “And it doesn’t even look like me.”' },
+      { n: 'Lady Isolde', r: 'The old friend', why: 'She says the ruby was taken from her family long ago.', clear: 'Lady Isolde was asleep with her eyes open. The guest next to her found it very upsetting.', caught: '“That ruby belonged to my grandmother,” says Lady Isolde. “I was taking it home.”' },
+      { n: 'Mr. Boone', r: 'The insurance man', why: 'He knows what the ruby is worth, and he quits his job tomorrow.', clear: 'Mr. Boone was filling out a form about filling out forms. Two people had to sign it.', caught: '“I’ve insured other people’s treasures for thirty years,” says Mr. Boone. “I wanted one of my own.”' },
+      { n: 'Dr. Lindqvist', r: 'The gem scientist', why: 'He wants to cut the ruby in half to see what’s inside.', clear: 'Dr. Lindqvist was giving a talk about pebbles. He didn’t notice the tunnel and never stopped talking.', caught: '“Science needed it!” says Dr. Lindqvist. “I only wanted one small slice.”' },
+      { n: 'Chef Dupree', r: 'The train cook', why: 'He hasn’t been paid since June.', clear: 'Chef Dupree was holding up a wobbly tower of 90 teacups. Not one of them broke.', caught: '“Six months without a paycheck,” says Chef Dupree. “I thought of it as overtime.”' },
+      { n: 'Tess Hollis', r: 'The reporter', why: 'She needs a big story, or she’ll lose her job.', clear: 'Tess was typing in the dark. Everybody near her heard the keys the whole time.', caught: '“I needed a front-page story,” says Tess. “So I made one.”' }],
+    places: [
+      { n: 'library car', clear: 'The library car is locked, and the only key is on the conductor’s belt.' }, { n: 'gym car', clear: 'A man was running in place in the gym car the whole time. He saw nobody, and he’s very tired.' },
+      { n: 'dining car', clear: 'The dining car was full. Somebody would have seen it.' }, { n: 'lab car', clear: 'The lab car has a scale built into its floor. Nobody stepped on it.' },
+      { n: 'music car', clear: 'The music car has a squeaky door, and the piano player hates squeaks. He heard nothing.' }, { n: 'art car', clear: 'The art car has a guard dog. He’s asleep now, but he wasn’t then.' }],
+    clues: [
+      { n: 'calculator', a: 'a calculator', clear: 'The calculator belongs to the conductor, who likes to be exactly on time.' }, { n: 'protractor', a: 'a protractor', clear: 'The protractor is for measuring how far the train leans. Today it’s 2 degrees.' },
+      { n: 'whistle', a: 'a whistle', clear: 'The whistle is the conductor’s spare. He carries six.' }, { n: 'paintbrush', a: 'a paintbrush', clear: 'The paintbrush is for touching up the gold letters on the train.' },
+      { n: 'sticky note', a: 'a sticky note', clear: 'The sticky note says “Watch your step.” It fell off the step.' }, { n: 'glitter', a: 'a trail of glitter', clear: 'The glitter is left over from last week’s party. It was for somebody’s dog.' }],
+    turn: 'Cordelia’s desk is stuffed with unpaid bills. For somebody with a ruby that big, she owes a lot of money.',
+    extras: ['The train is four minutes late, and the conductor may cry.', 'Somebody has been stealing the tiny soaps, but that’s another case.', 'Cordelia seems calm for a person who just lost a ruby.', 'The teacups are rattling in time with the wheels.', 'A cow watched the train go by. It isn’t talking.', 'There is one more tunnel ahead. Everyone is holding on to their hats.'],
+    twist: ['You hold the ruby up to the light. There’s a round air bubble inside it, and that means only one thing. It’s glass.',
+      'You check the dates. Cordelia sold the real ruby two years ago. Last month she insured the fake one for ten million dollars and hoped that somebody would steal it.',
+      '“Nobody ever checks the numbers,” says Cordelia. You close your notebook. “I do.” At the next station, the police take two people off the train.']
+  },
+  {
+    name: 'The Cat Who Owned a Hotel', loot: 'the diamond collar', tag: 'Collar', blurb: 'The richest cat in the world walks into the lobby without her diamonds.',
+    heads: ['Who took it?', 'Where is it hidden?', 'What did the thief drop?'],
+    art: ['..........', '..VVVVVV..', '.V......V.', 'V........V', 'V........V', 'V........V', '.V......V.', '..VVBBVV..', '...BWWB...', '...BLLB...', '....BB....'],
+    intro: ['When Augustus Fairweather died, he left the Grand Fairweather Hotel to the one he loved most, a fluffy white cat named Duchess.',
+      'Duchess wears a diamond collar and sleeps in the best room. The staff bring her salmon on a silver tray.',
+      'This morning she walked into the lobby with no collar on. The doorman says that nobody left the building all night.',
+      'You’re the detective. Each problem you solve checks out one part of the story.'],
+    suspects: [
+      { n: 'Buck Fairweather', r: 'The grandson', why: 'The cat got the hotel. All he got was a hat.', clear: 'Buck fell asleep in the elevator. It went up and down all night, and so did he.', caught: '“A hat!” says Buck. “The cat got a hotel, and I got a hat!”' },
+      { n: 'Ramona Cruz', r: 'The hotel manager', why: 'She has to salute the cat every morning.', clear: 'Ramona was at the front desk with a guest who wanted a softer pillow. He tried nineteen.', caught: '“I have two college degrees,” says Ramona, “and my boss is a cat.”' },
+      { n: 'Mr. Pemberton', r: 'The cat’s lawyer', why: 'He is allergic to cats, and his only client is one.', clear: 'Mr. Pemberton was in bed, sneezing. The whole third floor heard him.', caught: '“My only client is a cat,” says Mr. Pemberton. “She has never paid a single bill.”' },
+      { n: 'Dr. Moss', r: 'The cat’s doctor', why: 'Duchess bit him nine times last year.', clear: 'Dr. Moss was with the hotel nurse, getting a bandage. That makes ten.', caught: '“Nine bites!” says Dr. Moss. “That collar would barely pay for the bandages.”' },
+      { n: 'Chef Laurent', r: 'The hotel cook', why: 'He once cooked for a king. Now he cooks for a cat.', clear: 'Chef Laurent was on the phone all night, arguing about the price of salmon.', caught: '“I cooked for a king,” says Chef Laurent. “Now I cut up fish for somebody who licks her own feet.”' },
+      { n: 'Ivy Lark', r: 'The cat sitter', why: 'The cat’s pillow cost more than she makes in a year.', clear: 'Ivy was reading bedtime stories to the guests’ children. They asked for eleven more.', caught: '“That collar costs more than my house,” says Ivy, “and she tries to eat it.”' }],
+    places: [
+      { n: 'library', clear: 'The library was locked for cleaning, and the cleaner never left.' }, { n: 'gym', clear: 'The gym has a camera. All it recorded was a man dancing alone.' },
+      { n: 'breakfast room', clear: 'Forty hungry guests have been through the breakfast room. They found every last crumb, but no collar.' }, { n: 'perfume shop', clear: 'Anyone who steps into the perfume shop smells like roses for a week. Nobody does.' },
+      { n: 'piano lounge', clear: 'The piano lounge was full of singing guests until sunrise.' }, { n: 'art gallery', clear: 'The art gallery has an alarm on every wall. It was a quiet night.' }],
+    clues: [
+      { n: 'calculator', a: 'a calculator', clear: 'The calculator belongs to a guest who was checking the bill. The bill was wrong.' }, { n: 'protractor', a: 'a protractor', clear: 'The protractor belongs to the maid, who folds towels into swans with perfect angles.' },
+      { n: 'whistle', a: 'a whistle', clear: 'The whistle is the doorman’s. He uses it to call taxis.' }, { n: 'paintbrush', a: 'a paintbrush', clear: 'The paintbrush is for the cat’s nail polish. Yes, really.' },
+      { n: 'sticky note', a: 'a sticky note', clear: 'The sticky note says “Do not disturb.” It fell off the cat.' }, { n: 'glitter', a: 'a trail of glitter', clear: 'The glitter is from the cat’s birthday party. There was a band.' }],
+    turn: 'A maid saw Duchess in the laundry room at midnight. A guard saw Duchess asleep in bed at midnight. They’re both telling the truth.',
+    extras: ['The cat has her own elevator button. It’s very low.', 'There is a painting of Duchess in every hallway. In some of them, her eyes are a different color.', 'The guests are not allowed to sit in the cat’s chair. The cat has nine chairs.', 'Someone ordered 300 cans of tuna to room 12.', 'The cat’s calendar is full until spring.', 'The laundry room is missing one warm towel every single day.'],
+    twist: ['You’re about to put the collar back on the cat when a second white cat strolls into the lobby. She looks exactly like the first one.',
+      'Four tiny words are written inside the collar: “Duchess has blue eyes.” Only the second cat does. She is the real Duchess, and she has been sleeping in the laundry room for a year, because it’s warm in there.',
+      'The cat in the best room, with the salmon and the silver tray, is a stray named Kevin. He looks at you. He looks at the salmon. He keeps eating.']
+  },
+  {
+    name: 'The Clock That Stopped', loot: 'the golden clock hand', tag: 'Clock hand', blurb: 'A family is about to lose its house, and someone has robbed the clock tower.',
+    heads: ['Who took it?', 'Where is it hidden?', 'What did the thief drop?'],
+    art: ['..dddddd..', '.dWWWYWWd.', 'dWWWWYWWWd', 'dWWWWYWWWd', 'dWWWWYWWWd', 'dWWWWKWWWd', 'dWWWWWWWWd', 'dWWWWWWWWd', '.dWWWWWWd.', '..dddddd..', '..........'],
+    intro: ['Thorne Hall has the biggest clock in the country. Octavia Thorne has wound it by hand every day for fifty years.',
+      'An old family paper says that when the clock strikes noon tomorrow, the house goes to her cousin Percival. He wants to turn it into a parking lot.',
+      'Tonight there is one last dinner. At midnight the clock doesn’t ring. Someone has climbed the tower and taken its golden minute hand.',
+      'You’re the detective. Each problem you solve checks out one part of the story.'],
+    suspects: [
+      { n: 'Gus Thorne', r: 'The nephew', why: 'He just crashed his third race car and needs money.', clear: 'Gus was in the driveway, explaining car number four to a tow truck driver.', caught: '“It’s solid gold!” says Gus. “Do you know how many race cars that is? Two!”' },
+      { n: 'Beatrice Thorne', r: 'The sister', why: 'The clock has woken her up every hour for fifty years.', clear: 'Beatrice was asleep in three pairs of earmuffs. The maid checked on her twice.', caught: '“Fifty years of bong, bong, bong,” says Beatrice. “I wanted one good night’s sleep.”' },
+      { n: 'Professor Lowe', r: 'The clock expert', why: 'He wrote nine books about the clock but was never allowed to touch it.', clear: 'Professor Lowe was giving a speech about clocks. It lasted three hours, and nobody could get away.', caught: '“I wrote nine books about it,” says Professor Lowe, “and she never let me touch it once.”' },
+      { n: 'Dr. Harrow', r: 'The family dentist', why: 'He has always said that gold belongs in teeth.', clear: 'Dr. Harrow was pulling a tooth for the piano tuner. They both remember it well.', caught: '“Do you know how many teeth I could fill with that?” says Dr. Harrow. “All of them!”' },
+      { n: 'Chef Osgood', r: 'The cook', why: 'The clock runs fast, so everyone says his dinners are late.', clear: 'Chef Osgood was serving dessert to twenty people. It was late.', caught: '“My dinners were never late,” says Chef Osgood. “That clock is four minutes fast!”' },
+      { n: 'Clementine Ray', r: 'The gardener', why: 'She wants something golden to hold up her prize roses.', clear: 'Clementine was chasing a rabbit out of her roses. Half the guests were cheering for the rabbit.', caught: '“It was the perfect size to hold up my roses,” says Clementine. “They deserve gold.”' }],
+    places: [
+      { n: 'library', clear: 'Every board in the library floor creaks. Nobody heard a creak.' }, { n: 'gym', clear: 'The gym has been locked since somebody got stuck in the rowing machine.' },
+      { n: 'dining hall', clear: 'The dining hall was packed, and nobody carried in anything but pudding.' }, { n: 'clock lab', clear: 'The clock lab holds 300 cuckoo clocks, and they go off if you breathe on them. They were silent.' },
+      { n: 'music room', clear: 'The music room was in use. Somebody is learning the bagpipes.' }, { n: 'art room', clear: 'Percival was napping in the art room, and he wakes up if you whisper.' }],
+    clues: [
+      { n: 'calculator', a: 'a calculator', clear: 'The calculator is Percival’s. He’s been counting parking spaces.' }, { n: 'protractor', a: 'a protractor', clear: 'The protractor is Octavia’s. At 3:00 the hands should make a 90 degree angle, and she likes to check.' },
+      { n: 'whistle', a: 'a whistle', clear: 'The whistle is for calling the dogs. There are nine of them, and none of them listen.' }, { n: 'paintbrush', a: 'a paintbrush', clear: 'The paintbrush is for touching up the numbers on the clock.' },
+      { n: 'sticky note', a: 'a sticky note', clear: 'The sticky note says “Wind the clock.” It has been there for fifty years.' }, { n: 'glitter', a: 'a trail of glitter', clear: 'The glitter came off the party invitations. Octavia made them herself.' }],
+    turn: 'You read the old family paper again, slowly. It doesn’t just say “noon.” It says “when the clock strikes noon.”',
+    extras: ['Percival has already picked out the parking lot’s color. It’s gray.', 'It’s strange how loud a house is when the clock is quiet.', 'Octavia still went up the tower to wind the clock. She says it’s a habit.', 'There are 212 steps up to the clock. You counted.', 'One of the nine dogs is wearing a tie. Nobody will say why.', 'A pigeon lives behind the number 6. It’s glad about all this.'],
+    twist: ['Percival grins. “Too bad. The house is still mine at noon tomorrow.” You hold up the old paper. “No. It’s yours when the clock strikes noon.”',
+      'Everyone looks up at the tower. A clock with no minute hand can’t strike noon. Not tomorrow, and not ever.',
+      'Octavia takes the golden hand, smiles at the thief, and hangs it over the fireplace. “Dinner is at seven,” she says. “Or whenever we feel like it.”']
+  }
+];
+/* S.story: a story's number, 0 for the first version of the puzzle with no story, or not set for "Surprise me", where the worksheet code picks. */
+const storyPick = () => S.story == null ? 1 + S.code % STORIES.length : STORIES[S.story - 1] ? S.story : 0;
+const storyAt = t => storyPick() ? STORIES[(storyPick() - 1 + t) % STORIES.length] : null; // a long set makes several cases, each with the next story
+const storyEnd = (st, w, p, c) => ['You find ' + st.loot + ' hidden in the ' + st.places[p].n + ', next to ' + st.clues[c].a + ' that belongs to ' + st.suspects[w].n + '.', st.suspects[w].caught].concat(st.twist);
+const spriteSVG = rows => '<svg viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges" aria-hidden="true">' + rows.map((row, y) => [...row].map((ch, x) => SPRITE_PAL[ch] ? '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + SPRITE_PAL[ch] + '"/>' : '').join('')).join('') + '</svg>';
+const storyLists = st => [st.suspects, st.places, st.clues];
+/* The story lines a right answer to problem i uncovers, given how many problems are solved by then. */
+function storyLines(i, solved) {
+  const st = P.story, n = P.items.length, out = P.outBy.filter(o => o[2] === i).map(o => storyLists(st)[o[0]][o[1]].clear);
+  if (!out.length) { const free = P.items.map((_, k) => k).filter(k => !P.outBy.some(o => o[2] === k)), x = st.extras[free.indexOf(i)]; if (x) out.push(x); }
+  return { lines: out, turn: n > 1 && solved === Math.ceil(n / 2) ? st.turn : '' };
+}
+function storyBoard() {
+  const st = P.story, order = [...P.solved], out = new Set(P.outBy.filter(o => P.solved.has(o[2])).map(o => o[0] + ':' + o[1])), all = order.length === P.items.length;
+  const tell = k => { const x = storyLines(order[k], k + 1); return x.lines.map(l => '<p>' + esc(l) + '</p>').join('') + (x.turn ? '<p class="turn"><b>Wait a minute.</b> ' + esc(x.turn) + '</p>' : ''); };
+  const mark = (g, k) => out.has(g + ':' + k) ? ' out' : all && P.answer[g] === k ? ' it' : '', said = (g, k) => out.has(g + ':' + k) ? '<span class="sr">, ruled out</span>' : '';
+  const open = [...document.querySelectorAll('#pboard details')].map(d => d.open), last = order.length ? tell(order.length - 1) : '';
+  const small = (g, L, art) => '<h4>' + st.heads[g] + '</h4><ul class="scards' + (g === 1 ? ' where' : '') + '">' + L.map((x, k) => '<li class="scard' + mark(g, k) + '">' + spriteSVG(art[k]) + '<b>' + esc(cap(x.n)) + said(g, k) + '</b></li>').join('') + '</ul>';
+  $('#pboard').innerHTML = '<div class="case story"><p class="ecap">' + esc(st.name) + '</p>' +
+    (order.length ? '<div class="snote"><h4>Your notebook</h4>' + (last || '<p>That checks out. Keep going, detective.</p>') + '</div>' : '') +
+    '<h4>' + st.heads[0] + '</h4><ul class="scards who">' + st.suspects.map((x, k) => '<li class="scard' + mark(0, k) + '">' + spriteSVG(SUSPECT_ART[k]) + '<div><b>' + esc(x.n) + said(0, k) + '</b><i>' + esc(x.r) + '</i><span>' + esc(x.why) + '</span></div></li>').join('') + '</ul>' +
+    small(1, st.places, PLACE_ART) + small(2, st.clues, CLUE_ART) +
+    '<details><summary>Read the story again</summary>' + st.intro.map(x => '<p>' + esc(x) + '</p>').join('') + '</details>' +
+    (order.length > 1 ? '<details><summary>Everything you’ve found out</summary>' + order.map((_, k) => tell(k)).join('') + '</details>' : '') + '</div>';
+  document.querySelectorAll('#pboard details').forEach((d, k) => { d.open = !!open[k]; });
+}
 const cellName = (i, cols) => String.fromCharCode(65 + Math.floor(i / cols)) + (i % cols + 1);
 Object.assign(XK, {
   ship: {
@@ -3327,21 +3539,23 @@ Object.assign(XK, {
     doneTitle: 'Fleet sunk!', doneMsg: () => 'You found all ' + P.ships.length + ' ships.'
   },
   case: {
-    sub: 'Someone took the class trophy! Each right answer rules out a suspect, a place, or a clue.',
-    desc: uses => 'A mystery: who took the class trophy, where, and what did they leave behind? Each right answer crosses off a suspect, place, or clue. Solve every problem to crack the case.' + uses,
+    get sub() { return P && P.story ? 'Someone took ' + P.story.loot + '! Each right answer rules out a suspect, a place, or a clue.' : 'Someone took the class trophy! Each right answer rules out a suspect, a place, or a clue.'; },
+    desc: uses => storyPick() ? 'Students read a short backstory, meet six suspects with motives, and solve problems to check their stories. Each right answer rules out a suspect, place, or clue and tells a little more of the story. The ending reveals the thief, and a twist.' + uses : 'A mystery: who took the class trophy, where, and what did they leave behind? Each right answer crosses off a suspect, place, or clue. Solve every problem to crack the case.' + uses,
     label: (i, n) => 'Clue ' + (i + 1) + ' of ' + n, prog: 'clues found', html: true,
     build() {
       const r = G.rng((P.code ^ 0xc10e5) >>> 0), pick = [r.int(0, 5), r.int(0, 5), r.int(0, 5)], lists = [SUSPECTS, PLACES, CLUES], n = P.items.length;
       P.answer = pick; const outs = r.shuffle([].concat(...lists.map((L, g) => L.map((_, k) => [g, k]).filter(([, k]) => k !== pick[g]))));
-      P.outBy = outs.map((o, k) => [o[0], o[1], Math.floor(k * Math.min(n, outs.length) / outs.length)]);
+      P.outBy = outs.map((o, k) => [o[0], o[1], P.story ? Math.ceil((k + 1) * n / outs.length) - 1 : Math.floor(k * Math.min(n, outs.length) / outs.length)]);
     },
+    intro: () => P.story && !P.begun && !P.solved.size ? '<div class="sintro"><p class="qhead">' + esc(P.story.name) + '</p>' + P.story.intro.map(x => '<p>' + esc(x) + '</p>').join('') + '<button type="button" class="btn primary" id="pbegin">Start the investigation</button></div>' : '',
     update() {
+      if (P.story) { storyBoard(); return; }
       const out = new Set(P.outBy.filter(o => P.solved.has(o[2])).map(o => o[0] + ':' + o[1])), all = P.solved.size === P.items.length;
       $('#pboard').innerHTML = '<div class="case"><p class="ecap">Case file: the missing trophy</p><div class="ccols">' + [['Who', SUSPECTS], ['Where', PLACES], ['Clue left behind', CLUES]].map(([h, L], g) =>
         '<div><h4>' + h + '</h4><ul>' + L.map((x, k) => '<li class="' + (out.has(g + ':' + k) ? 'out' : all && P.answer[g] === k ? 'it' : '') + '">' + esc(g === 0 ? x : cap(x)) + '</li>').join('') + '</ul></div>').join('') + '</div></div>';
     },
-    note: i => { const o = P.outBy.filter(x => x[2] === i).map(x => [SUSPECTS, PLACES, CLUES][x[0]][x[1]]); return o.length ? 'Ruled out: ' + o.join(', ') + '.' : 'Good work, detective.'; },
-    doneTitle: 'Case closed!', doneMsg: () => 'It was <b>' + esc(SUSPECTS[P.answer[0]]) + '</b> in the <b>' + esc(PLACES[P.answer[1]]) + '</b>, who left behind a <b>' + esc(CLUES[P.answer[2]]) + '</b>.'
+    note: i => { if (P.story) return 'Check your notebook.'; const o = P.outBy.filter(x => x[2] === i).map(x => [SUSPECTS, PLACES, CLUES][x[0]][x[1]]); return o.length ? 'Ruled out: ' + o.join(', ') + '.' : 'Good work, detective.'; },
+    doneTitle: 'Case closed!', doneMsg: () => P.story ? storyEnd(P.story, ...P.answer).map(esc).join('</p><p>') + '</p><p>' : 'It was <b>' + esc(SUSPECTS[P.answer[0]]) + '</b> in the <b>' + esc(PLACES[P.answer[1]]) + '</b>, who left behind a <b>' + esc(CLUES[P.answer[2]]) + '</b>.'
   },
   tug: {
     sub: 'Two teams take turns. Every right answer on the first try pulls the rope one step toward that team.',
@@ -3420,7 +3634,8 @@ function specFor(v) {
   let mask = 0; topicIds().forEach((id, i) => { if (sel().includes(id)) mask += 2 ** i; });
   const base = G.worksheet(selected(), S.n, S.d, S.code, S.mixed, v);
   const sw = probs(v).map((p, i) => base[i] && p.seed !== base[i].seed ? i.toString(36) + 'X' + p.seed.toString(36) : '').filter(Boolean).join('Y');
-  return ['play', FMT[S.ptype] || 'p1', S.district, S.course, mask.toString(36), S.n.toString(36), String(S.d) + (S.mixed ? 1 : 0), S.code.toString(36), v, S.ptype === 'art' ? String(S.art) : pic].concat(sw ? [sw] : []).join('-');
+  const story = S.ptype === 'case' ? storyPick() : 0;
+  return ['play', story ? 'c2' : FMT[S.ptype] || 'p1', S.district, S.course, mask.toString(36), S.n.toString(36), String(S.d) + (S.mixed ? 1 : 0), S.code.toString(36), v, story ? String(story) : S.ptype === 'art' ? String(S.art) : pic].concat(sw ? [sw] : []).join('-');
 }
 function parseSpec(h) {
   const p = String(h || '').replace(/^#/, '').split('-');
@@ -3451,12 +3666,13 @@ function parseSpec(h) {
   if (!chosen.length || !(n > 0) || !(d >= 1 && d <= 3) || !(code >= 0)) return null;
   const list = G.worksheet(chosen, n, d, code, mixed, v);
   if (sw) sw.split('Y').forEach(x => { const [i36, s36] = x.split('X'), i = parseInt(i36, 36), sd = parseInt(s36, 36); if (list[i] && sd >= 0) list[i] = G.make(list[i].id, sd, d, G.genVer(code)); });
+  const story = p[1] === 'c2' ? STORIES[+pic - 1] : null; if (p[1] === 'c2' && !story) return null;
   const names = chosen.map(id => cobj.units.flatMap(u => u.g).find(g => g[0] === id)[1]);
   const kind = KIND[p[1]], picKind = kind === 'mystery' || kind === 'portrait';
   if (kind === 'portrait') list.length = Math.min(list.length, 30);
   const art = kind === 'art' ? ART[+pic] || ART[0] : null;
   if (art) list.length = artUse(list.length, art.pts.length);
-  return { key: p.join('-'), kind, d, code, probs: list, art, selfie: picKind && pic === 's', pic: picKind ? picOf(pic) : null, about: cobj.name + ' · ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.join(', ')) };
+  return { key: p.join('-'), kind, d, code, probs: list, art, story, selfie: picKind && pic === 's', pic: picKind ? picOf(pic) : null, about: cobj.name + ' · ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.join(', ')) };
 }
 const doneCode = (key, name) => (G.strHash(key + '|' + name.trim().toLowerCase().replace(/\s+/g, ' ')) % 60466176).toString(36).toUpperCase().padStart(5, '0');
 const linkFor = spec => HOST ? HOST.url + '?p=' + encodeURIComponent(spec) : (framed ? ARTIFACT_URL : location.href.split('#')[0]) + '#' + spec;
@@ -3519,6 +3735,10 @@ function renderPuzzlePanel() {
   const pics = t === 'art' ? ART.map((a, i) => [String(i), a, 'art']) : t === 'mystery' || t === 'portrait' ? PICS.map((p, i) => [String(i), p, 'pic']).concat(way === 'paper' ? [] : [['s', ICON, 'pic']]) : [];
   $('#pics').hidden = !pics.length || way === 'google';
   $('#pics').innerHTML = pics.map(([k, p, kind]) => '<button type="button" data-' + kind + '="' + k + '" aria-pressed="' + (String(kind === 'art' ? S.art : S.pic) === k) + '"><svg viewBox="' + (kind === 'art' ? '0 0 20 20' : '0 0 16 16') + '" aria-hidden="true">' + (kind === 'art' ? '<rect width="20" height="20" fill="#fff"/><polygon points="' + p.pts.map(q => q[0] + ',' + (20 - q[1])).join(' ') + '" fill="' + p.color + '" stroke="#1a1a1a" stroke-width=".6"/>' : picSVG(p)) + '</svg>' + esc(p.name) + '</button>').join('');
+  $('#pstoryrow').hidden = t !== 'case';
+  $('#pstory').innerHTML = [['', 'Surprise me', MYSTERY_ART]].concat(STORIES.map((x, i) => [i + 1, x.name, x.art]), [[0, way === 'paper' ? 'Homework (no story)' : 'Trophy (no story)', LOOT[0].a]]).map(([k, x, a]) => '<button type="button" data-story="' + k + '" aria-pressed="' + (k === '' ? S.story == null : S.story === k) + '">' + spriteSVG(a) + esc(x) + '</button>').join('');
+  const tale = storyAt(0);
+  $('#pstorynote').textContent = tale ? (S.story == null ? 'The worksheet code picks the story. This one is ' + tale.name + '. ' : '') + tale.blurb : '';
   const n = probs().length, ok = own || n > 0;
   const where = S.versions > 1 ? ' on Version ' + LET[S.view] : ' below', pl = k => k + ' problem' + (k === 1 ? '' : 's');
   const uses = n ? ' It uses the ' + pl(n) + where + '.' : ' Pick at least one topic first.';
@@ -3526,7 +3746,7 @@ function renderPuzzlePanel() {
   const artUses = !n ? ' Pick at least one topic first.' : n > nPts ? ' The ' + ART[S.art].name.toLowerCase() + ' has ' + nPts + ' points, so it uses the first ' + pl(nPts) + where + ', one per point.'
     : ' It uses the ' + pl(n) + where + (m === nPts ? ', one per point.' : ', and each right answer plots the next ' + (nPts % m ? 'few' : nPts / m) + ' points.');
   const portUses = !n ? ' Pick at least one topic first.' : ' It uses the ' + (n > 30 ? 'first 30' : pl(n)) + (n > 30 ? ' problems' : '') + where + ', one region per problem.';
-  $('#pdesc').textContent = way === 'google' ? (gk === 'form' ? GMODES.find(m => m[0] === t)[3] : SHEET_KINDS[t].desc) + ' Math is written as plain text, like x² and 3/4.' : way === 'paper' ? PAPER_DESC[t] : XK[t] ? XK[t].desc(uses, n) : {
+  $('#pdesc').textContent = way === 'google' ? (gk === 'form' ? GMODES.find(m => m[0] === t)[3] : SHEET_KINDS[t].desc) + ' Math is written as plain text, like x² and 3/4.' : way === 'paper' ? (t === 'case' && tale ? 'A mystery story to read, then problems to solve. Each answer crosses a card off the case file, and the three cards left over show who did it, where, and what they dropped. ' + (S.keyPage ? 'The ending is on its own page after the student pages, for you to read out loud.' : 'The ending comes with the answer key, which is turned off in Topics and settings.') : PAPER_DESC[t]) : XK[t] ? XK[t].desc(uses, n) : {
     mystery: 'Students click a numbered square and choose an answer. Each right answer lights up part of a hidden picture.' + uses,
     lock: 'Problems come in groups of four, one lock per group. Each answer choice carries a digit, and a right answer sets that dial. Open every lock to finish.' + uses,
     riddle: 'A riddle sits at the top with its punchline hidden. Each right answer fills in some of the punchline’s letters.' + uses,
@@ -3556,6 +3776,8 @@ $('#ppanel').addEventListener('click', e => {
   if (wb) { S.pway = wb.dataset.way; save(); renderPuzzlePanel(); return; }
   const pic = e.target.closest('[data-pic]'), pt = e.target.closest('[data-pt]'), pn = e.target.closest('[data-pn]'), art = e.target.closest('[data-art]'), src = e.target.closest('[data-psrc]');
   const fit = e.target.closest('[data-pfit]');
+  const tale = e.target.closest('[data-story]');
+  if (tale) { S.story = tale.dataset.story === '' ? null : +tale.dataset.story; save(); renderPuzzlePanel(); document.querySelector('[data-story="' + (S.story == null ? '' : S.story) + '"]').focus(); return; }
   if (fit) { pushHist(); S.n = +fit.dataset.pfit; $('#n').value = S.n; regen(); $('#pcover').focus(); return; }
   if (src) { S.psrc = src.dataset.psrc; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-psrc="' + S.psrc + '"]'); if (nb) nb.focus(); return; }
   if (art) { S.art = +art.dataset.art; save(); renderPuzzlePanel(); const nb = document.querySelector('[data-art="' + S.art + '"]'); if (nb) nb.focus(); }
@@ -3603,6 +3825,7 @@ const PAPER_CSS = '@page{size:8.5in 11in;margin:0}*{box-sizing:border-box}html,b
   '.red{color:#c0121f}h2{font:700 23px/1.1 "Cabin Sketch","Patrick Hand",cursive;margin:0}.slots{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end}.slots .w{display:flex;gap:7px;align-items:flex-end}.slots .pt{padding-bottom:13px;margin-left:-6px;font-size:22px;line-height:1}.sl{width:29px;text-align:center;font-size:12px;line-height:1.1}.sl i{display:block;height:29px;font:24px/29px "Patrick Hand";color:#c0121f}.panel{flex:none;padding:12px 14px}.center{display:flex;justify-content:center;gap:22px;align-items:center;flex:none}' +
   '.bank{display:flex;flex-wrap:wrap;gap:7px 18px}.bank span.e{display:inline-flex;gap:6px;align-items:center}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;flex:none}.card{padding:10px 12px;min-width:0}.card h2{text-align:center;padding-bottom:6px;margin-bottom:5px}.cd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;align-items:center;min-height:32px;padding:2px 6px}.cd>:last-child{margin-left:auto;min-width:0}' +
   '.mz{flex:1;min-height:0;display:grid;align-content:start}.rm{padding:8px 10px;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:center;font-size:19px}.dr{display:flex;align-items:center;justify-content:center;text-align:center;font-size:21px;min-width:0;line-height:1.05}.dr{min-height:42px}.dr>span{padding:4px 7px;min-width:0}.long .dr{font-size:17px}.long .rm{font-size:17px}.ex{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;font-size:16px;line-height:1.1}.ex svg{width:46px;height:44px;display:block;margin:2px auto 0}.strip{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.strip i{width:52px;height:34px;font-style:normal;text-align:center;line-height:34px;position:relative}.strip small{position:absolute;left:5px;top:3px;font-size:11px;line-height:1;color:#666}' +
+  '.tale{font-size:21px;line-height:1.32}.tale p{margin:0 0 12px}.tale p:last-child{margin:0}.sus{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}.sus>div{display:flex;gap:12px;align-items:center}.sus svg{flex:none;width:58px;filter:grayscale(1)}.sus b{font-size:20px}.flip{transform:rotate(180deg)}' +
   '.rules{margin:4px 0 0;padding-left:26px}.rules li{margin-bottom:3px}.sea{display:grid;gap:7px;flex:none;align-items:center;text-align:center}.sea b{font:700 18px "Cabin Sketch"}.cellx{display:flex;align-items:center;justify-content:center;padding:4px 6px;min-width:0;align-self:stretch;font-size:17px;line-height:1.1}.cellx>span{min-width:0}' +
   '.deck{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}.mc{border:1.5px dashed #777;margin:-.75px;padding:7px 10px;display:flex;flex-direction:column;min-width:0;min-height:0}.mc small{font-size:13px;color:#666;line-height:1}.mx{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0}.mx>*{max-width:100%}' +
   '.teams{display:flex;justify-content:space-between;flex:none}.teams>div{display:flex;align-items:center;gap:12px}.teams svg{width:92px;height:80px}.score{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.score span{width:96px;font-size:19px}.score i{width:36px;height:32px;line-height:32px;text-align:center;font-style:normal;color:#999}' +
@@ -3745,17 +3968,26 @@ function buildPaper(doc, kind) {
     const out = [], parts = pParts(pPad(fails(), 3), 12);
     parts.forEach((l, ci) => {
       const rr = G.rng((l[0].seed ^ 0xc10e5) >>> 0), part = parts.length > 1 ? ci + 1 : 0, uniq = pDistinct(l), list = uniq || l, n = list.length;
-      const size = [0, 1, 2].map(g => Math.ceil((n + 3 - g) / 3)), cols = [PETS, SPOTS, TRACES].map((L, g) => rr.shuffle(L).slice(0, size[g]).map(x => ({ x })));
+      const size = [0, 1, 2].map(g => Math.ceil((n + 3 - g) / 3)), st = storyAt(ci), nm = st ? st.name : name, cols = (st ? storyLists(st).map((L, g) => L.map(x => g ? cap(x.n) : x.n)) : [PETS, SPOTS, TRACES]).map((L, g) => rr.shuffle(L).slice(0, size[g]).map(x => ({ x })));
       cols.forEach(c => { rr.pick(c).guilty = true; }); rr.shuffle(cols.flat().filter(c => !c.guilty)).forEach((c, i) => { c.i = i; c.a = list[i].a; });
       if (uniq) { const taken = list.map(p => p.a); cols.flat().filter(c => c.guilty).forEach((c, k) => { for (let t = 0; !c.a && t < 60; t++) { const p = pMore(list[(t + k) % n], 50 + t), a = t < 30 ? G.choices(list[(t + k) % n]).opts.concat(p.a).find(a => !taken.some(b => pSame(a, b))) : p.a; if (a && !taken.some(b => pSame(a, b))) { c.a = a; taken.push(a); } } }); }
       const bank = uniq && cols.flat().every(c => c.a), flat = cols.flat(), who = i => flat.find(c => c.i === i), G3 = cols.map(c => c.find(x => x.guilty).x);
       out.push({ list, flat, bank });
-      const cards = key => el('cards', cols.map((c, g) => '<div class="card" data-k="box"><h2 data-k="u">' + ['Who did it?', 'Where?', 'Left behind'][g] + '</h2>' + c.map(x => '<div class="cd"' + (key ? ' data-k="' + (x.guilty ? 'rb' : 'x') + '"' : '') + '><span>' + x.x + '</span>' + (bank ? '<span>' + rich(x.a) + '</span>' : '') + '</div>').join('') + '</div>').join(''));
-      const end = key => el('panel ln', '<b>Case closed!</b>&nbsp; It was <i data-k="u" class="red">' + (key ? G3[0] : '') + '</i> in <i data-k="u" class="red">' + (key ? G3[1] : '') + '</i> who left <i data-k="u" class="red">' + (key ? G3[2] : '') + '</i>');
-      const b = page(bank ? 'Solve each problem. Find your answer in the case file and cross that card off. The three cards left over solve the mystery!' : 'Solve each problem and pick an answer. Cross off the card named next to it in the case file. The three cards left over solve the mystery!', { part });
+      const cards = key => el('cards', cols.map((c, g) => '<div class="card" data-k="box"><h2 data-k="u">' + (st ? st.heads : ['Who did it?', 'Where?', 'Left behind'])[g] + '</h2>' + c.map(x => '<div class="cd"' + (key ? ' data-k="' + (x.guilty ? 'rb' : 'x') + '"' : '') + '><span>' + x.x + '</span>' + (bank ? '<span>' + rich(x.a) + '</span>' : '') + '</div>').join('') + '</div>').join(''));
+      const end = key => st ? el('panel ln', '<b>Case closed!</b>&nbsp; Who: <i data-k="u" class="red">' + (key ? G3[0] : '') + '</i> Where: <i data-k="u" class="red">' + (key ? G3[1] : '') + '</i> Dropped: <i data-k="u" class="red">' + (key ? G3[2] : '') + '</i>') : el('panel ln', '<b>Case closed!</b>&nbsp; It was <i data-k="u" class="red">' + (key ? G3[0] : '') + '</i> in <i data-k="u" class="red">' + (key ? G3[1] : '') + '</i> who left <i data-k="u" class="red">' + (key ? G3[2] : '') + '</i>');
+      if (st) {
+        const s = page('Read the story, or listen while your teacher reads it. Then turn the page and solve the case!', { anon: 1, name: st.name }), inn = st.suspects.map((x, k) => [x, k]).filter(([x]) => cols[0].some(c => c.x === x.n));
+        s.appendChild(el('panel tale', st.intro.map(x => '<p>' + esc(x) + '</p>').join(''), 'box'));
+        s.appendChild(el('panel', '<h2 style="margin-bottom:8px">The suspects</h2><div class="sus">' + inn.map(([x, k]) => '<div>' + spriteSVG(SUSPECT_ART[k]) + '<div><b>' + esc(x.n) + '</b>, ' + esc(x.r.charAt(0).toLowerCase() + x.r.slice(1)) + '<br>' + esc(x.why) + '</div></div>').join('') + '</div>', 'box'));
+        s.appendChild(el('panel', '<b>Halfway there?</b> When you have solved half of the problems, turn this page upside down and read the secret note.', 'box'));
+        s.appendChild(el('panel flip', '<b>Secret note:</b> ' + esc(st.turn), 'box'));
+      }
+      const b = page(bank ? 'Solve each problem. Find your answer in the case file and cross that card off. The three cards left over solve the mystery!' : 'Solve each problem and pick an answer. Cross off the card named next to it in the case file. The three cards left over solve the mystery!', { part: st ? 0 : part, name: nm });
       b.appendChild(cards(0)); b.appendChild(end(0)); squeeze(b);
-      flow(b, list.map((p, i) => bank ? '<div>' + num(i) + ask(p) + '</div><div class="work"></div>' : optBox(p, i, choiceList(p, (() => { const w = rr.shuffle(flat.filter(c => c.i !== i)); return (k, ok) => ({ tok: ok ? who(i).x : w[k].x }); })()))), { part });
-      later(() => { const kb = page('Each right answer crosses off one card. The three left over solve the mystery.', { key: 1, part }); kb.appendChild(cards(1)); kb.appendChild(end(1)); squeeze(kb); flow(kb, list.map((p, i) => keyLine(p, i, 'cross off ' + who(i).x)), { key: 1, part }); });
+      flow(b, list.map((p, i) => bank ? '<div>' + num(i) + ask(p) + '</div><div class="work"></div>' : optBox(p, i, choiceList(p, (() => { const w = rr.shuffle(flat.filter(c => c.i !== i)); return (k, ok) => ({ tok: ok ? who(i).x : w[k].x }); })()))), { part: st ? 0 : part, name: nm });
+      later(() => {
+        if (st) { const idx = cols.map((c, g) => storyLists(st)[g].findIndex(x => cap(x.n) === cap(c.find(y => y.guilty).x))), e = page('Read this out loud when everyone has closed the case.', { key: 'FOR THE TEACHER', name: 'The ending' }); e.appendChild(el('panel tale', '<h2 style="margin-bottom:10px">' + esc(st.name) + '</h2>' + storyEnd(st, ...idx).map(x => '<p>' + esc(x) + '</p>').join(''), 'box')); }
+        const kb = page('Each right answer crosses off one card. The three left over solve the mystery.', { key: 1, part: st ? 0 : part, name: nm }); kb.appendChild(cards(1)); kb.appendChild(end(1)); squeeze(kb); flow(kb, list.map((p, i) => keyLine(p, i, 'cross off ' + who(i).x)), { key: 1, part: st ? 0 : part, name: nm }); });
     });
     return done(out);
   }
@@ -3915,7 +4147,7 @@ function paperHead(t) {
     (off ? '<style>' + [...document.querySelectorAll('style[data-off]')].map(x => x.textContent).join('') + '</style>' : '<link rel="stylesheet" href="' + esc(PAPER_FONTS) + '"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">') + '<style>' + PAPER_CSS + '</style></head><body></body></html>';
 }
 async function makePaper(doc, kind) {
-  doc.open(); doc.write(paperHead(PAPER[kind] + ' ' + S.code)); doc.close();
+  doc.open(); doc.write(paperHead((kind === 'case' && storyAt(0) ? storyAt(0).name : PAPER[kind]) + ' ' + S.code)); doc.close();
   const wait = (p, ms) => Promise.race([p, new Promise(res => setTimeout(res, ms))]);
   await Promise.all([...doc.querySelectorAll('link[rel=stylesheet]')].map(l => l.sheet ? 0 : wait(new Promise(res => { l.onload = l.onerror = res; }), 6000)));
   await wait(Promise.all(['18px "Patrick Hand"', '700 18px "Cabin Sketch"', '18px KaTeX_Main', '18px KaTeX_Size1', '18px KaTeX_Size2', '18px KaTeX_AMS'].map(f => doc.fonts.load(f).catch(() => 0))), 6000);
@@ -4309,6 +4541,7 @@ const CLUE_ART = [
   ['........RR', '.......RRR', '......RRR.', '.....gRR..', '....ggg...', '....Dg....', '...DD.....', '..DD......', '.DD.......', 'DD........', '..........'],
   ['YYYYYYYYYY', 'YOOOOOOOOY', 'YYYYYYYYYY', 'YKKYKKKYYY', 'YYYYYYYYYY', 'YKKKYKKYYY', 'YYYYYYYYYY', 'YKKYYYYYYY', 'YYYYYYYOOO', 'YYYYYYYOO.', 'YYYYYYYO..'],
   ['....Y.....', '.P..Y...B.', '..P...YY..', '....WW....', '.Y.WPPW.Y.', 'YYYWPPWYYY', '.Y.WPPW.Y.', '....WW....', '..B...PP..', '.B..Y...P.', '....Y.....']];
+const MYSTERY_ART = ['..KKKKKK..', '.KKKKKKKK.', '.KK....KK.', '.......KK.', '......KKK.', '....KKKK..', '....KK....', '....KK....', '..........', '....KK....', '....KK....'];
 const LOOT = [
   { t: 'the class trophy', s: 'Trophy', a: ['.YYYYYYYY.', 'YYYYYYYYYY', 'Y.YYYYYY.Y', 'Y.YYWYYY.Y', '.YYYYYYYY.', '...YYYY...', '....YY....', '....YY....', '...YYYY...', '..DDDDDD..', '..DDDDDD..'] },
   { t: 'the cookie jar', s: 'Cookie jar', a: ['...RRRR...', '..RRRRRR..', '.LLLLLLLL.', '.LssLLssL.', '.LsKssKsL.', '.LLsssLLL.', '.LssLKssL.', '.LKsLssLL.', '.LLLsssKL.', '.LLLLLLLL.', '..........'] },
@@ -4375,7 +4608,7 @@ function sheetGame(kind) {
   });
   // Groups stay together (a lock's four problems, say). Fill each tab beside the picture, then even the tabs out.
   const size = K.group || 1, groups = []; for (let i = 0; i < n; i += size) groups.push({ g: i / size, items: items.slice(i, i + size) });
-  const tall = its => its.reduce((a, it) => a + it.rows, 0), most = K.most || 12, room = H - FOOT - (K.group ? 0 : HEAD);
+  const tall = its => its.reduce((a, it) => a + it.rows, 0), most = K.most || 12, room = (K.room && K.room() || H) - FOOT - (K.group ? 0 : HEAD);
   groups.forEach(k => { k.rows = (K.group ? HEAD : 0) + tall(k.items); });
   const split = cap => { const out = []; groups.forEach(k => { const p = out[out.length - 1]; if (p && p.length < most / size && p.reduce((a, x) => a + x.rows, 0) + k.rows <= cap) p.push(k); else out.push([k]); }); return out; };
   let pages = split(room);
@@ -4403,7 +4636,7 @@ function sheetGame(kind) {
   const dxfs = colors.map(c => [hex(c), hex(c)]), Z = dxfs.length; dxfs.push(['17693A', 'D3EFDC'], ['B3261E', 'FBE1DE'], ['8A5A00', 'FFE9B8'], ['FFFFFF', '2FA35A'], ['8A8F99', 'ECEEF1'], ...(K.dxfs || []));
   const start = K.start(cx) + (many ? ' More ' + (K.more || 'problems') + ' are on the tabs below.' : '');
   const sheets = pages.map((pg, t) => {
-    const c = {}, dv = [], heights = { 1: 36, 2: 28, 3: 26, 4: 8 }, its = pg.flatMap(k => k.items), bottom = r0 + Math.max(H, (K.group ? pg.length : 1) * HEAD + tall(its) + FOOT) - 1;
+    const c = {}, dv = [], heights = { 1: 36, 2: 28, 3: 26, 4: 8 }, its = pg.flatMap(k => k.items), notes = K.notes ? K.notes(cx, t) : [], bottom = r0 + Math.max(H + (notes.length ? 4 : 0) + notes.reduce((a, o) => a + o.rows, 0), (K.group ? pg.length : 1) * HEAD + tall(its) + FOOT) - 1;
     const merges = ['B1:' + cQ + 1, cA + '1:' + cS + 1, 'B2:G2', 'H2:AR2', cQ + '2:' + cS + 2, 'B3:' + cS + 3];
     for (let x = 2; x <= W + 5; x++) c[xlCol(x) + 1] = { s: 'title' };
     c.B1 = { v: ' ' + label + ': ' + name, s: 'title' }; c[cA + 1] = { f: '"Score: "&' + total + '&" of ' + n + '  "', v: 'Score: 0 of ' + n + '  ', s: 'score' }; c[cS + 1] = { s: 'score' };
@@ -4436,14 +4669,23 @@ function sheetGame(kind) {
       });
     });
     if (FOOT) { const f = K.foot(cx, t), at = row(FOOT, f.q, {}, f.say, 'pick', 'q'); pickList(cA + at, f.list); f.wire("'" + tabs[t] + "'!$" + cA + '$' + at); }
-    heights[bottom + 1] = 8; heights[bottom + 2] = 20;
-    c['B' + (bottom + 2)] = { v: subLine(S.view) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? ' · ' + copyright() : ''), s: 'foot' };
+    heights[bottom + 1] = 8;
+    const n0 = r0 + H + 4; let end = n0 - 3; // the notebook sits under the picture, next to the problems
+    if (notes.length) {
+      const wide = (o, s, rows) => { for (let y = end; y < end + rows; y++) for (let x = 2; x <= W + 1; x++) c[xlCol(x) + y] = { s }; c['B' + end] = Object.assign({ s }, o); merges.push('B' + end + ':' + last + (end + rows - 1)); end += rows; };
+      for (let y = r0 + H; y <= bottom; y++) heights[y] = PX;
+      wide({ v: ' Your notebook' }, 'noteh', 3); notes.forEach(o => wide({ f: o.f, v: o.v }, 'note', o.rows));
+    }
+    end = bottom + 2;
+    heights[end] = 20;
+    c['B' + end] = { v: subLine(S.view) + ' · Worksheet code ' + S.code + (S.edited ? ' (with swaps)' : '') + (S.footer ? ' · ' + copyright() : ''), s: 'foot' };
     let pr = 1; const rule = (ref, f, d) => '<conditionalFormatting sqref="' + ref + '"><cfRule type="expression" dxfId="' + d + '" priority="' + pr++ + '"><formula>' + xl(f) + '</formula></cfRule></conditionalFormatting>';
     const box = 'B' + r0 + ':' + last + (r0 + H - 1), ansBox = cA + r0 + ':' + cS + bottom, first = '$' + cS + r0;
     const cf = sc.labels.map(l => (l.cf || []).map(([f, d]) => rule(xlCol(l.x + 2) + (r0 + l.y) + ':' + xlCol(l.x + l.w + 1) + (r0 + l.y + l.h - 1), f, Z + 5 + d)).join('')).join('') + colors.map((k, i) => rule(box, 'B' + r0 + '="' + code(k) + '"', i)).join('') + heads.map(([h, on]) => rule(cQ + h + ':' + cS + (h + HEAD - 1), on, Z + 3)).join('') +
-      rule(ansBox, 'LEFT(' + first + ',1)="✓"', Z) + rule(ansBox, 'LEFT(' + first + ',1)="✗"', Z + 1) + rule(ansBox, 'LEFT(' + first + ',5)="Close"', Z + 2) + (K.shut ? rule(cQ + r0 + ':' + cS + bottom, 'RIGHT(' + first + ',6)="Locked"', Z + 4) : '');
+      rule(ansBox, 'LEFT(' + first + ',1)="✓"', Z) + rule(ansBox, 'LEFT(' + first + ',1)="✗"', Z + 1) + rule(ansBox, 'LEFT(' + first + ',5)="Close"', Z + 2) + (notes.length ? rule('B' + n0 + ':' + last + bottom, 'RIGHT($B' + n0 + ',8)="find out"', Z + 4) : '') + (K.shut ? rule(cQ + r0 + ':' + cS + bottom, 'RIGHT(' + first + ',6)="Locked"', Z + 4) : '');
     return { name: tabs[t], widths: [10].concat(Array(W).fill(PX), [14, 380, 150, 125]), heights, cells: c, merges, cf, dv, active: t ? cA + (r0 + HEAD) : 'H2' };
   });
+  if (K.front) for (let t = pages.length - 1; t >= 0; t--) { const f = K.front(cx, t); if (f) sheets.splice(t, 0, f); } // each case's story goes just before it
   sheets.push({ name: 'Engine', hidden: true, cells: Object.assign(engine, late) });
   const full = name + ' - ' + label;
   return { title: full, blob: makeXlsx(sheets, styles, dxfs), filename: full.replace(/:\s*/g, ' - ').replace(/[\\/*?"<>|]+/g, '-').slice(0, 90) + '.xlsx', items, tabs: pages.length };
@@ -4542,33 +4784,60 @@ const SHEET_GAMES = {
     }
   },
   case: {
-    W: 67, H: 45, bg: '#3b2a20', noun: 'Clue', head: (cx, pg, t) => { const c = cx.cases[t], done = 'Engine!$V$' + (t + 2) + '=1'; return { on: done, f: 'IF(' + done + ',"' + ' CASE CLOSED!","' + ' Who took ' + c.loot.t + '?")', v: ' Who took ' + c.loot.t + '?' }; },
-    styles: { tag: { b: 1, size: 8, color: '22262B', fill: 'F4E8CF', h: 'center', wrap: 1 } }, dxfs: [['8A7B6A', '4A3A2F'], ['22262B', '8CE99A'], ['3B2A20', '3B2A20'], ['FFFFFF', '27406E']],
+    W: 67, H: 45, bg: '#3b2a20', room: () => storyPick() ? 165 : 0, // with a story, the problems run on beside the notebook, so 12 problems are one case
+    noun: 'Clue', head: (cx, pg, t) => { const c = cx.cases[t], done = 'Engine!$V$' + (t + 2) + '=1'; return { on: done, f: 'IF(' + done + ',"' + ' CASE CLOSED!","' + ' Who took ' + c.loot.t + '?")', v: ' Who took ' + c.loot.t + '?' }; },
+    styles: { tale: { size: 13, wrap: 1 }, who: { b: 1, size: 13, wrap: 1 }, go: { b: 1, size: 13, color: 'FFFFFF', fill: '17693A', h: 'center' }, note: { size: 11, wrap: 1, line: 'D9D2C3' }, noteh: { b: 1, size: 13, color: '22262B', fill: 'F7C600' }, px_: { fill: 'CFE0F2' }, ...Object.fromEntries(Object.entries(SPRITE_PAL).map(([k, v]) => ['px' + k, { fill: v.slice(1).toUpperCase() }])), tag: { b: 1, size: 8, color: '22262B', fill: 'F4E8CF', h: 'center', wrap: 1 } }, dxfs: [['8A7B6A', '4A3A2F'], ['22262B', '8CE99A'], ['3B2A20', '3B2A20'], ['FFFFFF', '27406E']],
     setup(cx) {
       cx.cases = cx.pages.map((pg, t) => { const r = G.rng((S.code ^ 0xc10e5 ^ t * 7919) >>> 0), its = pg.flatMap(k => k.items), pick = [r.int(0, 5), r.int(0, 5), r.int(0, 5)], outs = r.shuffle([0, 1, 2].flatMap(g => [0, 1, 2, 3, 4, 5].filter(k => k !== pick[g]).map(k => [g, k])));
-        const by = {}; outs.forEach(([g, k], j) => { by[g + ':' + k] = its[Math.floor(j * its.length / outs.length)].i; }); return { pick, by, loot: LOOT[t % LOOT.length] }; });
-      cx.nameOf = (g, k) => g === 0 ? SUSPECTS[k] : cap([PLACES, CLUES][g - 1][k]);
-      SUSPECTS.forEach((s, k) => { cx.engine['Z' + (k + 2)] = { v: s, s: 'raw' }; });
+        const by = {}; outs.forEach(([g, k], j) => { by[g + ':' + k] = its[Math.floor(j * its.length / outs.length)].i; }); return { pick, by, story: storyAt(t), loot: storyAt(t) ? { t: storyAt(t).loot, s: storyAt(t).tag, a: storyAt(t).art } : LOOT[t % LOOT.length] }; });
+      cx.nameOf = (g, k, t) => { const st = cx.cases[t].story, x = st ? storyLists(st)[g][k].n : [SUSPECTS, PLACES, CLUES][g][k]; return g ? cap(x) : x; };
+      cx.zRow = t => 2 + 6 * t; // each case has its own list of six suspects
+      cx.cases.forEach((c, t) => { for (let k = 0; k < 6; k++) cx.engine['Z' + (cx.zRow(t) + k)] = { v: cx.nameOf(0, k, t), s: 'raw' }; });
+      cx.texts = 0; cx.text = s => { cx.engine['AA' + (++cx.texts)] = { v: s, s: 'raw' }; return 'Engine!$AA$' + cx.texts; }; // story text stays out of the formulas students can see
       cx.engine.V1 = { f: 'SUM(V2:V' + (cx.pages.length + 1) + ')', v: 0 };
     },
-    start: cx => 'Every right answer rules out suspects, places or clues. Find the one who did it' + (cx.many ? ' in each case!' : '!'),
-    say: (cx, t, start) => { const c = cx.cases[t], solved = 'Engine!$V$' + (t + 2) + '=1'; return 'IF(' + solved + ',' + xlQ('Case closed! It was ' + SUSPECTS[c.pick[0]] + ' in the ' + PLACES[c.pick[1]] + ', who left behind a ' + CLUES[c.pick[2]] + '.') + ',IF(' + cx.tabDone(t) + ',"Only one suspect is left. Make your accusation!",IF(' + cx.total + '=0,' + start + ',"Good work, detective. Keep ruling them out.")))'; },
+    start: cx => (storyPick() ? 'Read the story on the first tab. ' : '') + 'Every right answer rules out suspects, places or clues. Find the one who did it' + (cx.many ? ' in each case!' : '!'),
+    say: (cx, t, start) => { const c = cx.cases[t], solved = 'Engine!$V$' + (t + 2) + '=1'; return 'IF(' + solved + ',' + xlQ(c.story ? 'Case closed! It was ' + c.story.suspects[c.pick[0]].n + '. Scroll down to the end of your notebook to read how the story ends.' : 'Case closed! It was ' + SUSPECTS[c.pick[0]] + ' in the ' + PLACES[c.pick[1]] + ', who left behind a ' + CLUES[c.pick[2]] + '.') + ',IF(' + cx.tabDone(t) + ',"Only one suspect is left. Make your accusation!",IF(' + cx.total + '=0,' + start + ',"Good work, detective. Keep ruling them out.")))'; },
     stat: cx => cx.many ? { f: '"Cases closed: "&Engine!$V$1&" of ' + cx.pages.length + '"', v: 'Cases closed: 0 of ' + cx.pages.length } : sheetBar(cx),
     good: (cx, it) => { const c = cx.cases[cx.pages.findIndex(pg => pg.some(k => k.items.includes(it)))], k = Object.keys(c.by).filter(o => c.by[o] === it.i); return '"✓ Ruled out ' + k.length + '!"'; },
     foot: (cx, t) => { const c = cx.cases[t], v = 'Engine!$V$' + (t + 2), y = 'Engine!$Y$' + (t + 2);
       return { q: { f: 'IF(' + cx.tabDone(t) + ',"Who took ' + c.loot.t + '? Pick your suspect.","Rule everyone out first. Then make your accusation here.")', v: 'Rule everyone out first. Then make your accusation here.' },
-        say: { f: 'IF(' + v + '=1,"✓ Case closed!",IF(' + y + '="","← Accuse",IF(' + cx.tabDone(t) + ',"✗ Has an alibi","Not enough clues")))', v: '← Accuse' }, list: 'Engine!$Z$2:$Z$7',
-        wire: ref => { cx.engine['Y' + (t + 2)] = { f: ref + '&""', v: '' }; cx.engine['V' + (t + 2)] = { f: 'IF(AND(U' + (t + 2) + '=1,Y' + (t + 2) + '=Z' + (c.pick[0] + 2) + '),1,0)', v: 0 }; } }; },
+        say: { f: 'IF(' + v + '=1,"✓ Case closed!",IF(' + y + '="","← Accuse",IF(' + cx.tabDone(t) + ',"✗ Has an alibi","Not enough clues")))', v: '← Accuse' }, list: 'Engine!$Z$' + cx.zRow(t) + ':$Z$' + (cx.zRow(t) + 5),
+        wire: ref => { cx.engine['Y' + (t + 2)] = { f: ref + '&""', v: '' }; cx.engine['V' + (t + 2)] = { f: 'IF(AND(U' + (t + 2) + '=1,Y' + (t + 2) + '=Z' + (c.pick[0] + cx.zRow(t)) + '),1,0)', v: 0 }; } }; },
+    /* The notebook under the picture: one line of story per card, a turn halfway, and the ending once the case is closed. */
+    notes(cx, t) {
+      const c = cx.cases[t], st = c.story; if (!st) return [];
+      const its = cx.pages[t].flatMap(k => k.items), a = its[0].i + 2, b = its[its.length - 1].i + 2, half = Math.ceil(its.length / 2), lock = s => '🔒 ' + s + ' to find out';
+      const rows = s => 2 + 2 * Math.ceil(s.length / 88), show = (cond, text, hint) => ({ rows: rows(text), f: 'IF(' + cond + ',' + cx.text(text) + ',' + xlQ(hint) + ')', v: hint });
+      const lines = Object.keys(c.by).sort((x, y) => c.by[x] - c.by[y]).map(key => { const [g, k] = key.split(':'); return show(cx.right(c.by[key]), storyLists(st)[g][k].clear, lock('Solve problem ' + (c.by[key] + 1))); });
+      lines.push(show('SUM(Engine!$R$' + a + ':$R$' + b + ')>=' + half, 'Wait a minute. ' + st.turn, lock('Solve ' + half + ' problem' + (half === 1 ? '' : 's'))));
+      return lines.concat(storyEnd(st, ...c.pick).map((x, k) => show('Engine!$V$' + (t + 2) + '=1', x, k ? '' : lock('How does it end? Close the case'))));
+    },
+    /* The tab before each case: its story and its suspects. */
+    front(cx, t) {
+      const st = cx.cases[t].story; if (!st) return null;
+      const c = {}, h = { 1: 36, 2: 8 }, merges = ['B1:N1']; let r = 3;
+      for (let x = 2; x <= 14; x++) c[xlCol(x) + 1] = { s: 'title' };
+      c.B1 = { v: ' ' + st.name, s: 'title' };
+      const line = (v, s, high) => { c['B' + r] = { v, s }; merges.push('B' + r + ':N' + r); h[r++] = high; };
+      st.intro.forEach(x => line(x, 'tale', 48)); line('The suspects', 'bar', 34);
+      st.suspects.forEach((x, k) => {
+        SUSPECT_ART[k].forEach((row, y) => { h[r + y] = 7; [...row].forEach((ch, q) => { c[xlCol(q + 2) + (r + y)] = { s: 'px' + (SPRITE_PAL[ch] ? ch : '_') }; }); });
+        c['M' + r] = { v: x.n + '\n' + x.r, s: 'who' }; c['N' + r] = { v: x.why, s: 'tale' }; merges.push('M' + r + ':M' + (r + 10), 'N' + r + ':N' + (r + 10)); r += 11; h[r++] = 10;
+      });
+      line('Now click the “' + cx.tabs[t] + '” tab at the bottom to start your investigation.', 'go', 36);
+      return { name: cx.many ? 'Story ' + (t + 1) : 'The story', widths: [10].concat(Array(10).fill(8), [14, 210, 620]), heights: h, cells: c, merges };
+    },
     scene(sc, cx, pg, t) {
       const c = cx.cases[t], won = 'Engine!$V$' + (t + 2) + '=1', art = [SUSPECT_ART, PLACE_ART, CLUE_ART], tint = ['#cfe0f2', '#d6ead2', '#f6e3c0'];
       const slot = (g, k) => [k * 11 + 1, g * 15 + 1], final = [[0, c.pick[0]], [1, c.pick[1]], [2, c.pick[2]], [3, 0]];
       for (let g = 0; g < 3; g++) for (let k = 0; k < 6; k++) {
-        const [x, y] = slot(g, k), i = c.by[g + ':' + k], left = i == null, nm = cx.nameOf(g, k), a = art[g][k];
+        const [x, y] = slot(g, k), i = c.by[g + ':' + k], left = i == null, nm = cx.nameOf(g, k, t), a = art[g][k];
         sc.box(x, y, x + 9, y + 10, tint[g]);
         a.forEach((r, j) => [...r].forEach((ch, q) => { if (SPRITE_PAL[ch]) sc.set(x + q, y + j, SPRITE_PAL[ch]); }));
         if (left) { const near = cx.tabDone(t); sc.box(x, y, x + 9, y + 10, (X, Y) => !SPRITE_PAL[a[Y - y][X - x]] ? '#8ce99a' : null, near); }
         else { sc.box(x, y, x + 9, y + 10, (X, Y) => { const u = X - x, v = (Y - y) * 0.9; return Math.abs(u - v) < 1 || Math.abs(9 - u - v) < 1 ? '#d4362b' : SPRITE_PAL[a[Y - y][u]] ? '#574539' : '#4a3a2f'; }, cx.right(i)); }
-        const spot = g === 1 && k > 0 && k < 5 ? final[k - 1] : null, late = spot ? (spot[0] === 3 ? c.loot.s : cx.nameOf(...spot)) : '';
+        const spot = g === 1 && k > 0 && k < 5 ? final[k - 1] : null, late = spot ? (spot[0] === 3 ? c.loot.s : cx.nameOf(...spot, t)) : '';
         sc.labels.push({ x, y: y + 11, w: 10, h: 3, s: 'tag', v: nm, f: 'IF(' + won + ',' + xlQ(late) + ',' + xlQ(nm) + ')', cf: [[won, spot ? 1 : 3]].concat(left ? [[cx.tabDone(t), 1]] : [[cx.right(i), 0]]) });
       }
       // case closed: the picture is replaced, but the name tags stay where they are
@@ -4632,7 +4901,7 @@ const sheetDone = ' The score is at the top.', SHEET_KINDS = {
   lock: { desc: 'A treasure chest is held shut by locks, with four problems for each lock. Every right answer sets a dial, a full set of dials springs the lock open, and opening every lock opens the chest.' + sheetDone },
   riddle: { desc: 'A theater sign asks a riddle, with the punchline hidden. Every right answer lights up bulbs and flips over some of the letters, and the audience laughs at the end.' + sheetDone },
   escape: { desc: 'Students are locked in the school at night. Each room’s problem stays hidden until they reach it, and a right answer turns on the lights and opens the next door. The rooms spell out an escape code to show you.' + sheetDone },
-  case: { desc: 'A board of pixel suspects, places and clues. Every right answer crosses some off, and then students make an accusation to close the case. If the problems need more than one tab, each tab is its own case.' + sheetDone },
+  case: { get desc() { return !storyPick() ? 'A board of pixel suspects, places and clues. Every right answer crosses some off, and then students make an accusation to close the case. If the problems need more than one tab, each tab is its own case.' + sheetDone : 'A story tab sets up the mystery, and then a board of pixel suspects, places and clues. Every right answer crosses some off and adds to the notebook under the board. At the end, students make an accusation to close the case and read the ending. If the problems need more than one tab, each part is its own case with its own story.' + sheetDone; } },
   art: { desc: 'Every right answer plots points on graph paper and connects them, until the drawing is complete.' + sheetDone },
   portrait: { desc: 'A painting starts as a pencil sketch in a frame. Every right answer paints in part of it, and a finished painting wins first prize.' + sheetDone }
 };
@@ -4916,6 +5185,7 @@ function renderQ() {
   const i = P.cur, p = P.items[i], c = P.choices[i], rv = P.review && P.review.i === i ? P.review : null;
   if (XK[P.kind] && XK[P.kind].draw) updateBoard();
   if (XK[P.kind] && XK[P.kind].noQ) { $('#pq').innerHTML = '<p class="qhead">' + XK[P.kind].label() + '</p><div class="qtext">' + XK[P.kind].sub + '</div><p class="fb" role="status"></p>'; return; }
+  const intro = XK[P.kind] && XK[P.kind].intro && XK[P.kind].intro(); if (intro) { $('#pq').innerHTML = intro; return; }
   const label = XK[P.kind] ? XK[P.kind].label(i, n) : { mystery: 'Square ' + (i + 1), lock: 'Lock ' + (Math.floor(i / 4) + 1) + ', dial ' + (i % 4 + 1), riddle: 'Clue ' + (i + 1) + ' of ' + n, maze: 'Room ' + (i + 1) + ' of ' + n, portrait: 'Region ' + (i + 1) + ' of ' + n, art: (P.probs ? 'Problem ' : 'Point ') + (i + 1) + ' of ' + n }[P.kind];
   $('#pq').innerHTML = '<p class="qhead">' + label + '</p><div class="qtext">' + rich(p.q) + '</div>' + (p.m ? '<div class="disp">' + tex(p.m, true) + '</div>' : '') +
     '<div class="opts" role="group" aria-label="Answer choices">' + c.opts.map((o, k) => '<button type="button" class="opt' + (rv ? (k === c.correct ? ' right' : k === rv.k ? ' wrong' : ' dim') : '') + '" data-opt="' + k + '"' + (rv ? ' disabled' : '') + '><b>' + P.labels[i][k] + '</b><span>' + rich(o) + '</span></button>').join('') + '</div>' +
@@ -4970,8 +5240,9 @@ function newQuestion() {
 $('#play').addEventListener('click', e => {
   const o = e.target.closest('.opt'); if (o && !o.disabled) { choose(+o.dataset.opt); return; }
   if (e.target.closest('#pnext')) { newQuestion(); return; }
+  if (e.target.closest('#pbegin')) { P.begun = true; renderQ(); const f = document.querySelector('.opt'); if (f) f.focus({ preventScroll: true }); return; }
   const t = e.target.closest('.tile'); if (t && !t.classList.contains('done') && !P.review) { clearTimeout(advanceT); P.cur = +t.dataset.t; updateBoard(); renderQ(); return; }
-  if (e.target.id === 'preset') { P.up = []; P.misses = 0; P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; P.review = null; savePlay(); buildItems(); P.cur = 0; updateBoard(); renderQ(); return; }
+  if (e.target.id === 'preset') { P.up = []; P.misses = 0; P.begun = false; P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; P.review = null; savePlay(); buildItems(); P.cur = 0; updateBoard(); renderQ(); return; }
   if (e.target.closest('#pchange')) { try { localStorage.removeItem(picKey()); } catch (err) {} if (P.kind === 'portrait') { P.solved.clear(); P.first.clear(); P.missed.clear(); P.seeds = {}; savePlay(); } P.review = null; P.pic = null; showPicker(); return; }
   if (e.target.closest('#photoSkip')) { P.pic = PICS[G.strHash(P.key) % PICS.length]; try { localStorage.setItem(picKey(), JSON.stringify({ pal: P.pic.pal, rows: P.pic.rows })); } catch (err) {} afterPic(); return; }
 });
